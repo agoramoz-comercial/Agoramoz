@@ -328,6 +328,20 @@ const serverSchema = z.object({
     .default('https://api.moonshot.ai/v1')
     .catch('https://api.moonshot.ai/v1'),
 
+  // ── Mesa de especialistas (app Lovable dos 56 agentes) ──────────────────
+  /**
+   * Motor opcional da Central de agentes (docs/AGENTES-STUDIO.md). Com URL e
+   * chave, as perguntas aos agentes vão para a Mesa; sem elas, vão para o
+   * Kimi. Só https; a chave fica no servidor. Um valor inválido desliga a Mesa.
+   */
+  AGENTES_STUDIO_URL: z
+    .string()
+    .url()
+    .refine((v) => v.startsWith('https://') && !new URL(v).username && !new URL(v).search, 'deve ser https, sem credenciais nem parâmetros')
+    .optional()
+    .catch(undefined),
+  AGENTES_STUDIO_CHAVE: z.string().min(16).optional().catch(undefined),
+
   // ── E-mail ao lead depois do diagnóstico (Resend) ───────────────────────
   /**
    * `off` — nada é enviado (o diagnóstico continua a gravar-se como sempre).
@@ -517,6 +531,8 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       KIMI_API_KEY: process.env.KIMI_API_KEY,
       KIMI_MODEL: process.env.KIMI_MODEL,
       KIMI_BASE_URL: process.env.KIMI_BASE_URL,
+      AGENTES_STUDIO_URL: process.env.AGENTES_STUDIO_URL,
+      AGENTES_STUDIO_CHAVE: process.env.AGENTES_STUDIO_CHAVE,
       EMAIL_LEADS: process.env.EMAIL_LEADS,
       // A chave foi guardada na Vercel com o nome «Resend»; aceitam-se os dois.
       RESEND_API_KEY: process.env.RESEND_API_KEY ?? process.env.Resend,
