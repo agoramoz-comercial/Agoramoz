@@ -55,7 +55,7 @@ export function PainelIndicadores({
       </p>
       <ul className="mt-4 grid gap-px bg-current/15 sm:grid-cols-2">
         {painel.itens.map((i) => (
-          <li key={i.def.codigo} className="bg-[color:var(--surface,#f3efe6)] p-4">
+          <li key={i.def.codigo} className="bg-[color:var(--surface,#f3efe6)] p-4 sm:[&:last-child:nth-child(odd)]:col-span-2">
             <p className="font-sans text-[0.75rem] font-semibold tracking-[0.08em] uppercase">{en ? i.def.en : i.def.pt}</p>
             <p className="jornal-serifa mt-1 text-[1.75rem] leading-none font-bold tabular-nums">
               {formatarIndicador(i.ultimo.valor, i.def, idioma)}
