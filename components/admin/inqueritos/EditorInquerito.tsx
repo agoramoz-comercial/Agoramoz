@@ -5,7 +5,9 @@ import type { ResultadoAccaoImportar } from '@/lib/admin/importar-inquerito';
 import { ESTADO_INQUERITO, type EstadoInquerito } from '@/lib/admin/labels';
 import type { Reservadas } from '@/lib/inqueritos/construtor';
 import type { SpecInquerito } from '@/lib/inqueritos/spec';
+import type { Passo } from '@/lib/admin/inqueritos-lista';
 import { Construtor } from './Construtor';
+import { PassosInquerito } from './PassosInquerito';
 import type { EntradaImportar } from './ImportarTexto';
 
 /**
@@ -49,6 +51,8 @@ export function EditorInquerito({
   iaDisponivel,
   modeloIA,
   children,
+  passo,
+  revisao,
 }: {
   dados: DadosEditor;
   escreve: boolean;
@@ -60,10 +64,16 @@ export function EditorInquerito({
   importar?: (entrada: EntradaImportar) => Promise<ResultadoAccaoImportar>;
   iaDisponivel?: boolean;
   modeloIA?: string;
-  /** Secções antes do construtor (partilha e resultados). */
+  /** O passo 3 (partilha: links e QR). */
   children?: React.ReactNode;
+  /** INQ-PASSOS-01: passo visível; omisso = todos, como antes (pré-visualizações antigas). */
+  passo?: Passo;
+  /** O conteúdo do passo 1, além do resumo (ex.: «Pedir a um agente»). */
+  revisao?: React.ReactNode;
 }) {
   const { id, nome, estado, emVigor, temRascunho, spec } = dados;
+  const ver = (p: Passo) => !passo || passo === p;
+  const perguntas = spec.perguntas.length;
   return (
     <>
       <AdminHeading
@@ -110,9 +120,31 @@ export function EditorInquerito({
         {temRascunho ? ' Há alterações guardadas por publicar.' : ''}
       </p>
 
-      {children}
+      {passo ? <PassosInquerito base={`/admin/inqueritos/${id}`} activo={passo} /> : null}
 
-      {escreve ? (
+      {passo === 'resumo' ? (
+        <section aria-labelledby="resumo-inquerito" className="mb-8 max-w-2xl">
+          <h2 id="resumo-inquerito" className="mb-3 text-lg font-medium">Resumo</h2>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div className="rounded-[18px] border border-[color:var(--border)] p-4">
+              <dt className="text-[color:var(--muted)]">Estado</dt>
+              <dd className="mt-1 font-medium">{ESTADO_INQUERITO[estado].texto}</dd>
+            </div>
+            <div className="rounded-[18px] border border-[color:var(--border)] p-4">
+              <dt className="text-[color:var(--muted)]">Perguntas no rascunho</dt>
+              <dd className="mt-1 font-medium">{perguntas}</dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-sm text-[color:var(--muted)]">
+            Antes de publicar, peça a um agente que reveja as perguntas (clareza, viés, ordem). Ele só sugere; quem decide é a equipa.
+          </p>
+          {revisao}
+        </section>
+      ) : null}
+
+      {ver('partilha') ? children : null}
+
+      {!ver('perguntas') ? null : escreve ? (
         <Construtor
           id={id}
           nomeInicial={nome}

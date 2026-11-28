@@ -9,6 +9,7 @@ import { slugDe } from '@/lib/inqueritos/construtor';
 import { fimDoDia } from '@/lib/inqueritos/links';
 import { hashToken, tokenDoLink } from '@/lib/inqueritos/token';
 import { LIMITES, specInicial, specInquerito } from '@/lib/inqueritos/spec';
+import { createSessionClient } from '@/lib/auth/client';
 import { executar, voltarCom } from './executar';
 import type { NomeRpc } from './rpc';
 
@@ -158,6 +159,17 @@ export async function criarInquerito(formData: FormData): Promise<void> {
   const nome = nomeDeInquerito.safeParse(formData.get('nome'));
   if (!nome.success) voltarCom(destino, 'Dê um nome ao inquérito (até 160 caracteres).');
   const idioma = formData.get('idioma') === 'en' ? 'en' : 'pt';
+  // INQ-NOVO-01 — três maneiras de começar: em branco, colar e transformar
+  // (abre o construtor no importador) ou duplicar as perguntas de outro.
+  const inicio = String(formData.get('inicio') ?? 'branco');
+  let spec = specInicial(idioma);
+  if (inicio === 'duplicar') {
+    const origem = String(formData.get('origem') ?? '');
+    if (!UUID.test(origem)) voltarCom(destino, 'Escolha o inquérito a duplicar.');
+    const copia = await specParaDuplicar(origem);
+    if (!copia) voltarCom(destino, 'Não foi possível ler as perguntas desse inquérito.');
+    spec = copia;
+  }
 
   // O sufixo aleatório evita colisões entre inquéritos com o mesmo nome; o
   // slug é interno e nunca aparece no link partilhado.
@@ -166,14 +178,34 @@ export async function criarInquerito(formData: FormData): Promise<void> {
     {
       p_slug: slugDe(nome.data, randomBytes(3).toString('hex')),
       p_nome: nome.data,
-      p_spec: specInicial(idioma),
+      p_spec: spec,
     },
     destino,
   );
   if (typeof id !== 'string' || !UUID.test(id))
     voltarCom(destino, 'Não foi possível concluir a acção.');
   revalidatePath('/admin/inqueritos');
-  redirect(`/admin/inqueritos/${id}?ok=criado`);
+  redirect(
+    inicio === 'colar'
+      ? `/admin/inqueritos/${id}?ok=criado&passo=perguntas#colar-e-transformar`
+      : `/admin/inqueritos/${id}?ok=criado`,
+  );
+}
+
+/** A última versão (rascunho ou publicada) de um inquérito, validada pelo esquema público. */
+async function specParaDuplicar(origem: string) {
+  const sb = await createSessionClient();
+  const { data, error } = await sb
+    .from('questionnaire_versions')
+    .select('spec, version, questionnaires!inner(kind)')
+    .eq('questionnaire_id', origem)
+    .eq('questionnaires.kind', 'survey')
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  const r = specInquerito.safeParse((data as { spec: unknown }).spec);
+  return r.success ? r.data : null;
 }
 
 /**

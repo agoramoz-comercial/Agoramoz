@@ -34,3 +34,26 @@ export const SUGERIDOS: Readonly<Record<Area, readonly string[]>> = {
   cursos: ['WX04', 'AG-24', 'WX10'],
   inqueritos: ['AG-06', 'WX10', 'AG-23'],
 };
+
+const PESSOAL = /e-?mail|phone|telefone|telem[oó]vel|whatsapp|\bnome\b|\bname\b|contact|contacto|morada|address|nuit|\bbi\b|password|token/i;
+
+/**
+ * AG-AREA-02 — Contexto para um agente a partir de dados do ecrã, sem dados
+ * pessoais (o motor é externo): tiram-se as chaves que parecem nome, e-mail,
+ * telefone, morada ou credenciais, e corta-se a 8 000 caracteres.
+ */
+export function contextoSemPessoais(titulo: string, dados: unknown): string {
+  const limpo = (v: unknown, prof = 0): unknown => {
+    if (prof > 6) return '…';
+    if (Array.isArray(v)) return v.slice(0, 60).map((x) => limpo(x, prof + 1));
+    if (v && typeof v === 'object')
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>)
+          .filter(([k]) => !PESSOAL.test(k))
+          .map(([k, x]) => [k, limpo(x, prof + 1)]),
+      );
+    if (typeof v === 'string') return /\S+@\S+\.\S+/.test(v) ? '[e-mail retirado]' : v.slice(0, 1500);
+    return v;
+  };
+  return `${titulo}\n${JSON.stringify(limpo(dados), null, 1)}`.slice(0, 8000);
+}

@@ -19,6 +19,8 @@ import {
 } from '@/lib/admin/news-actions';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { PedirNaArea } from '@/components/admin/agentes/PedirNaArea';
+import { contextoSemPessoais } from '@/lib/admin/agentes-areas';
 import { serverEnv } from '@/lib/config/env';
 import { fonteJornal } from '@/lib/fonts/jornal';
 import { NOME_DA_SECCAO, SECCOES_JORNAL, type SeccaoJornal } from '@/lib/news/artigo';
@@ -429,6 +431,20 @@ export default async function ArtigoAdminPage({
           </div>
         </section>
       </div>
+      <PedirNaArea
+        sessao={sessao}
+        area="news"
+        alvo={a.id}
+        contexto={contextoSemPessoais('NOTÍCIA', {
+          titulo: a.titulo,
+          entrada: a.entrada,
+          seccao: a.seccao,
+          pais: a.pais,
+          fonte: a.fonte_nome,
+          analise,
+          analiseProfunda: profunda,
+        })}
+      />
     </>
   );
 }

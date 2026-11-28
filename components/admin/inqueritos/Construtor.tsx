@@ -320,7 +320,7 @@ export function Construtor({
         </Seccao>
 
         {importar && (
-          <Seccao titulo="Colar e transformar">
+          <Seccao titulo="Colar e transformar" idTitulo="colar-e-transformar">
             <ImportarTexto
               id={id}
               base={previa}
