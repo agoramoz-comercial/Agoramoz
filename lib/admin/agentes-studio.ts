@@ -10,6 +10,9 @@ import type { ResultadoAgente } from './agentes-ia';
  * pedido). Uma resposta fora do formato conta como falha, não como texto.
  */
 
+/** A interface da Mesa mostrada no separador «Sessão» (o único host permitido em frame-src). */
+export const MESA_URL = 'https://agent-department-studio.lovable.app';
+
 /** O código do agente na Mesa: ZABATAINA AG-NN → ZBNN, WIE-X WXNN → WIENN, CODEFORGE igual. */
 export function idNaMesa(id: string): string | null {
   let m = /^AG-(\d{2})$/.exec(id);

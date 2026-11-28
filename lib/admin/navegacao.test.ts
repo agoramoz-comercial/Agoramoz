@@ -9,11 +9,11 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
     expect(gruposVisiveis(tudo).map((g) => g.titulo)).toEqual(['Hoje', 'Vender', 'Publicar', 'Ensinar', 'Medir', 'Configurar']);
   });
 
-  it('não perde nem ganha entradas: as mesmas 19 de antes, com os mesmos endereços', () => {
+  it('não perde nem ganha entradas: as 19 de antes e a Central de agentes, com os mesmos endereços', () => {
     const hrefs = gruposVisiveis(tudo).flatMap((g) => g.entradas.map((e) => e.href)).sort();
     expect(hrefs).toEqual(
       [
-        '/admin', '/admin/painel', '/admin/aeos',
+        '/admin', '/admin/agentes', '/admin/painel', '/admin/aeos',
         '/admin/oportunidades', '/admin/diagnosticos', '/admin/propostas', '/admin/facturacao', '/admin/contactos', '/admin/organizacoes',
         '/admin/trafego', '/admin/aquisicao', '/admin/inqueritos', '/admin/news',
         '/admin/cursos',
@@ -49,7 +49,7 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
   });
 
   it('o trabalho abre pelo Hoje; o painel analítico e o mapa AEOS passam para Medir', () => {
-    expect(gruposVisiveis(nada)[0]!.entradas.map((e) => e.href)).toEqual(['/admin']);
+    expect(gruposVisiveis(nada)[0]!.entradas.map((e) => e.href)).toEqual(['/admin', '/admin/agentes']);
     expect(gruposVisiveis(nada).find((g) => g.titulo === 'Medir')!.entradas.map((e) => e.href)).toEqual([
       '/admin/painel',
       '/admin/trafego',

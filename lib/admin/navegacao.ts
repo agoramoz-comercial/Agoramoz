@@ -16,7 +16,10 @@ interface EntradaComRegra extends Entrada {
 const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[] = [
   {
     titulo: 'Hoje',
-    entradas: [{ href: '/admin', texto: 'Hoje', icone: 'hoje' }],
+    entradas: [
+      { href: '/admin', texto: 'Hoje', icone: 'hoje' },
+      { href: '/admin/agentes', texto: 'Agentes', icone: 'agentes' },
+    ],
   },
   {
     titulo: 'Vender',
