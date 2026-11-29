@@ -447,4 +447,15 @@ select 37, 'agentes_accoes', 'Agentes CODEFORGE e WIE-X: propostas (0025)',
                                 and pg_get_constraintdef(oid) like '%CF%WX%')
                  then 'EM FALTA - correr aplicar-0025.sql'
             else 'ok' end
+union all
+select 38, 'arquivo_site', 'Arquivar/repor, apagar rascunhos e textos do site (0026)',
+       case when to_regprocedure('public.arquivar_registo(text, uuid, boolean)') is null
+                 or to_regprocedure('public.apagar_rascunho(text, uuid)') is null
+                 or to_regprocedure('public.guardar_texto_site(text, text, jsonb, boolean)') is null
+                 or to_regclass('public.site_textos') is null
+                 then 'EM FALTA - correr aplicar-0026.sql'
+            when has_function_privilege('anon', 'public.apagar_rascunho(text, uuid)', 'execute')
+                 or has_function_privilege('anon', 'public.guardar_texto_site(text, text, jsonb, boolean)', 'execute')
+                 then 'ATENCAO - protecção incompleta; correr aplicar-0026.sql de novo'
+            else 'ok' end
 order by ordem;

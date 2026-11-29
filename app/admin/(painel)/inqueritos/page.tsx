@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { AccoesRegisto } from '@/components/admin/registos/AccoesRegisto';
+import { podeApagar } from '@/lib/admin/registos';
 import { notFound } from 'next/navigation';
 import {
   AdminHeading,
@@ -24,33 +26,42 @@ const ROTULO_FILTRO = { todos: 'Todos', rascunho: 'Rascunho', aberto: 'Aberto', 
 export default async function InqueritosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string; estado?: string; q?: string }>;
+  searchParams: Promise<{ pagina?: string; estado?: string; q?: string; arquivo?: string }>;
 }) {
   if (serverEnv().SURVEYS !== 'on') notFound();
   const sessao = await requireStaff();
-  const { pagina: paginaBruta, estado: estadoBruto, q: qBruto } = await searchParams;
+  const { pagina: paginaBruta, estado: estadoBruto, q: qBruto, arquivo } = await searchParams;
+  const verArquivo = arquivo === '1';
   const { pagina, de } = intervalo(paginaBruta);
   const filtro = lerFiltro(estadoBruto);
   const q = (qBruto ?? '').slice(0, 80);
 
   const supabase = await createSessionClient();
   // Só `kind = 'survey'`: o questionário do diagnóstico nunca aparece aqui.
-  const { data, error } = await supabase
-    .from('questionnaires')
-    .select(
-      'id, name, active, updated_at, questionnaire_versions(version, published_at, retired_at)',
-    )
-    .eq('kind', 'survey')
-    .order('updated_at', { ascending: false })
-    // O estado é derivado das versões: filtro e contagens fazem-se aqui (até 1 000).
-    .limit(1000);
-  const { contagem, filtradas } = organizar((data ?? []) as unknown as LinhaInquerito[], filtro, q);
+  const ler = (comArquivo: boolean) =>
+    supabase
+      .from('questionnaires')
+      .select(
+        `id, name, active, updated_at, ${comArquivo ? 'arquivado_em, ' : ''}questionnaire_versions(version, published_at, retired_at)`,
+      )
+      .eq('kind', 'survey')
+      .order('updated_at', { ascending: false })
+      // O estado é derivado das versões: filtro e contagens fazem-se aqui (até 1 000).
+      .limit(1000);
+  // Sem a 0026 a coluna `arquivado_em` não existe: lê-se sem ela.
+  let { data, error } = await ler(true);
+  if (error?.code === '42703') ({ data, error } = await ler(false));
+  const todas = ((data ?? []) as unknown as (LinhaInquerito & { arquivado_em?: string | null })[]).filter(
+    (l) => Boolean(l.arquivado_em) === verArquivo,
+  );
+  const { contagem, filtradas } = organizar(todas, filtro, q);
   const linhas = filtradas.slice(de, de + POR_PAGINA);
   const haMais = filtradas.length > de + POR_PAGINA;
   const href = (e: string) => {
     const p = new URLSearchParams();
     if (e !== 'todos') p.set('estado', e);
     if (q) p.set('q', q);
+    if (verArquivo) p.set('arquivo', '1');
     const t = p.toString();
     return `/admin/inqueritos${t ? `?${t}` : ''}`;
   };
@@ -78,7 +89,13 @@ export default async function InqueritosPage({
           activa: filtro === e,
         }))}
       />
+      <p className="-mt-2 mb-4 text-sm">
+        <Link href={verArquivo ? '/admin/inqueritos' : '/admin/inqueritos?arquivo=1'} className="underline underline-offset-4">
+          {verArquivo ? '← Voltar aos inquéritos activos' : 'Ver arquivados'}
+        </Link>
+      </p>
       <form role="search" action="/admin/inqueritos" className="mb-6 flex max-w-md gap-2">
+        {verArquivo ? <input type="hidden" name="arquivo" value="1" /> : null}
         {filtro !== 'todos' ? <input type="hidden" name="estado" value={filtro} /> : null}
         <label htmlFor="q-inqueritos" className="sr-only">Pesquisar pelo nome</label>
         <input
@@ -120,6 +137,24 @@ export default async function InqueritosPage({
               cabecalho: 'Estado',
               render: (l) => (
                 <StateBadge rotulo={ESTADO_INQUERITO[l.estado]} />
+              ),
+            },
+            {
+              chave: 'accoes',
+              cabecalho: 'Acções',
+              render: (l) => (
+                <AccoesRegisto
+                  nome={l.name}
+                  rota="/admin/inqueritos"
+                  arquivo={{ tabela: 'questionnaires', id: l.id }}
+                  rascunho={
+                    l.questionnaire_versions.every((v) => !v.published_at)
+                      ? { tabela: 'questionnaires', id: l.id }
+                      : undefined
+                  }
+                  arquivado={Boolean((l as { arquivado_em?: string | null }).arquivado_em)}
+                  podeApagar={podeApagar(sessao.papel)}
+                />
               ),
             },
             {
