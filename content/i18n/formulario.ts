@@ -229,14 +229,16 @@ export const FORM = {
   },
   marcar: { pt: 'Marcar a conversa agora', en: 'Book the conversation now', fr: 'Réserver l\'échange maintenant', es: 'Reservar la conversación ahora', de: 'Gespräch jetzt buchen', ar: 'احجزوا المحادثة الآن' },
   marcarDica: {
-    pt: 'Escolha o dia e a hora na agenda da equipa. Abre num separador novo; a videochamada vem no convite.',
-    en: 'Pick a day and time in the team calendar. It opens in a new tab; the video call link comes with the invitation.',
-    fr: 'Choisissez le jour et l\'heure dans l\'agenda de l\'équipe. Il s\'ouvre dans un nouvel onglet ; le lien de visioconférence figure dans l\'invitation.',
-    es: 'Elija el día y la hora en la agenda del equipo. Se abre en una pestaña nueva; el enlace de la videollamada llega con la invitación.',
-    de: 'Wählen Sie Tag und Uhrzeit im Kalender des Teams. Er öffnet sich in einem neuen Tab; der Videolink kommt mit der Einladung.',
-    ar: 'اختاروا اليوم والساعة من جدول الفريق. يُفتح في علامة تبويب جديدة، ويصلكم رابط مكالمة الفيديو مع الدعوة.',
+    pt: 'Escolha o dia e a hora na agenda da equipa, aqui no site. A videochamada vem no convite.',
+    en: 'Pick a day and time in the team calendar, here on the site. The video call link comes with the invitation.',
+    fr: 'Choisissez le jour et l\'heure dans l\'agenda de l\'équipe, ici sur le site. Le lien de visioconférence figure dans l\'invitation.',
+    es: 'Elija el día y la hora en la agenda del equipo, aquí en el sitio. El enlace de la videollamada llega con la invitación.',
+    de: 'Wählen Sie Tag und Uhrzeit im Kalender des Teams, hier auf der Website. Der Videolink kommt mit der Einladung.',
+    ar: 'اختاروا اليوم والساعة من جدول الفريق هنا في الموقع. يصلكم رابط مكالمة الفيديو مع الدعوة.',
   },
-  whatsapp: { pt: 'Acrescentar algo por WhatsApp', en: 'Add something on WhatsApp', fr: 'Ajouter quelque chose par WhatsApp', es: 'Añadir algo por WhatsApp', de: 'Etwas per WhatsApp ergänzen', ar: 'أضيفوا شيئاً عبر واتساب' },
+  descarregarPdf: { pt: 'Descarregar o enquadramento (PDF)', en: 'Download the preliminary framing (PDF)', fr: 'Télécharger le cadrage (PDF)', es: 'Descargar el encuadre (PDF)', de: 'Einordnung herunterladen (PDF)', ar: 'تنزيل الإطار الأولي (PDF)' },
+  pdfDica: { pt: 'O link é pessoal e expira em 14 dias. O mesmo PDF segue por e-mail.', en: 'The link is personal and expires in 14 days. The same PDF comes by email.', fr: 'Le lien est personnel et expire dans 14 jours. Le même PDF arrive par e-mail.', es: 'El enlace es personal y caduca en 14 días. El mismo PDF llega por correo.', de: 'Der Link ist persönlich und läuft nach 14 Tagen ab. Dasselbe PDF kommt per E-Mail.', ar: 'الرابط شخصي وينتهي بعد 14 يوماً. يصلكم نفس الملف بالبريد الإلكتروني.' },
+  whatsapp: { pt: 'Falar no WhatsApp', en: 'Message us on WhatsApp', fr: 'Écrire sur WhatsApp', es: 'Hablar por WhatsApp', de: 'Per WhatsApp schreiben', ar: 'تواصلوا عبر واتساب' },
   verSolucoes: { pt: 'Ver as soluções entretanto', en: 'See the solutions in the meantime', fr: 'Voir les solutions en attendant', es: 'Ver las soluciones mientras tanto', de: 'Lösungen in der Zwischenzeit ansehen', ar: 'اطّلعوا على الحلول في الأثناء' },
 } as const satisfies Record<string, Texto>;
 

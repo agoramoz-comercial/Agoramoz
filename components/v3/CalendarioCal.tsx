@@ -68,13 +68,25 @@ export function carregarCal(scriptUrl: string): CalApi {
 
 const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[A-Za-z]{2,24}$/;
 
-/** Nome e e-mail do fragmento, limpos. Nada sai daqui se não for plausível. */
-function prefill(): { name?: string; email?: string } {
+/** O `ref` que o fim do diagnóstico põe no fragmento (o formato de `gerarRef`). */
+const REF = /^[A-Za-z0-9_-]{32}$/;
+
+/**
+ * Nome, e-mail e `ref` do fragmento, limpos. Nada sai daqui se não for
+ * plausível. O `ref` vai como `metadata[ref]` e o Cal devolve-o no webhook em
+ * `payload.metadata.ref` (cal.com/help/embedding/prefill-booking-form-embed).
+ */
+export function prefill(hash = window.location.hash): { name?: string; email?: string; 'metadata[ref]'?: string } {
   try {
-    const f = new URLSearchParams(window.location.hash.slice(1));
+    const f = new URLSearchParams(hash.slice(1));
     const name = (f.get('name') ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80);
     const email = (f.get('email') ?? '').trim().slice(0, 254);
-    return { ...(name ? { name } : {}), ...(EMAIL.test(email) ? { email } : {}) };
+    const ref = (f.get('ref') ?? '').trim();
+    return {
+      ...(name ? { name } : {}),
+      ...(EMAIL.test(email) ? { email } : {}),
+      ...(REF.test(ref) ? { 'metadata[ref]': ref } : {}),
+    };
   } catch {
     return {};
   }

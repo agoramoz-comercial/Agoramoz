@@ -6,6 +6,7 @@ import { htmlDoEmail, textoDoEmail } from './html';
 import { SITE } from '@/content/site';
 import { reuniao } from './cta';
 import { gerarPdfEnquadramento } from './pdf';
+import { urlWhatsapp } from './whatsapp';
 
 /**
  * Envia à pessoa o «Enquadramento preliminar» depois do diagnóstico.
@@ -60,15 +61,24 @@ export async function enviarEnquadramento(p: PedidoEnvio): Promise<ResultadoEnvi
       email: p.input.workEmail,
       responderPara: env.EMAIL_REPLY_TO,
     });
-    const pdf = await gerarPdfEnquadramento(doc, p.agora, { ligacaoReuniao: cta.url, rotuloReuniao: cta.rotulo });
+    const whatsapp = {
+      url: urlWhatsapp(SITE.whatsapp.e164, doc.idioma),
+      rotulo: doc.idioma === 'en' ? `Message us on WhatsApp (${SITE.whatsapp.display})` : `Falar no WhatsApp (${SITE.whatsapp.display})`,
+    };
+    const pdf = await gerarPdfEnquadramento(doc, p.agora, {
+      ligacaoReuniao: cta.url,
+      rotuloReuniao: cta.rotulo,
+      ligacaoWhatsapp: whatsapp.url,
+      rotuloWhatsapp: whatsapp.rotulo,
+    });
     const corpo = {
       from: env.EMAIL_FROM,
       to: [p.input.workEmail],
       reply_to: env.EMAIL_REPLY_TO,
       ...(env.EMAIL_BCC_INTERNO ? { bcc: [env.EMAIL_BCC_INTERNO] } : {}),
       subject: assunto(doc),
-      html: htmlDoEmail(doc, cta),
-      text: textoDoEmail(doc, cta),
+      html: htmlDoEmail(doc, cta, whatsapp),
+      text: textoDoEmail(doc, cta, whatsapp),
       attachments: [{ filename: nomeDoFicheiro(doc), content: Buffer.from(pdf).toString('base64') }],
       tags: [
         { name: 'tipo', value: 'enquadramento' },

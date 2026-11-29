@@ -261,6 +261,9 @@ export interface OpcoesPdf {
   readonly ligacaoReuniao: string;
   /** Rótulo do botão («Marcar reunião…» ou «Falar com um especialista»). */
   readonly rotuloReuniao: string;
+  /** «Falar no WhatsApp» (opcional): link wa.me e rótulo já na língua do documento. */
+  readonly ligacaoWhatsapp?: string;
+  readonly rotuloWhatsapp?: string;
 }
 
 export async function gerarPdfEnquadramento(
@@ -568,6 +571,14 @@ export async function gerarPdfEnquadramento(
     p.texto(rot, M + 22, top + 24, f.forte, 10.5, Z.white);
     p.ligacao(M, top, wB, 38, reuniao.ligacaoReuniao);
     p.paragrafo(t.responder, M + wB + 16, top + 6, LARG - wB - 16, f.normal, 8, Z.text2, 1.45);
+    if (reuniao.ligacaoWhatsapp && reuniao.rotuloWhatsapp) {
+      top += 50;
+      const rw = reuniao.rotuloWhatsapp;
+      const ww = p.largura(rw, f.forte, 9.5) + 2;
+      p.texto(rw, M, top + 12, f.forte, 9.5, Z.blue);
+      p.linha(M, top + 16, M + ww, Z.blue, 0.6);
+      p.ligacao(M, top, ww, 18, reuniao.ligacaoWhatsapp);
+    }
 
     // Fontes e método: ancorado ao fundo da página, com a altura do texto.
     const ls = p.partir(t.fontesTexto, f.normal, 7.6, LARG - 32);

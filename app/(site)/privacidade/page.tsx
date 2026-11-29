@@ -37,6 +37,10 @@ const BLOCKS = [
     p: 'Para contar um gosto por pessoa e medir quantas pessoas viram ou clicaram cada anúncio, o seu browser guarda um código aleatório (localStorage), criado no próprio browser e sem qualquer ligação ao seu nome, email ou conta. O servidor nunca guarda esse código: guarda apenas um resumo criptográfico (hash) dele, diferente para cada artigo e para cada anúncio, que não permite seguir a sua leitura de página para página. Pode apagá-lo a qualquer momento limpando os dados do site no browser. Os anúncios não usam cookies nem scripts de terceiros: o clique passa pelo nosso servidor, que o conta e encaminha para a página anunciada.',
   },
   {
+    h: 'Enquadramento, marcação e WhatsApp',
+    p: 'Depois do diagnóstico enviamos o enquadramento em PDF para o seu email e mostramos um link para o descarregar: o link é pessoal, não leva o seu nome nem o email, e expira em 14 dias. A marcação da conversa é feita no calendário do Cal.com dentro desta página; só recebemos do Cal.com a data, a hora e uma referência que liga a marcação ao seu pedido. O botão de WhatsApp apenas abre a conversa com a nossa equipa e uma mensagem pronta: é a própria pessoa que decide enviar. Também medimos visitas com o Vercel Web Analytics, sem cookies e através do nosso próprio domínio.',
+  },
+  {
     h: 'Segurança',
     p: 'Os dados submetidos são transmitidos por ligação cifrada. O acesso interno é limitado às pessoas que precisam dele para responder ao seu pedido.',
   },

@@ -56,3 +56,17 @@ feito só com as respostas dela. Língua: pt; as outras recebem em inglês.
 ## Desligar
 
 `EMAIL_LEADS=off` (ou apagar a chave) e publicar. O formulário continua igual.
+
+## PDF por link e botão de WhatsApp
+
+- **Link do PDF:** com `ENQUADRAMENTO_LINK_SECRET` na Vercel (Sensitive, ≥ 32
+  caracteres), o fim do diagnóstico mostra «Descarregar o enquadramento (PDF)»:
+  `GET /api/enquadramento/<token>`, assinado (HMAC) e válido 14 dias
+  (`lib/email/link-pdf.ts`). Regenera o mesmo PDF a partir das respostas
+  guardadas; `no-store`, `noindex`. Numa repetição o token aponta para um id
+  aleatório (404), para não abrir o PDF de outra pessoa. Sem o segredo, o botão
+  não aparece.
+- **WhatsApp:** botão «Falar no WhatsApp» no fim do diagnóstico, no e-mail e no
+  PDF, para o número em `content/site.ts` (`SITE.whatsapp`), com a mensagem
+  pronta e o link do PDF quando existe (`lib/email/whatsapp.ts`). Não há envio
+  automático: é a pessoa que envia.
