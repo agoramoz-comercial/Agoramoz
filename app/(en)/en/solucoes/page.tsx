@@ -8,6 +8,9 @@ import { buildMetadata } from '@/lib/seo/site';
 
 const IDIOMA = 'en' as const;
 
+/** Cabeçalho editável no painel (/admin/site): renova a cada 10 min ou ao publicar. */
+export const revalidate = 600;
+
 export const metadata: Metadata = buildMetadata({
   title: t(INDICE_SOLUCOES.metaTitulo, IDIOMA),
   description: t(INDICE_SOLUCOES.metaDescricao, IDIOMA),

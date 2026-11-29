@@ -25,6 +25,7 @@ import { FOUNDERS } from '@/content/site';
 import type { Lingua } from '@/content/types';
 import { t } from '@/lib/i18n/texto';
 import { INICIO_DA_LINGUA, paginaV3, textosV3 } from '@/lib/i18n/v3';
+import type { V3 } from '@/content/v3/tipo';
 
 /** As capacidades de cada caminho (a ordem dos textos segue `caminhos.itens`). */
 const CAPACIDADES_DO_CAMINHO = [
@@ -55,8 +56,8 @@ function Etiqueta({ numero, children, claro = false }: { numero?: string; childr
  * que fica escrito) → prova → fases → onde → quem lidera → o que estamos a
  * ver → FAQ → chamada final.
  */
-export function PaginaV3({ lingua }: { lingua: Lingua }) {
-  const x = textosV3(lingua);
+export function PaginaV3({ lingua, textos }: { lingua: Lingua; textos?: V3 }) {
+  const x = textos ?? textosV3(lingua);
   const p = (c: string) => paginaV3(c, lingua);
   const diag = '#diagnostico';
 
