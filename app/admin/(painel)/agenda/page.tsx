@@ -6,6 +6,7 @@ import { listarMarcacoes, MENSAGEM_CAL, type EstadoCal, type MarcacaoCal } from 
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
 import { serverEnv } from '@/lib/config/env';
+import { filtrarReunioes, type Reuniao } from '@/lib/agendamento/agenda';
 
 export const metadata = { title: 'Agenda' };
 
@@ -16,13 +17,6 @@ const ESTADOS: readonly { chave: EstadoCal; rotulo: string }[] = [
   { chave: 'cancelled', rotulo: 'Canceladas' },
 ];
 
-interface Reuniao {
-  cal_uid: string;
-  deal_id: string | null;
-  estado: string;
-  tipo: string | null;
-  inicio: string | null;
-}
 
 /**
  * Agenda (Cal.com). A fonte de verdade é o webhook (tabela `reunioes`): diz a
@@ -46,14 +40,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const porUid = new Map(((reunioes ?? []) as Reuniao[]).map((r) => [r.cal_uid, r]));
 
   const cal = chave ? await listarMarcacoes({ chave }, estado) : null;
-  const agora = Date.now();
-  const doWebhook = ((reunioes ?? []) as Reuniao[]).filter((r) => {
-    const t = r.inicio ? Date.parse(r.inicio) : 0;
-    if (estado === 'cancelled') return r.estado === 'cancelada';
-    if (estado === 'past') return r.estado !== 'cancelada' && t < agora;
-    if (estado === 'unconfirmed') return false;
-    return r.estado !== 'cancelada' && t >= agora;
-  });
+  const doWebhook = filtrarReunioes((reunioes ?? []) as Reuniao[], estado);
 
   const linhas: { uid: string; titulo: string; inicio: string | null; fim?: string; pessoas: string; link?: string | null; deal: string | null }[] =
     cal?.ok
