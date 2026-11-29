@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Archivo, Chakra_Petch, Inter } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
 import { SITE } from '@/content/site';
 import { SITE_URL } from '@/lib/seo/site';
 import { verificacaoDosMotores } from '@/lib/seo/verificacao';
@@ -81,7 +82,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <style>{`[data-animate]{visibility:visible!important;opacity:1!important;transform:none!important}`}</style>
         </noscript>
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
