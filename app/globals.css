@@ -2083,6 +2083,59 @@
   border-radius: 24px;
   background: var(--surface-raised);
 }
+/* ---------------------------------------------------------------------------
+   Vidro no painel (29/11/2026). Luz ambiente âmbar/violeta no fundo; cartões
+   translúcidos com borda clara e brilho no topo. O desfoque só existe em
+   ecrãs com ponteiro fino (no telemóvel a GPU esgotava: ver ac96c4c); quem
+   pede menos transparência recebe superfícies opacas. O texto fica sobre
+   papel a ≥92 % de opacidade, por isso o contraste AA mantém-se.
+   --------------------------------------------------------------------------- */
+.admin-v3.admin-vidro {
+  --surface-raised: rgb(251 248 242 / 0.78);
+  --vidro-borda: rgb(255 255 255 / 0.65);
+  --vidro-sombra: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 18px 40px -24px rgb(11 10 9 / 0.28);
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(60rem 40rem at 8% -10%, rgb(233 163 92 / 0.22), transparent 70%),
+    radial-gradient(50rem 36rem at 100% 20%, rgb(140 120 220 / 0.14), transparent 70%),
+    radial-gradient(40rem 30rem at 40% 110%, rgb(233 163 92 / 0.12), transparent 70%);
+  background-attachment: fixed;
+}
+.admin-v3.admin-vidro :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]']) {
+  border-color: var(--vidro-borda);
+  box-shadow: var(--vidro-sombra);
+}
+.admin-v3.admin-vidro [class*='bg-[color:var(--surface-raised)]'] {
+  border-radius: max(18px, var(--radius-md));
+}
+@media (hover: hover) and (pointer: fine) {
+  .admin-v3.admin-vidro :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]']) {
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+  /* Dentro de um cartão já desfocado, não se desfoca outra vez (custo de GPU). */
+  .admin-v3.admin-vidro :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]'])
+    :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]']) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .admin-v3.admin-vidro {
+    --surface-raised: rgb(251 248 242 / 0.94);
+    background-attachment: scroll;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .admin-v3.admin-vidro {
+    --surface-raised: #fbf8f2;
+    background-image: none;
+  }
+  .admin-v3.admin-vidro :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]']) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 /* Faixa listrada das barras de progresso (funil). */
 .admin-v3 .admin-listras {
   background-image: repeating-linear-gradient(-45deg, #e9a35c 0 6px, #f0b97f 6px 12px);
