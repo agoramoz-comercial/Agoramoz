@@ -42,6 +42,17 @@ export function urlDeMarcacao(origem: string, link: string, ref: string): string
 }
 
 /**
+ * O link de marcação DENTRO do site: `/marcar` (ou `/en/marcar`) com o `ref`
+ * no FRAGMENTO — não chega a servidor nenhum nem a registos. A página passa-o
+ * ao calendário embutido como `metadata[ref]`, que o Cal devolve no webhook
+ * em `payload.metadata.ref` (cal.com/help/embedding/prefill-booking-form-embed).
+ */
+export function urlDeMarcacaoNoSite(site: string, idioma: string, ref: string): string {
+  const url = new URL(idioma === 'en' ? '/en/marcar' : '/marcar', site);
+  return `${url.toString()}#ref=${encodeURIComponent(ref)}`;
+}
+
+/**
  * `X-Cal-Signature-256`: HMAC-SHA256 do corpo em bruto, em hexadecimal
  * (documentação do Cal). Compara em tempo constante; um cabeçalho em falta,
  * com outro comprimento ou fora de hexadecimal é falso — nunca uma excepção.

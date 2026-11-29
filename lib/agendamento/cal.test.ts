@@ -9,6 +9,7 @@ import {
   hashRef,
   lerEntrega,
   urlDeMarcacao,
+  urlDeMarcacaoNoSite,
 } from './cal';
 
 const SEGREDO = 'segredo-de-teste-com-mais-de-trinta-e-dois-caracteres';
@@ -54,6 +55,16 @@ describe('urlDeMarcacao', () => {
     expect(url.pathname).toBe('/agoramoz/conversa-30');
     expect([...url.searchParams.keys()]).toEqual(['metadata[ref]']);
     expect(url.searchParams.get('metadata[ref]')).toBe('A'.repeat(32));
+  });
+});
+
+describe('urlDeMarcacaoNoSite', () => {
+  it('leva à página do site com o ref no fragmento, nunca na query', () => {
+    const u = new URL(urlDeMarcacaoNoSite('https://agoramoz.com', 'pt', 'A'.repeat(32)));
+    expect(u.pathname).toBe('/marcar');
+    expect(u.search).toBe('');
+    expect(u.hash).toBe(`#ref=${'A'.repeat(32)}`);
+    expect(new URL(urlDeMarcacaoNoSite('https://agoramoz.com', 'en', 'B'.repeat(32))).pathname).toBe('/en/marcar');
   });
 });
 

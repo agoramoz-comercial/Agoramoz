@@ -110,3 +110,15 @@ Desligar: `SCHEDULING=off` e novo deploy. Nada é apagado.
   próxima acção, data da equipa preservada, uid anterior inválido, limpeza
   das intenções expiradas). O esboço imita os privilégios por omissão do
   Supabase (ALL em tabelas novas), para os `revoke` serem testados a sério.
+
+## Marcação dentro do site (desde 29/11/2026)
+
+O link do fim do diagnóstico já não abre o cal.com: leva a
+`https://agoramoz.com/marcar#ref=…` (`/en/marcar` em inglês). O `ref` vai no
+**fragmento** (não chega a servidor nem a registos); a página passa-o ao
+calendário embutido como `metadata[ref]`, e o Cal devolve-o no webhook em
+`payload.metadata.ref` (cal.com/help/embedding/prefill-booking-form-embed).
+O webhook e `registar_reuniao` não mudaram.
+
+Se o webhook registar `agendamento.falhou reason: assinatura`, o Secret do
+webhook no Cal.com não é igual a `CAL_WEBHOOK_SECRET` na Vercel.
