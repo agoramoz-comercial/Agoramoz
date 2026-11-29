@@ -10,6 +10,7 @@ import { SEM_RESERVADAS } from '@/lib/inqueritos/construtor';
 import { importarTexto } from '@/lib/inqueritos/importar/servidor';
 import { qrDe } from '@/lib/inqueritos/qr';
 import { specInquerito } from '@/lib/inqueritos/spec';
+import { lerPasso } from '@/lib/admin/inqueritos-lista';
 
 /**
  * Pré-visualização do construtor de inquéritos para o QA visual, sem sessão
@@ -94,10 +95,10 @@ const EXEMPLO = specInquerito.parse({
 export default async function PreviaConstrutorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ papel?: string; ok?: string; vista?: string; ia?: string }>;
+  searchParams: Promise<{ papel?: string; ok?: string; vista?: string; ia?: string; passo?: string }>;
 }) {
   if (process.env.ADMIN_PREVIEW !== 'on' || process.env.VERCEL_ENV === 'production') notFound();
-  const { papel, ok, vista, ia } = await searchParams;
+  const { papel, ok, vista, ia, passo } = await searchParams;
   const leitura = papel === 'leitura';
   const urlExemplo = 'https://agoramoz.com/i/EXEMPLOexemploEXEMPLOexemploEXEMPLOexempl_-';
 
@@ -143,6 +144,7 @@ export default async function PreviaConstrutorPage({
           />
         ) : (
           <EditorInquerito
+            passo={lerPasso(passo, ok)}
             dados={{
               id: ID,
               nome: 'Levantamento de processos (exemplo)',

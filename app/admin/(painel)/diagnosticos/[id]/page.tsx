@@ -26,6 +26,8 @@ import { CONSEQUENCIAS } from '@/content/i18n/formulario';
 import { aprovarDiagnostico, enviarParaRevisao, rejeitarDiagnostico } from '@/lib/admin/actions';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { PedirNaArea } from '@/components/admin/agentes/PedirNaArea';
+import { contextoSemPessoais } from '@/lib/admin/agentes-areas';
 import { crmOperacional } from '@/lib/crm/activacao';
 import { lerEquipa } from '@/lib/crm/leitura';
 import type { LinhaAuditoria } from '@/lib/admin/auditoria';
@@ -480,6 +482,18 @@ export default async function RevisaoPage({
           auditoria={sessao.papel === 'admin' ? `/admin/auditoria?entidade=diagnostic&id=${id}` : undefined}
         />
       </div>
+      <PedirNaArea
+        sessao={sessao}
+        area="diagnosticos"
+        alvo={id.slice(0, 36)}
+        contexto={contextoSemPessoais('DIAGNÓSTICO (sem dados pessoais)', {
+          estado: diagnostico.state,
+          pontuacao: diagnostico.score,
+          nivel: diagnostico.tier,
+          achados,
+          respostas: bruto,
+        })}
+      />
     </>
   );
 }

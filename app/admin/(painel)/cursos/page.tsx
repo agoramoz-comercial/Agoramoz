@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { AccoesRegisto } from '@/components/admin/registos/AccoesRegisto';
+import { podeApagar } from '@/lib/admin/registos';
 import { AdminHeading, DataHora } from '@/components/admin/primitives';
 import { Feedback } from '@/components/admin/Feedback';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
@@ -57,12 +59,16 @@ export default async function CursosPage({ searchParams }: { searchParams: Promi
         (lista.dados.length === 0 ? (
           <p className="text-sm text-[color:var(--muted)]">Ainda não há cursos guardados.</p>
         ) : (
+          <div className="admin-cartao overflow-x-auto border border-[color:var(--border)] px-4">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[color:var(--border)]">
                 <th className="py-2 font-medium">Curso</th>
                 <th className="py-2 font-medium">Estado</th>
                 <th className="py-2 font-medium">Actualizado</th>
+                <th className="py-2 font-medium">
+                  <span className="sr-only">Acções</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -78,10 +84,22 @@ export default async function CursosPage({ searchParams }: { searchParams: Promi
                   <td className="py-2">
                     <DataHora valor={c.actualizado} />
                   </td>
+                  <td className="py-2 text-end">
+                    {c.estado === 'rascunho' && (
+                      <AccoesRegisto
+                        nome={c.titulo}
+                        rota="/admin/cursos"
+                        rascunho={{ tabela: 'cursos', id: c.id }}
+                        arquivado={false}
+                        podeApagar={podeApagar(sessao.papel)}
+                      />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         ))}
     </>
   );

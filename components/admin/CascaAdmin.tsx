@@ -63,7 +63,7 @@ export function CascaAdmin({
     .map((p) => p[0]!.toUpperCase())
     .join('');
   return (
-    <div className="admin-v3 min-h-screen w-full bg-[color:var(--surface)] text-[color:var(--on-surface)]">
+    <div className="admin-v3 admin-vidro min-h-screen w-full bg-[color:var(--surface)] text-[color:var(--on-surface)]">
       {/* Barra de topo (estudo do painel, 25/11/2026): marca, as seis tarefas em
           pílula, a paleta (⌘K) e a conta. Sem desfoque: é sólida (memória de GPU). */}
       <header className="sticky top-0 z-40 border-b border-[color:var(--border)] bg-[color:var(--surface)] print:hidden">

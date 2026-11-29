@@ -10,6 +10,9 @@ import {
 import { estadoDoInquerito } from '@/lib/admin/labels';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { PedirNaArea } from '@/components/admin/agentes/PedirNaArea';
+import { contextoSemPessoais } from '@/lib/admin/agentes-areas';
+import { lerPasso } from '@/lib/admin/inqueritos-lista';
 import { serverEnv } from '@/lib/config/env';
 import { importarTextoInquerito } from '@/lib/admin/importar-inquerito';
 import { chavesReservadas } from '@/lib/inqueritos/construtor';
@@ -50,12 +53,13 @@ export default async function InqueritoPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ erro?: string; ok?: string }>;
+  searchParams: Promise<{ erro?: string; ok?: string; passo?: string }>;
 }) {
   if (serverEnv().SURVEYS !== 'on') notFound();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const { erro, ok } = await searchParams;
+  const { erro, ok, passo: passoBruto } = await searchParams;
+  const passo = lerPasso(passoBruto, ok);
   const sessao = await requireStaff();
   const supabase = await createSessionClient();
 
@@ -142,6 +146,15 @@ export default async function InqueritoPage({
       importar={importarTextoInquerito}
       iaDisponivel={iaDisponivel(env)}
       modeloIA={iaDisponivel(env) ? env.KIMI_MODEL : undefined}
+      passo={passo}
+      revisao={
+        <PedirNaArea
+          sessao={sessao}
+          area="inqueritos"
+          alvo={q.id}
+          contexto={contextoSemPessoais('INQUÉRITO (rascunho ou versão em vigor)', spec.data)}
+        />
+      }
     >
       <Partilha
         inqueritoId={q.id}

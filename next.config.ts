@@ -31,7 +31,8 @@ const csp = [
   // Cal.com: o carregador do embed (/marcar) vem de app.cal.com.
   "script-src 'self' 'unsafe-inline' https://app.cal.com",
   // O calendário do Cal.com é um iframe de app.cal.com (cal.com redirige para lá).
-  "frame-src 'self' https://app.cal.com https://cal.com",
+  // A Mesa de especialistas (Central de agentes, separador «Sessão»).
+  "frame-src 'self' https://app.cal.com https://cal.com https://agent-department-studio.lovable.app",
   // `blob:` só cobre objectos criados pela própria página: o GLTFLoader do three
   // lê as texturas embutidas nos GLB do TerraBuild com fetch() de um URL blob:.
   "connect-src 'self' blob: https://app.cal.com",

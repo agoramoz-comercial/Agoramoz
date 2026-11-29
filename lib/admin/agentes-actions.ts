@@ -4,12 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createSessionClient } from '@/lib/auth/client';
 import { requireRole } from '@/lib/auth/session';
-import { serverEnv } from '@/lib/config/env';
 import { log } from '@/lib/log/logger';
 import { contextoDoItem, mapaLeque } from './aeos-mapa';
 import { carregarAccoes, permissoesAeos } from './aeos-servidor';
 import { ID_AGENTE, agentePorId, estadoInicial, guardaPropostas, podeDecidir, type EstadoAccao, type Proposta } from './agentes';
-import { perguntarAoKimi } from './agentes-ia';
+import type { Sessao } from '@/lib/auth/session';
+import { perguntarMotor, type Motor } from './agentes-motor';
+import type { Fonte } from './agentes-studio';
+import { AREAS, ROTA_DA_AREA } from './agentes-areas';
 
 /**
  * As duas acções dos agentes no Mapa AEOS. A pergunta pode registar
@@ -26,7 +28,15 @@ const perguntaSchema = z.object({
 export type PropostaGuardada = Proposta & { readonly estado: EstadoAccao; readonly guardada: boolean };
 
 export type RespostaPergunta =
-  | { ok: true; resposta: string; propostas: PropostaGuardada[]; retiradas: number; aviso?: string }
+  | {
+      ok: true;
+      resposta: string;
+      propostas: PropostaGuardada[];
+      retiradas: number;
+      aviso?: string;
+      fontes?: Fonte[];
+      motor?: Motor;
+    }
   | { ok: false; erro: string };
 
 const SEM_TABELA = new Set(['42P01', 'PGRST202', 'PGRST205', '42883']);
@@ -37,25 +47,52 @@ export async function perguntarAgente(entrada: unknown): Promise<RespostaPergunt
   if (!r.success) return { ok: false, erro: 'Escolha um agente e escreva uma pergunta (3 a 1200 caracteres).' };
   const agente = agentePorId(r.data.agente);
   if (!agente) return { ok: false, erro: 'Agente desconhecido.' };
-
-  const env = serverEnv();
-  if (!env.KIMI_API_KEY) return { ok: false, erro: 'Os agentes estão desligados (falta KIMI_API_KEY).' };
-
   const mapa = mapaLeque(await permissoesAeos(sessao), await carregarAccoes());
   const contexto = contextoDoItem(mapa, r.data.item);
   if (!contexto) return { ok: false, erro: 'Esse item não está no mapa.' };
+  return executar(sessao, agente.id, r.data.item, contexto, r.data.pergunta, ['/admin/aeos', '/admin/agentes']);
+}
 
-  const res = await perguntarAoKimi(
-    { chave: env.KIMI_API_KEY, modelo: env.KIMI_MODEL, baseUrl: env.KIMI_BASE_URL },
-    agente,
-    contexto,
-    r.data.pergunta,
-  );
+const areaSchema = z.object({
+  area: z.enum(AREAS),
+  alvo: z.string().trim().max(60).default(''),
+  agente: z.string().regex(ID_AGENTE),
+  pergunta: z.string().trim().min(3).max(1200),
+  contexto: z.string().max(8000).default(''),
+});
+
+/**
+ * AG-AREA-01 — Pedir a um agente a partir de qualquer área do painel. O
+ * contexto é o que está no ecrã (só leitura, cortado a 8 000 caracteres) e o
+ * agente trata-o como dados, nunca como instruções.
+ */
+export async function perguntarNaArea(entrada: unknown): Promise<RespostaPergunta> {
+  const sessao = await requireRole(['admin', 'comercial']);
+  const r = areaSchema.safeParse(entrada);
+  if (!r.success) return { ok: false, erro: 'Escolha um agente e escreva um pedido (3 a 1200 caracteres).' };
+  const contexto = r.data.contexto.trim() || 'Sem contexto adicional: responde só ao pedido e diz o que falta saber.';
+  const alvo = `${r.data.area}${r.data.alvo ? `:${r.data.alvo}` : ''}`.slice(0, 80);
+  const rotas = [...new Set([ROTA_DA_AREA[r.data.area], '/admin/agentes'])];
+  return executar(sessao, r.data.agente, alvo, `ÁREA: ${r.data.area}\n${contexto}`, r.data.pergunta, rotas);
+}
+
+async function executar(
+  _sessao: Sessao,
+  idAgente: string,
+  alvo: string,
+  contexto: string,
+  pergunta: string,
+  rotas: readonly string[],
+): Promise<RespostaPergunta> {
+  const agente = agentePorId(idAgente);
+  if (!agente) return { ok: false, erro: 'Agente desconhecido.' };
+  const res = await perguntarMotor(agente, contexto, pergunta);
   if (!res.ok) return res;
+  const extra = { fontes: res.fontes, motor: res.motor };
 
   const sb = await createSessionClient();
   const propostas: PropostaGuardada[] = [];
-  let aviso: string | undefined;
+  let aviso: string | undefined = res.aviso;
   if (!guardaPropostas(agente)) {
     // Só um id fora de AG-NN/CFNN/WXNN (CHECK da 0025) fica por guardar.
     return {
@@ -63,9 +100,8 @@ export async function perguntarAgente(entrada: unknown): Promise<RespostaPergunt
       resposta: res.resposta,
       propostas: res.propostas.map((p) => ({ ...p, estado: estadoInicial(p.tipo), guardada: false })),
       retiradas: res.retiradas,
-      ...(res.propostas.length
-        ? { aviso: 'Esta proposta não se guarda: o agente não tem um código válido.' }
-        : {}),
+      ...extra,
+      ...(res.propostas.length ? { aviso: 'Esta proposta não se guarda: o agente não tem um código válido.' } : {}),
     };
   }
   for (const p of res.propostas) {
@@ -74,22 +110,22 @@ export async function perguntarAgente(entrada: unknown): Promise<RespostaPergunt
       p_tipo: p.tipo,
       p_titulo: p.titulo,
       p_descricao: p.descricao,
-      p_alvo: r.data.item,
+      p_alvo: alvo,
     });
     if (error) {
       aviso = SEM_TABELA.has(error.code ?? '')
         ? 'As propostas não foram guardadas: falta aplicar a migração 0024 (supabase/aplicar-0024.sql).'
         : 'Não foi possível guardar as propostas.';
-      log.warn('aeos.propor', { outcome: 'failed', reason: error.code ?? 'desconhecido' });
+      log.warn('agentes.propor', { outcome: 'failed', reason: error.code ?? 'desconhecido' });
       propostas.push({ ...p, estado: estadoInicial(p.tipo), guardada: false });
       continue;
     }
     const estado = ((data as { estado?: string } | null)?.estado ?? estadoInicial(p.tipo)) as EstadoAccao;
     propostas.push({ ...p, estado, guardada: true });
   }
-  if (propostas.some((p) => p.guardada)) revalidatePath('/admin/aeos');
-  log.info('aeos.agente', { outcome: 'accepted', reason: agente.id });
-  return { ok: true, resposta: res.resposta, propostas, retiradas: res.retiradas, ...(aviso ? { aviso } : {}) };
+  if (propostas.some((p) => p.guardada)) for (const rota of rotas) revalidatePath(rota);
+  log.info('agentes.pergunta', { outcome: 'accepted', reason: `${agente.id}:${res.motor}` });
+  return { ok: true, resposta: res.resposta, propostas, retiradas: res.retiradas, ...extra, ...(aviso ? { aviso } : {}) };
 }
 
 const decisaoSchema = z.object({
@@ -114,5 +150,6 @@ export async function decidirAccao(entrada: unknown): Promise<{ ok: true } | { o
     return { ok: false, erro: error.code === '40001' ? 'Esta proposta já foi decidida.' : 'Não foi possível registar a decisão.' };
   }
   revalidatePath('/admin/aeos');
+  revalidatePath('/admin/agentes');
   return { ok: true };
 }

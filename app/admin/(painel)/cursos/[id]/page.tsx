@@ -6,6 +6,8 @@ import { BotaoImprimir } from '@/components/cursos/BotaoImprimir';
 import { DocumentoCurso } from '@/components/cursos/DocumentoCurso';
 import { mudarEstadoCurso } from '@/lib/admin/cursos-actions';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { PedirNaArea } from '@/components/admin/agentes/PedirNaArea';
+import { contextoSemPessoais } from '@/lib/admin/agentes-areas';
 import { lerCursoGuardado, PASSO_0022, ROTULO_ESTADO_CURSO, type EstadoCurso } from '@/lib/cursos/leitura';
 
 export const metadata = { title: 'Curso' };
@@ -84,6 +86,7 @@ export default async function CursoPage({
       <div className="overflow-x-auto">
         <DocumentoCurso curso={c.curso} />
       </div>
+      <PedirNaArea sessao={sessao} area="cursos" alvo={id} contexto={contextoSemPessoais('CURSO', c.curso)} />
     </>
   );
 }

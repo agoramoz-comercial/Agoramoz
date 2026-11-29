@@ -260,6 +260,12 @@ const serverSchema = z.object({
     .optional(),
   /** O segredo do webhook no Cal. Assina cada entrega (`X-Cal-Signature-256`). */
   CAL_WEBHOOK_SECRET: z.string().min(32, 'deve ter pelo menos 32 caracteres').optional(),
+  /**
+   * Chave da API v2 do Cal.com (Settings → Developer → API keys; começa por
+   * `cal_`). Opcional e Sensitive: só servidor. Sem ela, a agenda do painel
+   * mostra as reuniões do webhook e não cancela nem reagenda.
+   */
+  CAL_API_KEY: z.string().regex(/^cal_[A-Za-z0-9_]{16,200}$/).optional().catch(undefined),
 
   // ── ERP (preparado, não ligado) ─────────────────────────────────────────
   /**
@@ -327,6 +333,20 @@ const serverSchema = z.object({
     .enum(['https://api.moonshot.ai/v1', 'https://api.moonshot.cn/v1'])
     .default('https://api.moonshot.ai/v1')
     .catch('https://api.moonshot.ai/v1'),
+
+  // ── Mesa de especialistas (app Lovable dos 56 agentes) ──────────────────
+  /**
+   * Motor opcional da Central de agentes (docs/AGENTES-STUDIO.md). Com URL e
+   * chave, as perguntas aos agentes vão para a Mesa; sem elas, vão para o
+   * Kimi. Só https; a chave fica no servidor. Um valor inválido desliga a Mesa.
+   */
+  AGENTES_STUDIO_URL: z
+    .string()
+    .url()
+    .refine((v) => v.startsWith('https://') && !new URL(v).username && !new URL(v).search, 'deve ser https, sem credenciais nem parâmetros')
+    .optional()
+    .catch(undefined),
+  AGENTES_STUDIO_CHAVE: z.string().min(16).optional().catch(undefined),
 
   // ── E-mail ao lead depois do diagnóstico (Resend) ───────────────────────
   /**
@@ -506,6 +526,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       CAL_ORIGIN: process.env.CAL_ORIGIN,
       CAL_LINK: process.env.CAL_LINK,
       CAL_WEBHOOK_SECRET: process.env.CAL_WEBHOOK_SECRET,
+      CAL_API_KEY: process.env.CAL_API_KEY,
       ERP_PROVIDER: process.env.ERP_PROVIDER,
       ERP_URL: process.env.ERP_URL,
       ERP_API_KEY: process.env.ERP_API_KEY,
@@ -517,6 +538,8 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       KIMI_API_KEY: process.env.KIMI_API_KEY,
       KIMI_MODEL: process.env.KIMI_MODEL,
       KIMI_BASE_URL: process.env.KIMI_BASE_URL,
+      AGENTES_STUDIO_URL: process.env.AGENTES_STUDIO_URL,
+      AGENTES_STUDIO_CHAVE: process.env.AGENTES_STUDIO_CHAVE,
       EMAIL_LEADS: process.env.EMAIL_LEADS,
       // A chave foi guardada na Vercel com o nome «Resend»; aceitam-se os dois.
       RESEND_API_KEY: process.env.RESEND_API_KEY ?? process.env.Resend,
