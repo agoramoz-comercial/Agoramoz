@@ -1,5 +1,7 @@
 import { NextResponse, after } from 'next/server';
-import { gerarRef, urlDeMarcacao } from '@/lib/agendamento/cal';
+import { randomUUID } from 'node:crypto';
+import { gerarRef, urlDeMarcacaoNoSite } from '@/lib/agendamento/cal';
+import { tokenDoPdf, urlDoPdf } from '@/lib/email/link-pdf';
 import { criarIntencao } from '@/lib/agendamento/servidor';
 import { derivarCanal } from '@/lib/attribution/channel';
 import { sanitizarAtribuicao } from '@/lib/attribution/sanitize';
@@ -385,7 +387,7 @@ export async function POST(request: Request) {
        * gravada sem oportunidade (`ligada: false` no log).
        */
       const ref = resultado.duplicate ? gerarRef() : await criarIntencao(client, resultado.deal_id);
-      agendamento = { url: urlDeMarcacao(env.CAL_ORIGIN, env.CAL_LINK, ref) };
+      agendamento = { url: urlDeMarcacaoNoSite(SITE_URL, input.idioma, ref) };
     } catch (erro) {
       // Erro e não aviso: uma 0012 por aplicar (42P01) tira o link a TODOS os leads.
       log.error('agendamento.intencao_falhou', {
@@ -401,5 +403,18 @@ export async function POST(request: Request) {
    * ao cliente «já tínhamos isto» não lhe serve para nada e serve para sondar:
    * permitiria descobrir, e-mail a e-mail, quem já pediu um diagnóstico.
    */
-  return NextResponse.json({ ok: true, correlationId, ...(agendamento && { agendamento }) }, { status: 200 });
+  /**
+   * 11. O link do PDF (14 dias). Numa REPETIÇÃO o token é de um id aleatório:
+   * a resposta tem a mesma forma, mas não abre o PDF de outra pessoa.
+   */
+  let enquadramento: { url: string } | undefined;
+  if (env.ENQUADRAMENTO_LINK_SECRET) {
+    const id = !resultado.duplicate && resultado.diagnostic_id ? resultado.diagnostic_id : randomUUID();
+    enquadramento = { url: urlDoPdf(SITE_URL, tokenDoPdf(env.ENQUADRAMENTO_LINK_SECRET, id)) };
+  }
+
+  return NextResponse.json(
+    { ok: true, correlationId, ...(agendamento && { agendamento }), ...(enquadramento && { enquadramento }) },
+    { status: 200 },
+  );
 }

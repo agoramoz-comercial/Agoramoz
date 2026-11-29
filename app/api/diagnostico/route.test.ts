@@ -765,8 +765,10 @@ describe('agendamento no fim do diagnóstico', () => {
     const corpo = await (await POST(pedido(VALIDO))).json();
     expect(criarIntencao).toHaveBeenCalledWith({ marca: 'cliente-falso' }, resultado().deal_id);
     const url = new URL(corpo.agendamento.url);
-    expect(url.origin + url.pathname).toBe('https://cal.com/agoramoz/conversa-30');
-    expect([...url.searchParams.entries()]).toEqual([['metadata[ref]', 'R'.repeat(32)]]);
+    // Leva à página /marcar do próprio site, com o ref só no fragmento.
+    expect(url.pathname).toBe('/marcar');
+    expect(url.search).toBe('');
+    expect(url.hash).toBe(`#ref=${'R'.repeat(32)}`);
     // Nada do lead viaja no link.
     for (const campo of ['Nome Exemplo', 'nome@exemplo.co.mz', '+258840000000', 'Empresa Exemplo']) {
       expect(corpo.agendamento.url).not.toContain(encodeURIComponent(campo));
@@ -779,9 +781,24 @@ describe('agendamento no fim do diagnóstico', () => {
     const POST = await comAgendamento();
     const corpo = await (await POST(pedido(VALIDO))).json();
     expect(Object.keys(corpo).sort()).toEqual(['agendamento', 'correlationId', 'ok']);
-    expect(new URL(corpo.agendamento.url).searchParams.get('metadata[ref]')).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(new URL(corpo.agendamento.url).hash).toMatch(/^#ref=[A-Za-z0-9_-]{32}$/);
     // Quem reproduz a submissão de outra pessoa não escreve no CRM dela.
     expect(criarIntencao).not.toHaveBeenCalled();
+  });
+
+  it('com ENQUADRAMENTO_LINK_SECRET: link assinado do PDF; numa repetição aponta para outro id', async () => {
+    const SEGREDO = 'p'.repeat(40);
+    const { lerTokenDoPdf } = await import('@/lib/email/link-pdf');
+    const POST = await comAgendamento({ ENQUADRAMENTO_LINK_SECRET: SEGREDO });
+    const corpo = await (await POST(pedido(VALIDO))).json();
+    const token = new URL(corpo.enquadramento.url).pathname.split('/').pop()!;
+    expect(lerTokenDoPdf(SEGREDO, token)).toEqual({ ok: true, diagnosticId: resultado().diagnostic_id });
+
+    ingest.mockResolvedValue(resultado({ duplicate: true }));
+    const POST2 = await comAgendamento({ ENQUADRAMENTO_LINK_SECRET: SEGREDO });
+    const corpo2 = await (await POST2(pedido(VALIDO))).json();
+    const lido = lerTokenDoPdf(SEGREDO, new URL(corpo2.enquadramento.url).pathname.split('/').pop()!);
+    expect(lido.ok && lido.diagnosticId).not.toBe(resultado().diagnostic_id);
   });
 
   it('se a intenção falhar, o diagnóstico continua aceite — sem link, com aviso', async () => {

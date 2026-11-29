@@ -368,6 +368,12 @@ const serverSchema = z.object({
   EMAIL_REPLY_TO: z.string().email().default('comercial@agoramoz.com').catch('comercial@agoramoz.com'),
   /** Cópia oculta para a equipa (opcional). */
   EMAIL_BCC_INTERNO: z.string().email().optional().catch(undefined),
+  /**
+   * Assina o link «Descarregar o enquadramento (PDF)» do fim do diagnóstico
+   * (lib/email/link-pdf.ts). Sensível. Sem ele (ou curto de mais), o botão não
+   * aparece e nada mais muda.
+   */
+  ENQUADRAMENTO_LINK_SECRET: z.string().min(32).optional().catch(undefined),
 })
   .superRefine((env, ctx) => {
     if (env.DIAGNOSTIC_PERSISTENCE !== 'required') return;
@@ -546,6 +552,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       EMAIL_FROM: process.env.EMAIL_FROM,
       EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO,
       EMAIL_BCC_INTERNO: process.env.EMAIL_BCC_INTERNO,
+      ENQUADRAMENTO_LINK_SECRET: process.env.ENQUADRAMENTO_LINK_SECRET,
     },
     'servidor',
   );

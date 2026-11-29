@@ -44,6 +44,7 @@ import { IMPROVEMENT_GOALS, SITE } from '@/content/site';
 import { track } from '@/lib/analytics/track';
 import { lerAtribuicao } from '@/lib/attribution/storage';
 import { cn } from '@/lib/utils/cn';
+import { urlWhatsapp } from '@/lib/email/whatsapp';
 
 const DRAFT_KEY = 'agoramoz:diagnostico:rascunho';
 
@@ -95,7 +96,15 @@ function mensagemDe(erro: unknown): string {
  * final é o de sempre.
  */
 function linkDeMarcacao(corpo: unknown): string | null {
-  const url = (corpo as { agendamento?: { url?: unknown } } | null)?.agendamento?.url;
+  return linkHttps((corpo as { agendamento?: { url?: unknown } } | null)?.agendamento?.url);
+}
+
+/** O link assinado do PDF (14 dias), quando o servidor o devolve. */
+function linkDoPdf(corpo: unknown): string | null {
+  return linkHttps((corpo as { enquadramento?: { url?: unknown } } | null)?.enquadramento?.url);
+}
+
+function linkHttps(url: unknown): string | null {
   if (typeof url !== 'string') return null;
   try {
     return new URL(url).protocol === 'https:' ? url : null;
@@ -162,6 +171,7 @@ export function DiagnosticForm({
   const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   /** O link de marcação (Cal.com), quando o servidor o oferece. */
   const [marcacao, setMarcacao] = useState<string | null>(null);
+  const [pdf, setPdf] = useState<string | null>(null);
 
   const indiceRef = useRef(indice);
   const started = useRef(false);
@@ -410,7 +420,9 @@ export function DiagnosticForm({
         body: JSON.stringify({ ...values, atribuicao: lerAtribuicao() }),
       });
       if (!res.ok) throw new Error('request failed');
-      setMarcacao(linkDeMarcacao(await res.json().catch(() => null)));
+      const corpoResposta = await res.json().catch(() => null);
+      setMarcacao(linkDeMarcacao(corpoResposta));
+      setPdf(linkDoPdf(corpoResposta));
       /**
        * O servidor já não devolve a classificação do lead, e este evento já
        * não a leva. Era um valor interno de priorização comercial que chegava
@@ -504,8 +516,6 @@ export function DiagnosticForm({
             <Button asChild>
               <a
                 href={marcacao}
-                target="_blank"
-                rel="noopener noreferrer"
                 onClick={() => track({ name: 'meeting_requested', surface: 'diagnostico' })}
               >
                 {t(FORM.marcar, idioma)}
@@ -518,9 +528,27 @@ export function DiagnosticForm({
           </div>
         )}
 
+        {pdf && (
+          <div className="rule mt-7 pt-6">
+            <Button asChild variant="outline">
+              <a href={pdf} download rel="nofollow">
+                {t(FORM.descarregarPdf, idioma)}
+              </a>
+            </Button>
+            <p className="mt-3 max-w-md text-[length:var(--text-micro)] text-[color:var(--muted)]">
+              {t(FORM.pdfDica, idioma)}
+            </p>
+          </div>
+        )}
+
         <div className="rule mt-7 flex flex-col gap-3 pt-6 sm:flex-row sm:flex-wrap">
           <Button asChild variant="outline">
-            <a href={`https://wa.me/${SITE.whatsapp.e164}`} target="_blank" rel="noopener noreferrer">
+            <a
+              href={urlWhatsapp(SITE.whatsapp.e164, idioma === 'en' ? 'en' : 'pt', pdf ?? undefined)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track({ name: 'whatsapp_clicked', country: null, surface: 'diagnostico' })}
+            >
               {t(FORM.whatsapp, idioma)}
             </a>
           </Button>

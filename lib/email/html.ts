@@ -51,7 +51,7 @@ const etiqueta = (n: string, texto: string) => `
           <tr><td style="padding:30px 0 10px;font:600 11px/1 ${FONTE};letter-spacing:1px;text-transform:uppercase;color:${COR.tinta}">${n}&nbsp;&middot;&nbsp;${escapar(texto)}</td></tr>`;
 
 /** HTML do e-mail. `cta` vem de `reuniao()` (Cal.com ou e-mail à equipa). */
-export function htmlDoEmail(doc: Enquadramento, cta: Reuniao): string {
+export function htmlDoEmail(doc: Enquadramento, cta: Reuniao, whatsapp?: { url: string; rotulo: string }): string {
   const t = doc.t;
   const ola = t.ola.replace('{nome}', doc.nome);
   const indicados = doc.elegibilidade.filter((c) => c.estado === 'indicado').length;
@@ -71,7 +71,11 @@ export function htmlDoEmail(doc: Enquadramento, cta: Reuniao): string {
             </tr>`;
     })
     .join('');
-  const botao = `<a href="${escapar(cta.url)}" style="display:inline-block;padding:15px 26px;background:${COR.azul};font:600 14px/1 ${FONTE};color:${COR.branco};text-decoration:none">${escapar(cta.rotulo)} &rarr;</a>`;
+  const botao = `<a href="${escapar(cta.url)}" style="display:inline-block;padding:15px 26px;background:${COR.azul};font:600 14px/1 ${FONTE};color:${COR.branco};text-decoration:none">${escapar(cta.rotulo)} &rarr;</a>${
+    whatsapp
+      ? `<div style="padding-top:14px"><a href="${escapar(whatsapp.url)}" style="font:600 13px/1.4 ${FONTE};color:${COR.azul}">${escapar(whatsapp.rotulo)} &rarr;</a></div>`
+      : ''
+  }`;
 
   return `<!doctype html>
 <html lang="${doc.idioma === 'pt' ? 'pt-PT' : 'en-GB'}">
@@ -140,7 +144,7 @@ export function htmlDoEmail(doc: Enquadramento, cta: Reuniao): string {
 </html>`;
 }
 
-export function textoDoEmail(doc: Enquadramento, cta: Reuniao): string {
+export function textoDoEmail(doc: Enquadramento, cta: Reuniao, whatsapp?: { url: string; rotulo: string }): string {
   const t = doc.t;
   const l: string[] = [
     `AGORAMOZ · ${t.fase}`,
@@ -169,6 +173,7 @@ export function textoDoEmail(doc: Enquadramento, cta: Reuniao): string {
     ...doc.passos.map((p, i) => `${i + 1}. ${p}`),
     '',
     `${cta.rotulo}: ${cta.url}`,
+    ...(whatsapp ? [`${whatsapp.rotulo}: ${whatsapp.url}`] : []),
     '',
     t.anexo,
     t.responder,
