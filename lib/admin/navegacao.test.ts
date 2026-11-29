@@ -9,12 +9,12 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
     expect(gruposVisiveis(tudo).map((g) => g.titulo)).toEqual(['Hoje', 'Vender', 'Publicar', 'Ensinar', 'Medir', 'Configurar']);
   });
 
-  it('não perde nem ganha entradas: as 19 de antes e a Central de agentes, com os mesmos endereços', () => {
+  it('não perde nem ganha entradas: as 19 de antes, a Central de agentes, a Agenda e os Textos do site', () => {
     const hrefs = gruposVisiveis(tudo).flatMap((g) => g.entradas.map((e) => e.href)).sort();
     expect(hrefs).toEqual(
       [
         '/admin', '/admin/agentes', '/admin/painel', '/admin/aeos',
-        '/admin/oportunidades', '/admin/diagnosticos', '/admin/propostas', '/admin/facturacao', '/admin/contactos', '/admin/organizacoes',
+        '/admin/oportunidades', '/admin/diagnosticos', '/admin/propostas', '/admin/agenda', '/admin/site', '/admin/facturacao', '/admin/contactos', '/admin/organizacoes',
         '/admin/trafego', '/admin/aquisicao', '/admin/inqueritos', '/admin/news',
         '/admin/cursos',
         '/admin/gabinete', '/admin/energia',
@@ -25,14 +25,14 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
 
   it('Vender junta o funil comercial pela ordem do trabalho', () => {
     const vender = gruposVisiveis(nada).find((g) => g.titulo === 'Vender')!;
-    expect(vender.entradas.map((e) => e.texto)).toEqual(['Pipeline', 'Diagnósticos', 'Propostas', 'Facturação', 'Contactos', 'Organizações']);
+    expect(vender.entradas.map((e) => e.texto)).toEqual(['Pipeline', 'Diagnósticos', 'Propostas', 'Agenda', 'Facturação', 'Contactos', 'Organizações']);
   });
 
   it('sem módulos nem papel admin: nada de Publicar (flags desligadas) nem Configurar', () => {
     const grupos = gruposVisiveis(nada);
     expect(grupos.map((g) => g.titulo)).toEqual(['Hoje', 'Vender', 'Ensinar', 'Medir']);
     const hrefs = grupos.flatMap((g) => g.entradas.map((e) => e.href));
-    for (const h of ['/admin/inqueritos', '/admin/news', '/admin/fila', '/admin/equipa', '/admin/auditoria', '/admin/gabinete', '/admin/energia'])
+    for (const h of ['/admin/inqueritos', '/admin/news', '/admin/site', '/admin/fila', '/admin/equipa', '/admin/auditoria', '/admin/gabinete', '/admin/energia'])
       expect(hrefs).not.toContain(h);
   });
 

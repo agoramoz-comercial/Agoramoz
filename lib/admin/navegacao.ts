@@ -27,6 +27,7 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
       { href: '/admin/oportunidades', texto: 'Pipeline', icone: 'oportunidades' },
       { href: '/admin/diagnosticos', texto: 'Diagnósticos', icone: 'diagnosticos' },
       { href: '/admin/propostas', texto: 'Propostas', icone: 'propostas' },
+      { href: '/admin/agenda', texto: 'Agenda', icone: 'agenda' },
       { href: '/admin/facturacao', texto: 'Facturação', icone: 'facturacao' },
       { href: '/admin/contactos', texto: 'Contactos', icone: 'contactos' },
       { href: '/admin/organizacoes', texto: 'Organizações', icone: 'organizacoes' },
@@ -35,6 +36,7 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
   {
     titulo: 'Publicar',
     entradas: [
+      { href: '/admin/site', texto: 'Textos do site', icone: 'site', so: 'admin' },
       { href: '/admin/news', texto: 'News', icone: 'news', so: 'news' },
       { href: '/admin/inqueritos', texto: 'Inquéritos', icone: 'inqueritos', so: 'inqueritos' },
     ],

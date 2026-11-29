@@ -260,6 +260,12 @@ const serverSchema = z.object({
     .optional(),
   /** O segredo do webhook no Cal. Assina cada entrega (`X-Cal-Signature-256`). */
   CAL_WEBHOOK_SECRET: z.string().min(32, 'deve ter pelo menos 32 caracteres').optional(),
+  /**
+   * Chave da API v2 do Cal.com (Settings → Developer → API keys; começa por
+   * `cal_`). Opcional e Sensitive: só servidor. Sem ela, a agenda do painel
+   * mostra as reuniões do webhook e não cancela nem reagenda.
+   */
+  CAL_API_KEY: z.string().regex(/^cal_[A-Za-z0-9_]{16,200}$/).optional().catch(undefined),
 
   // ── ERP (preparado, não ligado) ─────────────────────────────────────────
   /**
@@ -520,6 +526,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       CAL_ORIGIN: process.env.CAL_ORIGIN,
       CAL_LINK: process.env.CAL_LINK,
       CAL_WEBHOOK_SECRET: process.env.CAL_WEBHOOK_SECRET,
+      CAL_API_KEY: process.env.CAL_API_KEY,
       ERP_PROVIDER: process.env.ERP_PROVIDER,
       ERP_URL: process.env.ERP_URL,
       ERP_API_KEY: process.env.ERP_API_KEY,
