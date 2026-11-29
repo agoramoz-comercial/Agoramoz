@@ -2101,15 +2101,15 @@
     radial-gradient(40rem 30rem at 40% 110%, rgb(233 163 92 / 0.12), transparent 70%);
   background-attachment: fixed;
 }
-.admin-v3.admin-vidro :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]']) {
+.admin-v3.admin-vidro :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]']):not(tr, th, td, thead, tbody) {
   border-color: var(--vidro-borda);
   box-shadow: var(--vidro-sombra);
 }
-.admin-v3.admin-vidro [class*='bg-[color:var(--surface-raised)]'] {
+.admin-v3.admin-vidro [class*='bg-[color:var(--surface-raised)]']:not(tr, th, td, thead, tbody, a, button, summary) {
   border-radius: max(18px, var(--radius-md));
 }
 @media (hover: hover) and (pointer: fine) {
-  .admin-v3.admin-vidro :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]']) {
+  .admin-v3.admin-vidro :is(.admin-cartao, [class*='bg-[color:var(--surface-raised)]']):not(tr, th, td, thead, tbody) {
     -webkit-backdrop-filter: blur(18px) saturate(1.4);
     backdrop-filter: blur(18px) saturate(1.4);
   }
