@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { SITE } from '@/content/site';
 import { gerarDocumentoCivico, nomeDoDocumento, prepararDocumento } from '@/lib/civico/documento';
-import { tokenDoDocumento, urlDoDocumento } from '@/lib/civico/link-documento';
+import { segredoDoCivico, tokenDoDocumento, urlDoDocumento } from '@/lib/civico/link-documento';
 import { serverEnv } from '@/lib/config/env';
 import { lerCorpoLimitado } from '@/lib/http/corpo';
 import { clientKey, createMemoryRateLimiter, type RateLimiter } from '@/lib/http/rate-limit';
@@ -72,7 +72,8 @@ export async function POST(request: Request) {
 
   const data = new Date(Date.now());
   const pdf = await gerarDocumentoCivico(p.doc, { data, site: SITE.url });
-  const token = env.CIVICO_LINK_SECRET ? tokenDoDocumento(env.CIVICO_LINK_SECRET, p.pedido) : null;
+  const segredo = segredoDoCivico(env);
+  const token = segredo ? tokenDoDocumento(segredo, p.pedido) : null;
   log.info('civico.documento', { artigos: p.doc.oficial.length, bytes: pdf.byteLength, ligacao: Boolean(token), outcome: 'served' });
 
   return new NextResponse(Buffer.from(pdf), {

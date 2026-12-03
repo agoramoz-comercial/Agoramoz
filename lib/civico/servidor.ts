@@ -1,4 +1,5 @@
 import { serverEnv } from '@/lib/config/env';
+import { segredoDoCivico } from '@/lib/civico/link-documento';
 
 /**
  * O motor cívico está ligado e tem para onde chamar.
@@ -23,7 +24,7 @@ export function motorCivicoLigado(): boolean {
  */
 export function ligacaoDoDocumentoLigada(): boolean {
   try {
-    return Boolean(serverEnv().CIVICO_LINK_SECRET);
+    return Boolean(segredoDoCivico(serverEnv()));
   } catch {
     return false;
   }

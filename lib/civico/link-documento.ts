@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 
 /**
@@ -23,6 +23,22 @@ export const MAX_TOKEN = 7_000;
 const MAX_JSON = 64 * 1024;
 
 const FORMA = /^([A-Za-z0-9_-]{8,7000})\.([0-9a-z]{1,10})\.([A-Za-z0-9_-]{43})$/;
+
+/**
+ * A chave do link do Cívico. `CIVICO_LINK_SECRET` se existir; senão, derivada
+ * (HKDF-SHA256, etiqueta própria) de `ENQUADRAMENTO_LINK_SECRET`, que já está na
+ * Vercel. Chaves distintas: um token de um serviço nunca vale no outro.
+ */
+export function segredoDoCivico(env: {
+  CIVICO_LINK_SECRET?: string;
+  ENQUADRAMENTO_LINK_SECRET?: string;
+}): string | undefined {
+  if (env.CIVICO_LINK_SECRET) return env.CIVICO_LINK_SECRET;
+  if (!env.ENQUADRAMENTO_LINK_SECRET) return undefined;
+  return Buffer.from(
+    hkdfSync('sha256', env.ENQUADRAMENTO_LINK_SECRET, 'agoramoz', 'agoramoz/civico-documento/v1', 32),
+  ).toString('base64url');
+}
 
 function assinar(segredo: string, payload: string, exp: string): string {
   return createHmac('sha256', segredo).update(`civico-documento:${payload}.${exp}`, 'utf8').digest('base64url');
