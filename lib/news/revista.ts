@@ -116,7 +116,7 @@ const TROCAS: Record<string, string> = {
   '•': '·', '◆': '·', '✓': 'v', '✕': 'x', '​': '',
 };
 
-function limpador(f: PDFFont): (s: string) => string {
+export function limpador(f: PDFFont): (s: string) => string {
   let set: Set<number> | null = null;
   try {
     set = new Set(f.getCharacterSet());
@@ -138,7 +138,7 @@ function limpador(f: PDFFont): (s: string) => string {
   };
 }
 
-function quebrar(texto: string, f: PDFFont, tam: number, largura: number): string[] {
+export function quebrar(texto: string, f: PDFFont, tam: number, largura: number): string[] {
   const linhas: string[] = [];
   let linha = '';
   for (const palavra of texto.split(' ').filter(Boolean)) {

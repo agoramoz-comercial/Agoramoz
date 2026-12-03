@@ -103,6 +103,48 @@ export const CIVICO = {
   novaConversaAria: 'Apagar esta conversa e começar outra',
   abreNoutroSeparador: '(abre noutro separador)',
 
+  // ── Documento (PDF) e partilha ─────────────────────────────────────────
+  documento: {
+    descarregar: 'Descarregar PDF',
+    aPreparar: 'A preparar o PDF…',
+    whatsapp: 'WhatsApp',
+    linkedin: 'LinkedIn',
+    notaLinkedin: 'O LinkedIn não aceita anexos por link: partilha-se a ligação para o PDF.',
+    erro: 'Não foi possível preparar o PDF. Tente de novo dentro de momentos.',
+    partilhaTitulo: 'Consulta cívica — AGORAMOZ Cívico',
+    // Páginas do PDF
+    marca: 'AGORAMOZ CÍVICO',
+    capaRotulo: 'CONSULTA CÍVICA',
+    capaEyebrow: 'DOCUMENTO DE INFORMAÇÃO JURÍDICA',
+    capaPergunta: 'A pergunta',
+    capaData: 'Data',
+    capaLei: 'Lei consultada',
+    semLei: 'Sem texto oficial no nosso corpus para esta pergunta',
+    leiTitulo: 'O QUE DIZ A LEI',
+    leiNota: 'Texto copiado do Boletim da República, palavra por palavra. Não foi escrito pelo assistente.',
+    leiVazia:
+      'Para esta pergunta não encontrámos artigos no texto oficial que conferimos (Lei do Trabalho, Lei das Sucessões e Lei da Família). Por isso, este documento não transcreve lei.',
+    leiCortado: 'O artigo continua no texto oficial.',
+    simplesTitulo: 'EM LINGUAGEM SIMPLES',
+    simplesNota: 'Explicação gerada por inteligência artificial e conferida contra o texto oficial.',
+    passosTitulo: 'PRÓXIMOS PASSOS',
+    ondeTitulo: 'ONDE IR',
+    passosGerais: [
+      'Leia o artigo completo na fonte oficial indicada neste documento.',
+      'Guarde os documentos do seu caso: contratos, recibos, cartas e datas.',
+      'Onde aparecer «[valor por confirmar]» ou «[número por confirmar]», confirme no serviço competente antes de agir.',
+      'Num caso concreto, fale com um advogado ou com o serviço de assistência jurídica do Estado.',
+    ],
+    fontesTitulo: 'Fontes desta resposta',
+    semFontes: 'A resposta não trouxe ligações para fontes. Procure o diploma no Boletim da República.',
+    estado: 'Estado',
+    contraFonte: 'Fonte oficial',
+    contraAviso:
+      'Este documento é informação, não é aconselhamento jurídico. Foi gerado por inteligência artificial a partir de informação pública e pode conter erros ou estar desactualizado: a lei muda. Confirme na fonte e, num caso concreto, fale com um advogado.',
+    contraLink: 'Faça a sua pergunta em',
+    pagina: 'Página',
+  },
+
   // ── Texto oficial e conferência ────────────────────────────────────────
   oficialTitulo: 'Texto oficial',
   oficialNota:

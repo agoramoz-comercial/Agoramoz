@@ -73,6 +73,9 @@ const nextConfig: NextConfig = {
    */
   outputFileTracingIncludes: {
     '/api/diagnostico': ['./lib/email/fontes/**'],
+    // O PDF do Cívico: o Inter (OFL) e o logotipo AGORAMOZ Cívico.
+    '/api/civico/documento': ['./lib/email/fontes/**', './public/marca/agoramoz-civico.png'],
+    '/api/civico/documento/[token]': ['./lib/email/fontes/**', './public/marca/agoramoz-civico.png'],
     // A revista do News (PDF) embute a Newsreader (lib/news/fontes) e o Inter (lib/email/fontes), ambas OFL.
     '/news/revista.pdf': ['./lib/news/fontes/**', './lib/email/fontes/**'],
     '/en/news/revista.pdf': ['./lib/news/fontes/**', './lib/email/fontes/**'],

@@ -18,8 +18,8 @@ import {
 import { normalizar, validarResposta, type Resposta } from '@/lib/civico/resposta';
 import { conferir, validarConferencia, validarOficial, type ArtigoOficial, type Conferencia } from '@/lib/civico/conferir';
 import { validarVigencia, type Vigencia } from '@/lib/civico/vigencia';
-import { SITE } from '@/content/site';
 import { cn } from '@/lib/utils/cn';
+import { Partilhar } from './Partilhar';
 import { ConferenciaVista, OficialVista, RespostaVista } from './RespostaVista';
 
 /**
@@ -63,6 +63,8 @@ type Estado =
 
 interface Consulta {
   readonly activo: boolean;
+  /** O servidor assina links para o PDF (`CIVICO_LINK_SECRET`). */
+  readonly partilhaPorLigacao: boolean;
   readonly estado: Estado;
   readonly trocas: readonly Troca[];
   readonly aberta: Troca | null;
@@ -144,7 +146,15 @@ async function lerEventos(res: Response, aoEvento: (e: Evento) => void): Promise
 /** De quanto em quanto tempo a resposta parcial é redesenhada. Mais depressa não se lê melhor. */
 const RITMO_MS = 70;
 
-export function ConsultaProvider({ activo, children }: { activo: boolean; children: React.ReactNode }) {
+export function ConsultaProvider({
+  activo,
+  partilhaPorLigacao = false,
+  children,
+}: {
+  activo: boolean;
+  partilhaPorLigacao?: boolean;
+  children: React.ReactNode;
+}) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'parado' });
   const [trocas, setTrocas] = useState<readonly Troca[]>([]);
   const [abertaId, setAbertaId] = useState<string | null>(null);
@@ -312,6 +322,7 @@ export function ConsultaProvider({ activo, children }: { activo: boolean; childr
   const valor = useMemo<Consulta>(
     () => ({
       activo,
+      partilhaPorLigacao,
       estado,
       trocas,
       aberta: trocas.find((t) => t.id === abertaId) ?? null,
@@ -321,7 +332,7 @@ export function ConsultaProvider({ activo, children }: { activo: boolean; childr
       regiaoRef,
       tituloRef,
     }),
-    [activo, estado, trocas, abertaId, perguntar, abrir, recomecar],
+    [activo, partilhaPorLigacao, estado, trocas, abertaId, perguntar, abrir, recomecar],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
@@ -546,15 +557,6 @@ function textoParaCopiar(t: Troca): string {
   ].join('\n\n');
 }
 
-/** O WhatsApp corta mensagens muito longas: vai o princípio da resposta e a ligação para a página. */
-const MAX_WHATSAPP = 1_200;
-
-function ligacaoWhatsApp(t: Troca): string {
-  const corpo = t.resposta.texto.length > MAX_WHATSAPP ? `${t.resposta.texto.slice(0, MAX_WHATSAPP).trimEnd()}…` : t.resposta.texto;
-  const texto = [`*${t.pergunta}*`, corpo, CIVICO.avisoResposta, `${SITE.url}/civico`].join('\n\n');
-  return `https://wa.me/?text=${encodeURIComponent(texto)}`;
-}
-
 function Copiar({ troca }: { troca: Troca }) {
   const [copiado, setCopiado] = useState(false);
   useEffect(() => {
@@ -603,6 +605,7 @@ function Artigo({
   troca: Troca | null;
   tituloRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
+  const { partilhaPorLigacao } = useConsulta();
   const aEscrever = !troca;
   return (
     <article
@@ -648,13 +651,15 @@ function Artigo({
       {troca && (
         <footer className="grid gap-5 border-t border-[color:var(--border)] bg-[color:var(--surface-raised)] p-5 sm:p-8">
           <p className="max-w-[70ch] text-sm text-[color:var(--muted)]">{CIVICO.avisoResposta}</p>
+          <div className="print:hidden">
+            <Partilhar
+              pergunta={troca.pergunta}
+              resposta={troca.resposta}
+              oficial={troca.oficial}
+              partilhaPorLigacao={partilhaPorLigacao}
+            />
+          </div>
           <div className="flex flex-wrap gap-3 print:hidden">
-            <Button asChild variant="solid" size="sm">
-              <a href={ligacaoWhatsApp(troca)} target="_blank" rel="noopener noreferrer">
-                {CIVICO.whatsapp}
-                <span className="sr-only"> {CIVICO.abreNoutroSeparador}</span>
-              </a>
-            </Button>
             <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
               {CIVICO.imprimir}
             </Button>

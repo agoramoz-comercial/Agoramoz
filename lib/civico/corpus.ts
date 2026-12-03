@@ -283,3 +283,13 @@ export function citacaoNoCorpus(citacao: string): boolean {
 export function tamanhoDoCorpus(): Record<string, number> {
   return Object.fromEntries(DIPLOMAS.map((d) => [d.id, d.artigos.length]));
 }
+
+/**
+ * Um artigo do corpus pelo número do diploma (`13/2023`) e do artigo. É assim
+ * que o documento descarregável (`documento.ts`) reconstrói o texto de lei:
+ * do cliente vem só a referência, o texto vem sempre daqui.
+ */
+export function artigoDoCorpus(numero: string, n: number): ArtigoOficial | null {
+  const entrada = oIndice().entradas.find((e) => e.diploma.numero === numero && e.artigo.n === n);
+  return entrada ? paraOficial(entrada) : null;
+}

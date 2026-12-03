@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { Civico } from '@/components/paginas/Civico';
 import { CIVICO } from '@/content/civico';
-import { motorCivicoLigado } from '@/lib/civico/servidor';
+import { ligacaoDoDocumentoLigada, motorCivicoLigado } from '@/lib/civico/servidor';
 import { buildMetadata } from '@/lib/seo/site';
 
 export const metadata: Metadata = buildMetadata({
@@ -21,6 +21,7 @@ export default function CivicoPage() {
   return (
     <Civico
       activo={motorCivicoLigado()}
+      partilhaPorLigacao={ligacaoDoDocumentoLigada()}
       trilho={
         <Breadcrumbs
           items={[
