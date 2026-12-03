@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Compositor, ConsultaProvider, Conversa } from '@/components/civico/Consulta';
+import { Atalhos, Compositor, ConsultaProvider, Conversa } from '@/components/civico/Consulta';
 import { SplitHeading } from '@/components/motion/SplitHeading';
 import { FaqJsonLd } from '@/components/seo/JsonLd';
 import { Accordion } from '@/components/ui/Accordion';
@@ -40,50 +40,41 @@ export function Civico({ activo, trilho }: { activo: boolean; trilho: React.Reac
     <ConsultaProvider activo={activo}>
       <FaqJsonLd items={faq} path="/civico" />
 
-      <Section surface="deep" contour className="print:hidden">
+      <Section surface="deep" className="civico-cena relative overflow-hidden print:hidden">
         {trilho}
-        <div className="rule flex flex-wrap items-baseline gap-4 pt-6">
-          <span className="rule-label text-[color:var(--muted)]">{CIVICO.eyebrow}</span>
-          <span className="rule-label text-[color:var(--accent)]">{MARCA_CIVICO}</span>
+        {/* Ecrã de entrada: orbe, saudação, campo em vidro e três atalhos (só apresentação). */}
+        <div className="relative mx-auto flex max-w-[52rem] flex-col items-center pt-4 text-center">
+          <div aria-hidden className="civico-orbe" />
+          <p className="rule-label mt-8 text-[color:var(--muted)]">
+            {CIVICO.eyebrow} · <span className="text-[color:var(--accent)]">{MARCA_CIVICO}</span>
+          </p>
+          <SplitHeading
+            as="h1"
+            trigger="load"
+            className="mt-4 max-w-[20ch] text-[length:var(--text-h1)] leading-[var(--leading-display)] font-bold tracking-[var(--tracking-display)]"
+          >
+            {CIVICO.titulo}
+          </SplitHeading>
+          <p className="mt-5 max-w-[54ch] text-[color:var(--muted)]">{CIVICO.promessa}</p>
         </div>
 
-        {/*
-          A ordem no documento é a do telemóvel: título, campo, ficha. Em ecrãs
-          largos a ficha sobe para o lado do título por colocação na grelha — a
-          ordem de leitura e de tabulação não muda (a ficha não tem controlos).
-        */}
-        <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <SplitHeading
-              as="h1"
-              trigger="load"
-              className="max-w-[17ch] text-[length:var(--text-h1)] leading-[var(--leading-display)] font-bold tracking-[var(--tracking-display)]"
-            >
-              {CIVICO.titulo}
-            </SplitHeading>
-            <p className="mt-8 max-w-[54ch] text-[length:var(--text-lead)] text-[color:var(--muted)]">{CIVICO.promessa}</p>
-          </div>
-
-          {/* O campo é o objecto do hero. Sem `data-animate`: um controlo tem de estar disponível no primeiro frame. */}
-          <div className="border border-[color:var(--border)] bg-[color:var(--surface-raised)] p-5 sm:p-8 lg:col-span-12 lg:row-start-2">
+        <div className="relative mx-auto mt-10 grid max-w-[52rem] gap-4">
+          <div className="civico-vidro p-5 text-left sm:p-7">
             <Compositor />
           </div>
-
-          <dl className="self-end lg:col-span-4 lg:col-start-9 lg:row-start-1">
+          <Atalhos />
+          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {CIVICO.ficha.map((f) => (
-              <div
-                key={f.rotulo}
-                className="flex items-baseline justify-between gap-6 border-t border-dashed border-[color:var(--hairline)] py-4"
-              >
+              <div key={f.rotulo} className="civico-atalho p-3 text-left">
                 <dt className="rule-label text-[color:var(--muted)]">{f.rotulo}</dt>
-                <dd className="text-right text-sm font-medium">{f.valor}</dd>
+                <dd className="mt-1 text-sm font-medium">{f.valor}</dd>
               </div>
             ))}
           </dl>
         </div>
       </Section>
 
-      <Section surface="light" aria-label="Consulta e temas">
+      <Section surface="deep" aria-label="Consulta e temas" className="civico-cena">
         <Conversa />
       </Section>
 

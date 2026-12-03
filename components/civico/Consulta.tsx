@@ -434,6 +434,35 @@ export function Compositor({ variante = 'principal', className }: { variante?: '
   );
 }
 
+/** Três atalhos para o ecrã de entrada: perguntas dos temas com texto oficial no corpus. */
+export const ATALHOS: readonly string[] = [
+  CIVICO.temas.find((t) => t.id === 'trabalho')!.perguntas[1]!,
+  CIVICO.temas.find((t) => t.id === 'trabalho')!.perguntas[0]!,
+  CIVICO.temas.find((t) => t.id === 'familia')!.perguntas[0]!,
+];
+
+export function Atalhos() {
+  const { activo, estado, perguntar } = useConsulta();
+  const ocupado = estado.tipo === 'a-perguntar';
+  return (
+    <ul role="list" className="grid gap-3 sm:grid-cols-3">
+      {ATALHOS.map((q) => (
+        <li key={q}>
+          <button
+            type="button"
+            disabled={!activo || ocupado}
+            onClick={() => perguntar(q)}
+            className="civico-atalho flex h-full min-h-11 w-full flex-col gap-2 p-4 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span aria-hidden className="text-[color:var(--v3-ambar,#e9a35c)]">✦</span>
+            <span>{q}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* ----------------------------------------------------------------- conversa */
 
 function Temas() {
@@ -580,20 +609,22 @@ function Artigo({
       data-civico-imprimir={troca ? '' : undefined}
       aria-labelledby="civico-resposta"
       aria-busy={aEscrever}
-      className="scroll-mt-28 border border-[color:var(--border)]"
+      className="civico-conversa grid scroll-mt-28 gap-4"
     >
-      <header className="border-b border-[color:var(--border)] p-5 sm:p-8">
+      {/* A pergunta é o balão da pessoa (à esquerda); a resposta, o balão de vidro (à direita). */}
+      <header className="civico-balao-pessoa max-w-[85%] justify-self-start p-5 sm:p-6">
         <p className="rule-label text-[color:var(--muted)]">{CIVICO.perguntaRotulo}</p>
         <h2
           id="civico-resposta"
           ref={tituloRef}
           tabIndex={-1}
-          className="mt-3 max-w-[40ch] text-[length:var(--text-h3)] tracking-[var(--tracking-heading)]"
+          className="mt-2 max-w-[40ch] text-[length:var(--text-h3)] tracking-[var(--tracking-heading)]"
         >
           {pergunta}
         </h2>
       </header>
 
+      <div className="civico-balao-resposta min-w-0 justify-self-end overflow-hidden sm:max-w-[92%]">
       <OficialVista oficial={oficial} />
 
       <div className="p-5 sm:p-8">
@@ -631,6 +662,7 @@ function Artigo({
           </div>
         </footer>
       )}
+      </div>
     </article>
   );
 }
