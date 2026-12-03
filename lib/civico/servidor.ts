@@ -15,3 +15,16 @@ export function motorCivicoLigado(): boolean {
     return false;
   }
 }
+
+/**
+ * Há segredo para assinar o link partilhável do documento? Sem ele, o
+ * WhatsApp no computador leva a ligação para a página e o LinkedIn só
+ * aparece onde o telemóvel partilha o ficheiro.
+ */
+export function ligacaoDoDocumentoLigada(): boolean {
+  try {
+    return Boolean(serverEnv().CIVICO_LINK_SECRET);
+  } catch {
+    return false;
+  }
+}

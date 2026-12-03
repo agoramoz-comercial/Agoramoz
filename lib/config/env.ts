@@ -374,6 +374,11 @@ const serverSchema = z.object({
    * aparece e nada mais muda.
    */
   ENQUADRAMENTO_LINK_SECRET: z.string().min(32).optional().catch(undefined),
+  /**
+   * Assina o link partilhável do documento do Cívico (lib/civico/link-documento.ts).
+   * Sensível. Sem ele, a partilha por link fica escondida; o PDF por ficheiro continua.
+   */
+  CIVICO_LINK_SECRET: z.string().min(32).optional().catch(undefined),
 })
   .superRefine((env, ctx) => {
     if (env.DIAGNOSTIC_PERSISTENCE !== 'required') return;
@@ -553,6 +558,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO,
       EMAIL_BCC_INTERNO: process.env.EMAIL_BCC_INTERNO,
       ENQUADRAMENTO_LINK_SECRET: process.env.ENQUADRAMENTO_LINK_SECRET,
+      CIVICO_LINK_SECRET: process.env.CIVICO_LINK_SECRET,
     },
     'servidor',
   );

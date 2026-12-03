@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Atalhos, Compositor, ConsultaProvider, Conversa } from '@/components/civico/Consulta';
 import { SplitHeading } from '@/components/motion/SplitHeading';
@@ -33,11 +34,19 @@ const LEIS_NA_PAGINA = [
   { titulo: 'Lei da Família', href: '/civico/lei/familia' },
 ] as const;
 
-export function Civico({ activo, trilho }: { activo: boolean; trilho: React.ReactNode }) {
+export function Civico({
+  activo,
+  partilhaPorLigacao = false,
+  trilho,
+}: {
+  activo: boolean;
+  partilhaPorLigacao?: boolean;
+  trilho: React.ReactNode;
+}) {
   const faq = CIVICO.faq.map((f) => ({ q: f.q, a: f.a }));
 
   return (
-    <ConsultaProvider activo={activo}>
+    <ConsultaProvider activo={activo} partilhaPorLigacao={partilhaPorLigacao}>
       <FaqJsonLd items={faq} path="/civico" />
 
       <Section surface="deep" className="civico-cena relative overflow-hidden print:hidden">
@@ -45,6 +54,14 @@ export function Civico({ activo, trilho }: { activo: boolean; trilho: React.Reac
         {/* Ecrã de entrada: orbe, saudação, campo em vidro e três atalhos (só apresentação). */}
         <div className="relative mx-auto flex max-w-[52rem] flex-col items-center pt-4 text-center">
           <div aria-hidden className="civico-orbe" />
+          <Image
+            src="/marca/agoramoz-civico.png"
+            alt={MARCA_CIVICO}
+            width={900}
+            height={491}
+            priority
+            className="relative mt-6 h-auto w-28 sm:w-32"
+          />
           <p className="rule-label mt-8 text-[color:var(--muted)]">
             {CIVICO.eyebrow} · <span className="text-[color:var(--accent)]">{MARCA_CIVICO}</span>
           </p>
