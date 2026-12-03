@@ -18,6 +18,7 @@ import {
 import { IdeiasV3 } from '@/components/v3/IdeiasV3';
 import { ErroLocal } from '@/components/v3/ErroLocal';
 import { ProvaCarrossel } from '@/components/v3/ProvaCarrossel';
+import { TecnologiasV3 } from '@/components/v3/TecnologiasV3';
 import { LigacaoVidro } from '@/components/v3/LigacaoVidro';
 import { LiquidGlass } from '@/components/ui/apple-tahoe-liquid-glass-button';
 import { DIAGNOSTICO } from '@/content/i18n/diagnostico';
@@ -375,6 +376,8 @@ export function PaginaV3({ lingua, textos }: { lingua: Lingua; textos?: V3 }) {
           <p className="mt-6 text-sm text-[var(--v3-cinza)]">{x.prova.nota}</p>
         </div>
       </section>
+
+      <TecnologiasV3 lingua={lingua} />
 
       {/* -------------------------------------------------------- 7 · fases */}
       <section id="como" aria-labelledby="v3-fases-t" className="border-t border-[var(--v3-linha)] px-4 py-28 sm:px-6 lg:py-40">
