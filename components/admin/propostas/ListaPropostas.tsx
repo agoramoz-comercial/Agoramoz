@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { FileDown, Plus } from 'lucide-react';
+import { FileDown, Plus, Sparkles } from 'lucide-react';
 import { DataHora, EmptyState } from '@/components/admin/primitives';
 import { valor, type Moeda } from '@/lib/propostas/modelo';
 import { ROTULO_ESTADO, type PropostaLinha } from '@/lib/propostas/leitura';
@@ -28,6 +28,15 @@ export function ListaPropostas({ itens, truncado, podeCriar }: { itens: readonly
             <FileDown aria-hidden className="size-4" />
             Gerar sem guardar
           </Link>
+          {podeCriar && (
+            <Link
+              href="/admin/propostas/ia"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[--radius-xs] border border-[color:var(--border)] px-4 text-sm hover:bg-[color:var(--surface-raised)]"
+            >
+              <Sparkles aria-hidden className="size-4" />
+              Criar com IA
+            </Link>
+          )}
           {podeCriar && (
             <Link
               href="/admin/propostas/nova"
