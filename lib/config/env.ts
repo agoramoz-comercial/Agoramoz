@@ -236,6 +236,29 @@ const serverSchema = z.object({
   /** Segredo partilhado com o motor, enviado nos cabeçalhos `x-agoramoz-chave` (Base44) e `x-servico-token` (serviço novo, segredo SERVICO_TOKEN). */
   ZABAEDU_CHAVE: z.string().min(24, 'deve ter pelo menos 24 caracteres').optional(),
 
+  // ── Propostas com IA (Proposal Engine, Base44) ─────────────────────────
+  /**
+   * Motor que escreve as propostas a partir do onboarding e do website do
+   * cliente. `off` mantém «Criar com IA» na consola a dizer o que falta.
+   * `base44` chama a função `agoramoz_llm` da app AGORAMOZ Proposal Engine
+   * (Base44), que só reencaminha o pedido para a IA dela: a leitura do
+   * website, a verificação das citações e as contas são daqui
+   * (`lib/propostas/ia`). Um valor inválido desliga o motor, nunca o site.
+   */
+  PROPOSTAS_ENGINE: z.enum(['off', 'base44']).default('off').catch('off'),
+  /** URL completo da função, p. ex. `https://agoramoze-proposal-prime.base44.app/functions/agoramoz_llm`. */
+  PROPOSTAS_FUNCTION_URL: z
+    .string()
+    .url()
+    .refine(
+      (v) => (v.startsWith('https://') || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(v)) && !new URL(v).username && !new URL(v).search,
+      'deve ser https, sem credenciais nem parâmetros',
+    )
+    .optional()
+    .catch(undefined),
+  /** Segredo partilhado com a função (cabeçalho `x-agoramoz-chave`); o mesmo valor fica nos segredos do Base44. */
+  PROPOSTAS_CHAVE: z.string().min(24).optional().catch(undefined),
+
   // ── Agendamento (Cal.com) ───────────────────────────────────────────────
   /**
    * `off` — o diagnóstico acaba como sempre, sem ligação de marcação, e o
@@ -542,6 +565,9 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       CURSOS_ENGINE: process.env.CURSOS_ENGINE,
       ZABAEDU_FUNCTION_URL: process.env.ZABAEDU_FUNCTION_URL,
       ZABAEDU_CHAVE: process.env.ZABAEDU_CHAVE,
+      PROPOSTAS_ENGINE: process.env.PROPOSTAS_ENGINE,
+      PROPOSTAS_FUNCTION_URL: process.env.PROPOSTAS_FUNCTION_URL,
+      PROPOSTAS_CHAVE: process.env.PROPOSTAS_CHAVE,
       LOVABLE_CIVICO_URL: process.env.LOVABLE_CIVICO_URL,
       CIVICO_PERGUNTA_NO_FIM: process.env.CIVICO_PERGUNTA_NO_FIM,
       CIVICO_RATE_LIMIT_MAX: process.env.CIVICO_RATE_LIMIT_MAX,
