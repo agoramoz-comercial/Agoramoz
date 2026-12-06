@@ -18,6 +18,7 @@ import {
 import { runRules } from '@/lib/diagnostic/rules';
 import { SCORING_VERSION, scoreDiagnostic } from '@/lib/diagnostic/score';
 import { enviarEnquadramento } from '@/lib/email/enviar';
+import { alertarEquipa } from '@/lib/alertas/lead';
 import { leadSchema, type LeadInput } from '@/lib/forms/lead-schema';
 import {
   clientKey,
@@ -360,6 +361,16 @@ export async function POST(request: Request) {
   if (!resultado.duplicate && resultado.diagnostic_id && env.EMAIL_LEADS === 'on') {
     const diagnosticId = resultado.diagnostic_id;
     after(() => enviarEnquadramento({ input, diagnosticId, correlationId }));
+  }
+
+  /**
+   * 9-ter. Alerta à equipa (e-mail + WhatsApp), DEPOIS da resposta e só para
+   * um pedido novo. Um lead que espera sem ninguém saber é a forma mais cara
+   * de o perder (Relatório 01, F02).
+   */
+  if (!resultado.duplicate && resultado.diagnostic_id && env.ALERTA_LEADS === 'on') {
+    const diagnosticId = resultado.diagnostic_id;
+    after(() => alertarEquipa({ input, diagnosticId, correlationId }));
   }
 
   /**

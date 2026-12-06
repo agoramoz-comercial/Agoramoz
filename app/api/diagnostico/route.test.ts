@@ -893,3 +893,55 @@ describe('e-mail de enquadramento depois do diagnóstico', () => {
     expect(enviarEnquadramento).not.toHaveBeenCalled();
   });
 });
+
+// ===========================================================================
+// Alerta à equipa (ALERTA_LEADS) — T02
+// ===========================================================================
+
+const alertarEquipa = vi.fn<(p: { diagnosticId: string }) => Promise<unknown>>();
+vi.mock('@/lib/alertas/lead', () => ({
+  alertarEquipa: (p: { diagnosticId: string }) => alertarEquipa(p),
+}));
+
+describe('alerta à equipa por pedido novo', () => {
+  function comAlerta() {
+    return carregarRota({
+      DIAGNOSTIC_PERSISTENCE: 'required',
+      SUPABASE_URL: 'https://projecto.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'chave-de-teste-suficientemente-longa',
+      ALERTA_LEADS: 'on',
+    });
+  }
+
+  beforeEach(() => {
+    alertarEquipa.mockReset();
+    alertarEquipa.mockResolvedValue([]);
+  });
+
+  it('pedido novo: alerta uma vez, com o id do diagnóstico', async () => {
+    const POST = await comAlerta();
+    expect((await POST(pedido(VALIDO))).status).toBe(200);
+    expect(alertarEquipa).toHaveBeenCalledTimes(1);
+    expect(alertarEquipa).toHaveBeenCalledWith(expect.objectContaining({ diagnosticId: resultado().diagnostic_id }));
+  });
+
+  it('pedido repetido: não volta a alertar', async () => {
+    ingest.mockResolvedValue(resultado({ duplicate: true }));
+    const POST = await comAlerta();
+    await POST(pedido(VALIDO));
+    expect(alertarEquipa).not.toHaveBeenCalled();
+  });
+
+  it('falha a gravar: não alerta e devolve 503', async () => {
+    ingest.mockRejectedValueOnce(Object.assign(new Error('x'), { code: '08006' }));
+    const POST = await comAlerta();
+    expect((await POST(pedido(VALIDO))).status).toBe(503);
+    expect(alertarEquipa).not.toHaveBeenCalled();
+  });
+
+  it('desligado: não alerta', async () => {
+    const POST = await comBase();
+    await POST(pedido(VALIDO));
+    expect(alertarEquipa).not.toHaveBeenCalled();
+  });
+});

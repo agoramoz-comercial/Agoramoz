@@ -368,6 +368,19 @@ const serverSchema = z.object({
   EMAIL_REPLY_TO: z.string().email().default('comercial@agoramoz.com').catch('comercial@agoramoz.com'),
   /** Cópia oculta para a equipa (opcional). */
   EMAIL_BCC_INTERNO: z.string().email().optional().catch(undefined),
+  // ── Alerta interno por pedido novo (T02) ───────────────────────────────
+  /** `on` avisa a equipa por e-mail e WhatsApp a cada pedido novo. Ver lib/alertas/lead.ts. */
+  ALERTA_LEADS: z.enum(['off', 'on']).default('off').catch('off'),
+  ALERTA_EMAIL_PARA: z.string().email().default('comercial@agoramoz.com').catch('comercial@agoramoz.com'),
+  /** Token permanente da WhatsApp Cloud API (Meta). Sensível: só na Vercel. */
+  WHATSAPP_CLOUD_TOKEN: z.string().min(20).optional().catch(undefined),
+  /** ID do número de envio na WhatsApp Cloud API. Não é segredo. */
+  WHATSAPP_PHONE_NUMBER_ID: z.string().regex(/^\d{6,20}$/).optional().catch(undefined),
+  /** Número que recebe o alerta, em formato internacional (ex.: 258…). */
+  ALERTA_WHATSAPP_PARA: z.string().regex(/^\+?\d{8,15}$/).optional().catch(undefined),
+  /** Nome do modelo aprovado na Meta, com 4 variáveis: empresa, setor, país, ligação. */
+  ALERTA_WHATSAPP_MODELO: z.string().regex(/^[a-z0-9_]{1,512}$/).default('novo_pedido').catch('novo_pedido'),
+  ALERTA_WHATSAPP_LINGUA: z.string().regex(/^[a-z]{2}(_[A-Z]{2})?$/).default('pt_PT').catch('pt_PT'),
   /**
    * Assina o link «Descarregar o enquadramento (PDF)» do fim do diagnóstico
    * (lib/email/link-pdf.ts). Sensível. Sem ele (ou curto de mais), o botão não
@@ -552,6 +565,13 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       AGENTES_STUDIO_URL: process.env.AGENTES_STUDIO_URL,
       AGENTES_STUDIO_CHAVE: process.env.AGENTES_STUDIO_CHAVE,
       EMAIL_LEADS: process.env.EMAIL_LEADS,
+      ALERTA_LEADS: process.env.ALERTA_LEADS,
+      ALERTA_EMAIL_PARA: process.env.ALERTA_EMAIL_PARA,
+      WHATSAPP_CLOUD_TOKEN: process.env.WHATSAPP_CLOUD_TOKEN,
+      WHATSAPP_PHONE_NUMBER_ID: process.env.WHATSAPP_PHONE_NUMBER_ID,
+      ALERTA_WHATSAPP_PARA: process.env.ALERTA_WHATSAPP_PARA,
+      ALERTA_WHATSAPP_MODELO: process.env.ALERTA_WHATSAPP_MODELO,
+      ALERTA_WHATSAPP_LINGUA: process.env.ALERTA_WHATSAPP_LINGUA,
       // A chave foi guardada na Vercel com o nome «Resend»; aceitam-se os dois.
       RESEND_API_KEY: process.env.RESEND_API_KEY ?? process.env.Resend,
       EMAIL_FROM: process.env.EMAIL_FROM,
