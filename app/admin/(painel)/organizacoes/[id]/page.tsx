@@ -5,7 +5,7 @@ import { VoltarLista } from '@/components/admin/MemoriaLista';
 import { Trilho } from '@/components/admin/Trilho';
 import { LinhaTemporal, OportunidadesLigadas, Resumo360 } from '@/components/admin/crm/Ficha360';
 import { createSessionClient } from '@/lib/auth/client';
-import { requireStaff } from '@/lib/auth/session';
+import { podeEscrever, requireStaff } from '@/lib/auth/session';
 import { crmOperacional } from '@/lib/crm/activacao';
 import { linhaTemporal } from '@/lib/crm/ficha360';
 import { lerEquipa } from '@/lib/crm/leitura';
@@ -13,6 +13,8 @@ import { lerFontes, lerOportunidadesDe } from '@/lib/crm/leitura360';
 import { rotuloDoSetor } from '@/lib/diagnostic/mercado';
 import { dominioValido } from '@/lib/crm/enriquecer';
 import { EnriquecerOrganizacao } from '@/components/admin/crm/EnriquecerOrganizacao';
+import { AdicionarPessoa, ApagarOrganizacao, EditarOrganizacao } from '@/components/admin/organizacoes/EditarOrganizacao';
+import { ROTULO_PAPEL, type Papel } from '@/lib/crm/organizacoes-importar';
 
 export const metadata = { title: 'Organização' };
 
@@ -30,14 +32,15 @@ async function agora(): Promise<Date> {
 export default async function OrganizacaoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  await requireStaff();
+  const sessao = await requireStaff();
+  const escrever = podeEscrever(sessao.papel);
   const sb = await createSessionClient();
   const instante = await agora();
   const activo = (await crmOperacional(sb)) === true;
 
   const [org, contactos, oportunidades, equipa] = await Promise.all([
-    sb.from('organisations').select('id, name, domain, normalized_domain, country_code, sector, size_band, created_at').eq('id', id).maybeSingle(),
-    sb.from('contacts').select('id, name, email, role, created_at').eq('organisation_id', id).order('created_at', { ascending: false }).limit(100),
+    sb.from('organisations').select('*').eq('id', id).maybeSingle(),
+    sb.from('contacts').select('*').eq('organisation_id', id).order('created_at', { ascending: false }).limit(100),
     lerOportunidadesDe(sb, 'organisation_id', id, activo),
     lerEquipa(sb),
   ]);
@@ -52,8 +55,28 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
     sector: string | null;
     size_band: string | null;
     created_at: string;
+    website?: string | null;
+    telefone?: string | null;
+    email_geral?: string | null;
+    colaboradores?: number | null;
+    endereco?: string | null;
+    cidade?: string | null;
+    redes?: Record<string, string> | null;
+    fonte?: string | null;
+    fonte_data?: string | null;
+    notas?: string | null;
   };
-  const pessoas = (contactos.data ?? []) as { id: string; name: string; email: string; role: string | null; created_at: string }[];
+  const redes = o.redes ?? {};
+  const pessoas = (contactos.data ?? []) as {
+    id: string;
+    name: string;
+    email: string | null;
+    role: string | null;
+    papel?: string | null;
+    phone?: string | null;
+    linkedin?: string | null;
+    created_at: string;
+  }[];
   const nomes = new Map((equipa ?? []).map((e) => [e.id, e.nome]));
   const fontes = await lerFontes(
     sb,
@@ -80,13 +103,38 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
             </h2>
             <DefinitionList
               itens={[
-                { termo: 'Domínio', valor: o.normalized_domain ?? '—' },
+                {
+                  termo: 'Website',
+                  valor: o.website ? (
+                    <a href={o.website} target="_blank" rel="noopener noreferrer" className="underline">
+                      {o.website.replace(/^https?:\/\//, '')}
+                    </a>
+                  ) : (
+                    (o.normalized_domain ?? '—')
+                  ),
+                },
+                { termo: 'Telefone', valor: o.telefone ?? '—' },
+                { termo: 'E-mail', valor: o.email_geral ?? '—' },
+                { termo: 'Colaboradores', valor: o.colaboradores ?? '—' },
+                { termo: 'Morada', valor: [o.endereco, o.cidade].filter(Boolean).join(', ') || '—' },
+                {
+                  termo: 'Redes',
+                  valor: Object.keys(redes).length
+                    ? Object.entries(redes).map(([k, u]) => (
+                        <a key={k} href={u} target="_blank" rel="noopener noreferrer" className="mr-2 underline">
+                          {k}
+                        </a>
+                      ))
+                    : '—',
+                },
+                { termo: 'Fonte', valor: o.fonte ? `${o.fonte}${o.fonte_data ? ` (${o.fonte_data})` : ''}` : '—' },
                 { termo: 'Setor', valor: o.sector ? rotuloDoSetor(o.country_code, o.sector) : '—' },
                 { termo: 'País', valor: (o.country_code ?? '—').toUpperCase() },
                 { termo: 'Dimensão', valor: o.size_band ?? '—' },
                 { termo: 'Criada', valor: <DataHora valor={o.created_at} /> },
               ]}
             />
+            {o.notas ? <p className="mt-3 whitespace-pre-line text-xs text-[color:var(--muted)]">{o.notas}</p> : null}
           </section>
           {o.normalized_domain && dominioValido(o.normalized_domain) ? <EnriquecerOrganizacao dominio={o.normalized_domain} /> : null}
           <section aria-labelledby="pessoas" className="border border-[color:var(--border)] p-4">
@@ -102,12 +150,43 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
                     <Link href={`/admin/contactos/${p.id}`} className="underline-offset-4 hover:underline">
                       {p.name}
                     </Link>
-                    <span className="block truncate text-xs text-[color:var(--muted)]">{[p.role, p.email].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-xs text-[color:var(--muted)]">
+                      {[p.papel ? ROTULO_PAPEL[p.papel as Papel] : null, p.role, p.email, p.phone].filter(Boolean).join(' · ')}
+                    </span>
+                    {p.linkedin ? (
+                      <a href={p.linkedin} target="_blank" rel="noopener noreferrer" className="text-xs underline">
+                        LinkedIn
+                      </a>
+                    ) : null}
                   </li>
                 ))}
               </ul>
             )}
+            {escrever ? <AdicionarPessoa organizacao={o.id} /> : null}
           </section>
+          {escrever ? (
+            <EditarOrganizacao
+              id={o.id}
+              valores={{
+                nome: o.name,
+                website: o.website,
+                telefone: o.telefone,
+                email: o.email_geral,
+                colaboradores: o.colaboradores,
+                setor: o.sector,
+                endereco: o.endereco,
+                cidade: o.cidade,
+                pais: o.country_code,
+                linkedin: redes.linkedin,
+                facebook: redes.facebook,
+                instagram: redes.instagram,
+                fonte: o.fonte,
+                fonte_data: o.fonte_data,
+                notas: o.notas,
+              }}
+            />
+          ) : null}
+          {sessao.papel === 'admin' ? <ApagarOrganizacao id={o.id} pessoas={pessoas.length} /> : null}
         </aside>
 
         <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1">
