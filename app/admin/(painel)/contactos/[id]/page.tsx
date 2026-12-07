@@ -33,11 +33,7 @@ export default async function ContactoPage({ params }: { params: Promise<{ id: s
   const activo = (await crmOperacional(sb)) === true;
 
   const [contacto, consentimentos, oportunidades, equipa] = await Promise.all([
-    sb
-      .from('contacts')
-      .select('id, name, email, phone, role, source, created_at, organisations(id, name, domain)')
-      .eq('id', id)
-      .maybeSingle(),
+    sb.from('contacts').select('id, name, email, phone, role, source, created_at, organisations(id, name, domain)').eq('id', id).maybeSingle(),
     sb
       .from('consent_records')
       .select('id, purpose, granted, consent_text, consent_version, captured_at, withdrawn_at')
