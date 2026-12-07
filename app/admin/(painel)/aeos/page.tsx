@@ -7,6 +7,8 @@ import { decidirAccao, perguntarAgente } from '@/lib/admin/agentes-actions';
 import { requireStaff } from '@/lib/auth/session';
 
 export const metadata = { title: 'Mapa AEOS' };
+// A pergunta ao agente pode incluir pesquisa na web (até ~2 min).
+export const maxDuration = 300;
 
 /**
  * O mapa do AGORAMOZ Enterprise Operating System: o leque (com os agentes

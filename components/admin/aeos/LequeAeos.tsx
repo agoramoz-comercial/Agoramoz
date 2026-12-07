@@ -294,6 +294,11 @@ function Painel({
         {res?.ok ? (
           <div className="mt-2 grid gap-2 text-sm">
             <p className="whitespace-pre-line text-[#cfc6b6]">{res.resposta}</p>
+            {res.relatorioId ? (
+              <Link href={`/admin/agentes/relatorios/${res.relatorioId}`} className="inline-flex min-h-9 w-fit items-center rounded-full bg-[#e9a35c] px-3 text-sm text-black">
+                Abrir relatório ›
+              </Link>
+            ) : null}
             {res.propostas.map((p, i) => (
               <p key={i} className="rounded-xl bg-white/5 p-2 text-xs">
                 <span className="text-[#e9a35c]">{ROTULO_TIPO[p.tipo]}</span> · {p.titulo} — <strong>{ROTULO_ESTADO[p.estado]}</strong>

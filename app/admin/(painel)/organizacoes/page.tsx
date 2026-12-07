@@ -5,6 +5,7 @@ import { rotuloDoSetor } from '@/lib/diagnostic/mercado';
 import { fatiar, intervalo } from '@/lib/admin/paginacao';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { MapaCrm } from '@/components/admin/mapas/MapaCrm';
 import { GerirOrganizacoes } from '@/components/admin/organizacoes/GerirOrganizacoes';
 
 export const metadata = { title: 'Organizações' };
@@ -40,6 +41,7 @@ export default async function OrganizacoesPage({ searchParams }: { searchParams:
         descricao="Empresas-alvo e clientes, com as pessoas que decidem e influenciam a compra. Também se criam sozinhas a partir do domínio do correio de trabalho (nunca de correio pessoal)."
       />
       <GerirOrganizacoes podeEscrever={podeEscrever(sessao.papel)} />
+      {pagina === 1 ? <MapaCrm /> : null}
 
       <DataTable
         legenda="Organizações conhecidas"

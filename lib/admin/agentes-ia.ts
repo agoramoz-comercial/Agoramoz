@@ -1,5 +1,6 @@
 import { comRecuo429, MENSAGEM_429 } from '@/lib/ia/kimi-429';
 import { log } from '@/lib/log/logger';
+import { INSTRUCAO_RELATORIO, lerRelatorio, type Relatorio } from './relatorio-agente';
 import {
   TIPOS_ACCAO,
   propostasValidas,
@@ -33,11 +34,13 @@ export function mensagensAgente(agente: AgenteZ, contexto: string, pergunta: str
     `Objectivo: ${agente.objectivo}.${agente.modulos.length ? ` Módulos: ${agente.modulos.join(', ')}.` : ''}`,
     REGRA_SISTEMA[sistemaDe(agente)],
     `Proibido: ${agente.proibidas.join('; ')}.`,
-    'Regras da constituição (§9, §10): usa só o CONTEXTO dado; não inventes números, nomes, fontes nem resultados;',
-    'quando o contexto não chega, diz exactamente o que falta. Responde em português de Portugal, curto e concreto.',
+    'Regras da constituição (§9, §10): usa o CONTEXTO dado (inclui os FACTOS DA CASA: serviços, CRM e equipa) e, quando tiveres a ferramenta de pesquisa,',
+    'pesquisa na web e cita cada fonte com o URL. Não inventes números, nomes, fontes nem resultados;',
+    'quando nem o contexto nem a pesquisa chegam, diz exactamente o que falta. Responde em português de Portugal, concreto.',
     'Podes propor no máximo 3 acções. Tipos permitidos: ' + TIPOS_ACCAO.join(', ') + '.',
     'Acções externas, financeiras, de publicação ou irreversíveis ficam à espera de aprovação humana: propõe, não executes.',
-    'Responde SÓ com JSON: {"resposta": string, "propostas": [{"tipo": string, "titulo": string, "descricao": string}]}.',
+    'Responde SÓ com JSON: {"resposta": string, "propostas": [{"tipo": string, "titulo": string, "descricao": string}], "relatorio": {...}}.',
+    INSTRUCAO_RELATORIO,
   ]
     .filter(Boolean)
     .join('\n');
@@ -49,60 +52,78 @@ export function mensagensAgente(agente: AgenteZ, contexto: string, pergunta: str
 }
 
 export type ResultadoAgente =
-  | { readonly ok: true; readonly resposta: string; readonly propostas: Proposta[]; readonly retiradas: number }
+  | { readonly ok: true; readonly resposta: string; readonly propostas: Proposta[]; readonly retiradas: number; readonly relatorio?: Relatorio | null }
   | { readonly ok: false; readonly erro: string };
 
 export function lerRespostaAgente(conteudo: unknown): ResultadoAgente {
   if (typeof conteudo !== 'string' || !conteudo.trim()) return { ok: false, erro: 'O agente respondeu vazio.' };
   let bruto: unknown;
   try {
-    bruto = JSON.parse(conteudo.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+    const limpo = conteudo.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    // Com pesquisa na web não há modo JSON: o objecto pode vir depois de uma frase.
+    bruto = JSON.parse(limpo.startsWith('{') ? limpo : limpo.slice(limpo.indexOf('{'), limpo.lastIndexOf('}') + 1));
   } catch {
     return { ok: false, erro: 'O agente respondeu sem JSON válido.' };
   }
   const r = respostaAgenteSchema.safeParse(bruto);
   if (!r.success) return { ok: false, erro: 'O agente respondeu fora do formato.' };
   const { propostas, retiradas } = propostasValidas(r.data.propostas);
-  return { ok: true, resposta: r.data.resposta, propostas, retiradas };
+  return { ok: true, resposta: r.data.resposta, propostas, retiradas, relatorio: lerRelatorio((bruto as { relatorio?: unknown }).relatorio) };
 }
 
 export async function perguntarAoKimi(
-  opcoes: { chave: string; modelo: string; baseUrl: string; fetch?: typeof fetch; dormir?: (ms: number) => Promise<void> },
+  opcoes: { chave: string; modelo: string; baseUrl: string; fetch?: typeof fetch; dormir?: (ms: number) => Promise<void>; pesquisa?: boolean },
   agente: AgenteZ,
   contexto: string,
   pergunta: string,
 ): Promise<ResultadoAgente> {
   const f = opcoes.fetch ?? fetch;
-  const prazo = AbortSignal.timeout(45_000);
-  const corpo = JSON.stringify({
-    model: opcoes.modelo,
-    messages: mensagensAgente(agente, contexto, pergunta),
-    response_format: { type: 'json_object' },
-    thinking: { type: 'disabled' },
-    max_tokens: 2_000,
-  });
-  try {
-    const feito = await comRecuo429(
+  const prazo = AbortSignal.timeout(opcoes.pesquisa ? 110_000 : 45_000);
+  const mensagens: unknown[] = mensagensAgente(agente, contexto, pergunta);
+  // Pesquisa na web do Kimi (ferramenta própria `$web_search`): o modelo pede, nós devolvemos
+  // os argumentos tal como vieram e o Kimi faz a pesquisa do lado dele. No máximo 3 voltas.
+  const ferramentas = opcoes.pesquisa ? { tools: [{ type: 'builtin_function', function: { name: '$web_search' } }] } : {};
+  const pedir = () =>
+    comRecuo429(
       () =>
         f(`${opcoes.baseUrl}/chat/completions`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', authorization: `Bearer ${opcoes.chave}` },
-          body: corpo,
+          body: JSON.stringify({
+            model: opcoes.modelo,
+            messages: mensagens,
+            ...(opcoes.pesquisa ? {} : { response_format: { type: 'json_object' } }),
+            ...ferramentas,
+            thinking: { type: 'disabled' },
+            max_tokens: 3_000,
+          }),
           redirect: 'error',
           signal: prazo,
           cache: 'no-store',
         }),
       { ...(opcoes.dormir ? { dormir: opcoes.dormir } : {}) },
     );
-    if ('sem' in feito) return { ok: false, erro: MENSAGEM_429[feito.sem] };
-    const res = feito.res;
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => undefined);
-      log.warn('aeos.agente', { outcome: 'failed', reason: `http_${res.status}` });
-      return { ok: false, erro: 'O motor dos agentes está indisponível neste momento.' };
+  try {
+    for (let volta = 0; ; volta++) {
+      const feito = await pedir();
+      if ('sem' in feito) return { ok: false, erro: MENSAGEM_429[feito.sem] };
+      const res = feito.res;
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => undefined);
+        log.warn('aeos.agente', { outcome: 'failed', reason: `http_${res.status}` });
+        return { ok: false, erro: 'O motor dos agentes está indisponível neste momento.' };
+      }
+      type Chamada = { id: string; function?: { name?: string; arguments?: string } };
+      const dados = (await res.json()) as { choices?: { finish_reason?: string; message?: { content?: unknown; tool_calls?: Chamada[] } }[] };
+      const escolha = dados.choices?.[0];
+      const chamadas = escolha?.message?.tool_calls ?? [];
+      if (escolha?.finish_reason === 'tool_calls' && chamadas.length && volta < 3) {
+        mensagens.push(escolha.message);
+        for (const c of chamadas) mensagens.push({ role: 'tool', tool_call_id: c.id, name: c.function?.name ?? '$web_search', content: c.function?.arguments ?? '{}' });
+        continue;
+      }
+      return lerRespostaAgente(escolha?.message?.content);
     }
-    const dados = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
-    return lerRespostaAgente(dados.choices?.[0]?.message?.content);
   } catch (e) {
     const nome = (e as { name?: string } | null)?.name;
     log.warn('aeos.agente', { outcome: 'failed', reason: nome === 'TimeoutError' || nome === 'AbortError' ? 'timeout' : 'rede' });

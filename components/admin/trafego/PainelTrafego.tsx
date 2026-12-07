@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MapaPaises } from '@/components/admin/mapas/Mapas';
 import { CANAL } from '@/lib/admin/labels';
 import { duracao, PERIODOS, ROTULO_CONVERSAO, type Contagem, type PeriodoTrafego, type Resumo } from '@/lib/admin/trafego';
 import type { Canal } from '@/lib/attribution/types';
@@ -308,6 +309,22 @@ export function PainelTrafego({ resumo: r, periodo, truncado }: { resumo: Resumo
         <h2 id="trafego-fontes" className={H2}>
           De onde vêm
         </h2>
+        <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
+          <MapaPaises
+            titulo="Visitas por país"
+            unidade="Visitas"
+            valores={Object.fromEntries(r.paises.map((p) => [p.chave, p.visitas]))}
+            fonte="analytics próprios do site (país do pedido na Vercel), período escolhido"
+          />
+          <MapaPaises
+            titulo="África"
+            regiao="africa"
+            unidade="Visitas"
+            topo={5}
+            valores={Object.fromEntries(r.paises.map((p) => [p.chave, p.visitas]))}
+            fonte="o mesmo, recortado em África"
+          />
+        </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Lista titulo="Canais (visitas)" itens={r.canais} nome={(k) => CANAL[k as Canal]?.texto ?? k} vazio="Sem visitas." />
           <Lista titulo="Sites de origem" itens={r.referencias} nome={(k) => k} vazio="Nenhuma visita veio de outro site." />

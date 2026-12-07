@@ -134,6 +134,11 @@ export function PerguntarAgente({
               {res.retiradas ? ` · ${res.retiradas} proposta(s) inválida(s) retirada(s)` : ''}
             </p>
             <p className="text-sm whitespace-pre-line">{res.resposta}</p>
+            {res.relatorioId ? (
+              <a href={`/admin/agentes/relatorios/${res.relatorioId}`} className="min-h-11 w-fit content-center border border-[color:var(--border)] px-4 text-sm underline">
+                Abrir relatório com gráficos e mapa
+              </a>
+            ) : null}
             {res.fontes?.length ? (
               <div>
                 <p className="text-xs font-medium">Fontes</p>
