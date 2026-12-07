@@ -41,7 +41,7 @@ export function CentralAgentes({
   podePerguntar: boolean;
   podeDecidir: boolean;
   perguntar: (entrada: unknown) => Promise<RespostaPergunta>;
-  decidir: (entrada: unknown) => Promise<{ ok: true } | { ok: false; erro: string }>;
+  decidir: (entrada: unknown) => Promise<{ ok: true; aviso?: string } | { ok: false; erro: string }>;
   inicial?: Separador;
 }) {
   const [sep, setSep] = useState<Separador>(inicial);
@@ -59,9 +59,7 @@ export function CentralAgentes({
             onClick={() => setSep(s.id)}
             className={cn(
               'min-h-10 rounded-full border px-4 text-sm',
-              sep === s.id
-                ? 'border-[#0b0a09] bg-[#0b0a09] text-[#efe8da]'
-                : 'border-[color:var(--border)] bg-[color:var(--surface-raised)]',
+              sep === s.id ? 'border-[#0b0a09] bg-[#0b0a09] text-[#efe8da]' : 'border-[color:var(--border)] bg-[color:var(--surface-raised)]',
             )}
           >
             {s.rotulo}
@@ -70,8 +68,14 @@ export function CentralAgentes({
       </div>
       <p className="mb-6 text-sm text-[color:var(--muted)]">
         Motor das respostas:{' '}
-        {motor === 'nvidia' ? 'NVIDIA (build.nvidia.com)' : motor === 'mesa' ? 'Mesa de especialistas' : motor === 'kimi' ? 'Kimi (a Mesa ainda não está ligada por API)' : 'desligado'}.
-        Os agentes analisam e propõem; nada é executado sozinho.
+        {motor === 'nvidia'
+          ? 'NVIDIA (build.nvidia.com)'
+          : motor === 'mesa'
+            ? 'Mesa de especialistas'
+            : motor === 'kimi'
+              ? 'Kimi (a Mesa ainda não está ligada por API)'
+              : 'desligado'}
+        . Os agentes analisam e propõem; nada é executado sozinho.
       </p>
       <div role="tabpanel" id={`painel-${sep}`} aria-labelledby={`tab-${sep}`}>
         {sep === 'sessao' ? <Sessao url={mesaUrl} /> : null}
@@ -87,7 +91,12 @@ function Sessao({ url }: { url: string }) {
     <div className="rounded-[28px] border border-white/10 bg-[#0b0a09] p-2 text-[#efe8da] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]">
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
         <p className="text-sm">Mesa de especialistas · ZABATAINA 3000</p>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="min-h-10 content-center rounded-full bg-[#e9a35c] px-4 text-sm font-medium text-[#0b0a09]">
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="min-h-10 content-center rounded-full bg-[#e9a35c] px-4 text-sm font-medium text-[#0b0a09]"
+        >
           Abrir a Mesa num separador ↗
         </a>
       </div>
@@ -120,14 +129,14 @@ function Pedir({
   const [escolhido, setEscolhido] = useState(agentes[0]?.id ?? '');
   const lista = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return agentes.filter(
-      (a) => (sistema === 'Todos' || a.sistema === sistema) && (!t || `${a.id} ${a.papel} ${a.objectivo}`.toLowerCase().includes(t)),
-    );
+    return agentes.filter((a) => (sistema === 'Todos' || a.sistema === sistema) && (!t || `${a.id} ${a.papel} ${a.objectivo}`.toLowerCase().includes(t)));
   }, [agentes, sistema, q]);
   return (
     <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
       <section aria-labelledby="catalogo">
-        <h2 id="catalogo" className="mb-3 text-lg font-medium">Catálogo ({lista.length} de {agentes.length})</h2>
+        <h2 id="catalogo" className="mb-3 text-lg font-medium">
+          Catálogo ({lista.length} de {agentes.length})
+        </h2>
         <div className="mb-3 flex flex-wrap gap-2">
           {SISTEMAS.map((s) => (
             <button
@@ -144,7 +153,9 @@ function Pedir({
             </button>
           ))}
         </div>
-        <label htmlFor="pesquisa-agente" className="sr-only">Pesquisar agentes</label>
+        <label htmlFor="pesquisa-agente" className="sr-only">
+          Pesquisar agentes
+        </label>
         <input
           id="pesquisa-agente"
           type="search"
@@ -165,7 +176,9 @@ function Pedir({
                   escolhido === a.id ? 'border-[#0b0a09] bg-[#0b0a09] text-[#efe8da]' : 'border-[color:var(--border)] bg-[color:var(--surface-raised)]',
                 )}
               >
-                <span className="text-xs opacity-70">{a.id} · {a.sistema}</span>
+                <span className="text-xs opacity-70">
+                  {a.id} · {a.sistema}
+                </span>
                 <span className="block font-medium">{a.papel}</span>
                 <span className="block text-sm opacity-80">{a.objectivo}</span>
               </button>
@@ -175,7 +188,9 @@ function Pedir({
         </ul>
       </section>
       <section aria-labelledby="pedido" className="lg:sticky lg:top-24 lg:self-start">
-        <h2 id="pedido" className="mb-3 text-lg font-medium">Pedido</h2>
+        <h2 id="pedido" className="mb-3 text-lg font-medium">
+          Pedido
+        </h2>
         {escolhido ? (
           <PerguntarAgente
             key={escolhido}
@@ -201,11 +216,12 @@ function Aprovacoes({
   accoes: readonly AccaoAgente[] | null;
   agentes: readonly AgenteResumo[];
   podeDecidir: boolean;
-  decidir: (entrada: unknown) => Promise<{ ok: true } | { ok: false; erro: string }>;
+  decidir: (entrada: unknown) => Promise<{ ok: true; aviso?: string } | { ok: false; erro: string }>;
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState<EstadoAccao>('precisa_aprovacao');
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [aDecidir, iniciar] = useTransition();
   if (accoes === null)
     return <p className="text-sm text-[color:var(--muted)]">O histórico não está disponível (falta a migração 0024 ou a base não respondeu).</p>;
@@ -214,14 +230,23 @@ function Aprovacoes({
   const nome = (id: string) => agentes.find((a) => a.id === id)?.papel ?? id;
   function decidirUma(id: string, decisao: 'aprovada' | 'recusada') {
     setErro(null);
+    setAviso(null);
     iniciar(async () => {
       const r = await decidir({ id, decisao });
       if (!r.ok) setErro(r.erro);
-      else router.refresh();
+      else {
+        if (r.aviso) setAviso(r.aviso);
+        router.refresh();
+      }
     });
   }
   return (
     <div>
+      {aviso ? (
+        <p role="status" className="mb-4 rounded-lg border border-[color:var(--border)] bg-[color:var(--surface-raised)] px-4 py-3 text-sm">
+          {aviso}
+        </p>
+      ) : null}
       <div className="mb-4 flex flex-wrap gap-2">
         {ESTADOS.map((e) => (
           <button
@@ -239,7 +264,11 @@ function Aprovacoes({
           </button>
         ))}
       </div>
-      {erro ? <p role="alert" className="mb-3 text-sm text-[#b3261e]">{erro}</p> : null}
+      {erro ? (
+        <p role="alert" className="mb-3 text-sm text-[#b3261e]">
+          {erro}
+        </p>
+      ) : null}
       {!lista.length ? (
         <p className="text-sm text-[color:var(--muted)]">Sem propostas neste estado (últimas 60).</p>
       ) : (
@@ -254,10 +283,20 @@ function Aprovacoes({
               {a.descricao ? <p className="text-sm text-[color:var(--muted)]">{a.descricao}</p> : null}
               {a.estado === 'precisa_aprovacao' && podeDecidir ? (
                 <div className="mt-3 flex gap-2">
-                  <button type="button" disabled={aDecidir} onClick={() => decidirUma(a.id, 'aprovada')} className="min-h-10 rounded-full bg-[#e9a35c] px-4 text-sm font-medium text-[#0b0a09] disabled:opacity-50">
+                  <button
+                    type="button"
+                    disabled={aDecidir}
+                    onClick={() => decidirUma(a.id, 'aprovada')}
+                    className="min-h-10 rounded-full bg-[#e9a35c] px-4 text-sm font-medium text-[#0b0a09] disabled:opacity-50"
+                  >
                     Aprovar
                   </button>
-                  <button type="button" disabled={aDecidir} onClick={() => decidirUma(a.id, 'recusada')} className="min-h-10 rounded-full border border-[color:var(--border)] px-4 text-sm disabled:opacity-50">
+                  <button
+                    type="button"
+                    disabled={aDecidir}
+                    onClick={() => decidirUma(a.id, 'recusada')}
+                    className="min-h-10 rounded-full border border-[color:var(--border)] px-4 text-sm disabled:opacity-50"
+                  >
                     Recusar
                   </button>
                 </div>
@@ -269,7 +308,9 @@ function Aprovacoes({
           ))}
         </ul>
       )}
-      <p className="mt-4 text-xs text-[color:var(--muted)]">Aprovar regista a decisão no registo de auditoria; a execução continua a ser feita por uma pessoa.</p>
+      <p className="mt-4 text-xs text-[color:var(--muted)]">
+        Aprovar regista a decisão no registo de auditoria; a execução continua a ser feita por uma pessoa.
+      </p>
     </div>
   );
 }

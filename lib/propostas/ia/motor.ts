@@ -106,6 +106,12 @@ export async function gerarPropostaIA(
       });
     } catch (err) {
       const codigo = err instanceof ErroMotor ? err.codigo : "indisponivel";
+      // JSON partido ou cortado: vale uma segunda tentativa, com aviso ao motor.
+      if (codigo === "resposta_invalida" && tentativa < 2) {
+        erroAnterior = "a resposta anterior não era JSON válido; devolve só o objecto JSON, completo e mais conciso";
+        log.warn("propostas.ia", { outcome: "retry", reason: codigo, tentativa });
+        continue;
+      }
       log.warn("propostas.ia", {
         outcome: "failed",
         reason: codigo,
@@ -246,8 +252,11 @@ export function criarMotorNvidia(o: {
     let conteudo: unknown;
     try {
       conteudo = (
-        (await r.json()) as { choices?: { message?: { content?: unknown } }[] }
-      ).choices?.[0]?.message?.content;
+        (await r.json()) as { choices?: { message?: { content?: unknown; reasoning_content?: unknown } }[] }
+      ).choices?.[0]?.message;
+      // Alguns modelos de raciocínio deixam o JSON em reasoning_content.
+      const m = conteudo as { content?: unknown; reasoning_content?: unknown } | undefined;
+      conteudo = typeof m?.content === "string" && m.content.includes("{") ? m.content : m?.reasoning_content;
     } catch {
       throw new ErroMotor("resposta_invalida");
     }
@@ -258,6 +267,12 @@ export function criarMotorNvidia(o: {
     const i = t.indexOf("{");
     const j = t.lastIndexOf("}");
     if (i < 0 || j <= i) throw new ErroMotor("resposta_invalida");
-    return lerResposta(t.slice(i, j + 1));
+    const bloco = t.slice(i, j + 1);
+    try {
+      return lerResposta(bloco);
+    } catch {
+      // Vírgulas finais antes de } ou ] são o defeito mais comum.
+      return lerResposta(bloco.replace(/,\s*([}\]])/g, "$1"));
+    }
   };
 }
