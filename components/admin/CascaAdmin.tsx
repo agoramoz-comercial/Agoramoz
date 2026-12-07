@@ -4,6 +4,7 @@ import { Paleta } from '@/components/admin/Paleta';
 import { comandosDe } from '@/lib/admin/comandos';
 import { pesquisarGlobal } from '@/lib/admin/pesquisa-actions';
 import { gruposVisiveis } from '@/lib/admin/navegacao';
+import { filtrarPorPapel } from '@/lib/auth/ambito';
 import { LimparRascunhos } from '@/components/admin/espaco/LimparRascunhos';
 import { StateBadge } from '@/components/admin/primitives';
 import { Logo } from '@/components/brand/Logo';
@@ -49,13 +50,13 @@ export function CascaAdmin({
   pesquisa?: (q: string) => ReturnType<typeof pesquisarGlobal>;
   children: React.ReactNode;
 }) {
-  const grupos = gruposVisiveis({
+  const grupos = filtrarPorPapel(sessao.papel, gruposVisiveis({
     inqueritos,
     news,
     energia,
     direcao,
     admin: sessao.papel === 'admin',
-  });
+  }));
   const iniciais = sessao.nome
     .split(/\s+/)
     .filter(Boolean)

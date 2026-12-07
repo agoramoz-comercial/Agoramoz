@@ -26,8 +26,7 @@ import {
   UserCog,
   Users,
   Zap,
-  type LucideIcon,
-} from 'lucide-react';
+  type LucideIcon, Compass } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -39,6 +38,7 @@ import { cn } from '@/lib/utils/cn';
  */
 
 const ICONES = {
+  inicio: Compass,
   hoje: Sun,
   painel: LayoutDashboard,
   aeos: Network,

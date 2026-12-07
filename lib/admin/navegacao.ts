@@ -17,6 +17,7 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
   {
     titulo: 'Hoje',
     entradas: [
+      { href: '/admin/inicio', texto: 'Início', icone: 'inicio' },
       { href: '/admin', texto: 'Hoje', icone: 'hoje' },
       { href: '/admin/agentes', texto: 'Agentes', icone: 'agentes' },
     ],

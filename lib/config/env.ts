@@ -388,6 +388,18 @@ const serverSchema = z.object({
    * houver Kimi, responde o Kimi e avisa-se.
    */
   AGENTES_ENGINE: z.enum(['auto', 'nvidia']).default('auto').catch('auto'),
+  /**
+   * n8n das automações dos agentes (docs/ORQUESTRA.md). Sem os dois, a
+   * consola trabalha em modo simulado e entrega o JSON para importar.
+   */
+  N8N_BASE_URL: z
+    .string()
+    .refine((v) => /^https:\/\/[^/@?#]+(\/[^?#]*)?$/.test(v), 'deve ser https, sem credenciais nem parâmetros')
+    .optional()
+    .catch(undefined),
+  N8N_API_KEY: z.string().min(20).optional().catch(undefined),
+  /** Segredo que o n8n manda no cabeçalho `x-agoramoz-n8n` ao chamar /api/orquestra/agente. */
+  N8N_WEBHOOK_SECRET: z.string().min(32).optional().catch(undefined),
 
   // ── E-mail ao lead depois do diagnóstico (Resend) ───────────────────────
   /**
@@ -612,6 +624,9 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       AGENTES_STUDIO_URL: process.env.AGENTES_STUDIO_URL,
       AGENTES_STUDIO_CHAVE: process.env.AGENTES_STUDIO_CHAVE,
       AGENTES_ENGINE: process.env.AGENTES_ENGINE,
+      N8N_BASE_URL: process.env.N8N_BASE_URL,
+      N8N_API_KEY: process.env.N8N_API_KEY,
+      N8N_WEBHOOK_SECRET: process.env.N8N_WEBHOOK_SECRET,
       EMAIL_LEADS: process.env.EMAIL_LEADS,
       ALERTA_LEADS: process.env.ALERTA_LEADS,
       ALERTA_EMAIL_PARA: process.env.ALERTA_EMAIL_PARA,
