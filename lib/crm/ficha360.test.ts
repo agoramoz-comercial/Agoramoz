@@ -66,7 +66,16 @@ describe('linha temporal unificada', () => {
   it('não repete o texto da próxima acção (já está no título)', () => {
     const r = linhaTemporal(
       {
-        actividades: [{ id: 2, activity_type: 'proxima_accao', body: 'Enviar proposta', metadata: { quando: '2026-10-12T09:00:00Z' }, occurred_at: '2026-10-10T10:00:00Z', deal_id: 'd1' }],
+        actividades: [
+          {
+            id: 2,
+            activity_type: 'proxima_accao',
+            body: 'Enviar proposta',
+            metadata: { quando: '2026-10-12T09:00:00Z' },
+            occurred_at: '2026-10-10T10:00:00Z',
+            deal_id: 'd1',
+          },
+        ],
         respostas: [],
         consentimentos: [],
         oportunidades: [],

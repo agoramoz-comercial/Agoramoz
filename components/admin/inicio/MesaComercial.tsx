@@ -103,7 +103,10 @@ export function MesaComercial({ mesa, reunioes, ambito }: { mesa: Mesa; reunioes
             <ul className="mt-3 space-y-1.5">
               {mesa.proximas.map((o) => (
                 <li key={o.id}>
-                  <Link href={`/admin/oportunidades/${o.id}`} className="flex items-center gap-2 rounded-full bg-[#f4f3ef] py-1.5 pr-3 pl-3 text-xs hover:bg-[#ebeae4]">
+                  <Link
+                    href={`/admin/oportunidades/${o.id}`}
+                    className="flex items-center gap-2 rounded-full bg-[#f4f3ef] py-1.5 pr-3 pl-3 text-xs hover:bg-[#ebeae4]"
+                  >
                     <span className="min-w-0 flex-1 truncate">{o.proxima_accao || nome(o)}</span>
                     <span className="shrink-0 text-[#5e5d59]">{quando(o.next_action_at!)}</span>
                   </Link>

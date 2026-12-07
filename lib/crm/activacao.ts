@@ -10,8 +10,7 @@ export function colunaEmFalta(codigo: string | undefined): boolean {
   return codigo === '42703' || codigo === 'PGRST204';
 }
 
-export const PASSO_0019 =
-  'Aplicar aplicar-0019-parte1.sql e parte2.sql no SQL Editor; a linha 31 do verificar-estado deve dizer «ok».';
+export const PASSO_0019 = 'Aplicar aplicar-0019-parte1.sql e parte2.sql no SQL Editor; a linha 31 do verificar-estado deve dizer «ok».';
 
 /** `true` se a 0019 está aplicada; `null` se a leitura falhou por outra razão. */
 export async function crmOperacional(sb: SupabaseClient): Promise<boolean | null> {

@@ -11,6 +11,8 @@ import { linhaTemporal } from '@/lib/crm/ficha360';
 import { lerEquipa } from '@/lib/crm/leitura';
 import { lerFontes, lerOportunidadesDe } from '@/lib/crm/leitura360';
 import { rotuloDoSetor } from '@/lib/diagnostic/mercado';
+import { dominioValido } from '@/lib/crm/enriquecer';
+import { EnriquecerOrganizacao } from '@/components/admin/crm/EnriquecerOrganizacao';
 
 export const metadata = { title: 'Organização' };
 
@@ -34,11 +36,7 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
   const activo = (await crmOperacional(sb)) === true;
 
   const [org, contactos, oportunidades, equipa] = await Promise.all([
-    sb
-      .from('organisations')
-      .select('id, name, domain, normalized_domain, country_code, sector, size_band, created_at')
-      .eq('id', id)
-      .maybeSingle(),
+    sb.from('organisations').select('id, name, domain, normalized_domain, country_code, sector, size_band, created_at').eq('id', id).maybeSingle(),
     sb.from('contacts').select('id, name, email, role, created_at').eq('organisation_id', id).order('created_at', { ascending: false }).limit(100),
     lerOportunidadesDe(sb, 'organisation_id', id, activo),
     lerEquipa(sb),
@@ -57,7 +55,11 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
   };
   const pessoas = (contactos.data ?? []) as { id: string; name: string; email: string; role: string | null; created_at: string }[];
   const nomes = new Map((equipa ?? []).map((e) => [e.id, e.nome]));
-  const fontes = await lerFontes(sb, oportunidades, pessoas.map((p) => ({ id: p.id, nome: p.name })));
+  const fontes = await lerFontes(
+    sb,
+    oportunidades,
+    pessoas.map((p) => ({ id: p.id, nome: p.name })),
+  );
   const eventos = linhaTemporal({ ...fontes, consentimentos: [] }, nomes);
 
   return (
@@ -86,6 +88,7 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
               ]}
             />
           </section>
+          {o.normalized_domain && dominioValido(o.normalized_domain) ? <EnriquecerOrganizacao dominio={o.normalized_domain} /> : null}
           <section aria-labelledby="pessoas" className="border border-[color:var(--border)] p-4">
             <h2 id="pessoas" className="mb-3 text-sm font-medium">
               Pessoas <span className="tabular-nums text-[color:var(--muted)]">{pessoas.length}</span>

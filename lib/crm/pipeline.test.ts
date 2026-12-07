@@ -41,8 +41,14 @@ describe('filtros do URL', () => {
     expect(f).toMatchObject({ vista: 'abertas', modo: 'lista', ordem: 'proxima', sentido: 'asc', fase: undefined, pagina: 1 });
   });
   it('lê uma vista válida', () => {
-    expect(lerFiltros({ vista: 'minhas', modo: 'quadro', ordem: 'valor', sentido: 'desc', fase: 'proposta', pagina: '2' }))
-      .toMatchObject({ vista: 'minhas', modo: 'quadro', ordem: 'valor', sentido: 'desc', fase: 'proposta', pagina: 2 });
+    expect(lerFiltros({ vista: 'minhas', modo: 'quadro', ordem: 'valor', sentido: 'desc', fase: 'proposta', pagina: '2' })).toMatchObject({
+      vista: 'minhas',
+      modo: 'quadro',
+      ordem: 'valor',
+      sentido: 'desc',
+      fase: 'proposta',
+      pagina: 2,
+    });
   });
   it('urlCom mantém os filtros e troca só o pedido', () => {
     const f = lerFiltros({ vista: 'minhas', fase: 'proposta' });
@@ -122,8 +128,10 @@ describe('quadro, totais e páginas', () => {
     expect(g[0].itens.map((o) => o.id)).toEqual(['2']);
   });
   it('soma por moeda, sem câmbio', () => {
-    expect(totaisPorMoeda([op({ valor: 100, moeda: 'EUR' }), op({ valor: 50, moeda: 'EUR' }), op({ valor: 7, moeda: 'MZN' })]))
-      .toEqual([{ moeda: 'EUR', total: 150 }, { moeda: 'MZN', total: 7 }]);
+    expect(totaisPorMoeda([op({ valor: 100, moeda: 'EUR' }), op({ valor: 50, moeda: 'EUR' }), op({ valor: 7, moeda: 'MZN' })])).toEqual([
+      { moeda: 'EUR', total: 150 },
+      { moeda: 'MZN', total: 7 },
+    ]);
   });
   it('pagina em memória', () => {
     const lista = Array.from({ length: 55 }, (_, i) => op({ id: String(i) }));
@@ -137,7 +145,9 @@ describe('quadro, totais e páginas', () => {
 describe('destino seguro das acções do CRM', () => {
   it('aceita a lista com filtros, uma ficha e o Hoje', () => {
     expect(destinoSeguroCrm('/admin/oportunidades?vista=minhas&modo=quadro', 'x')).toBe('/admin/oportunidades?vista=minhas&modo=quadro');
-    expect(destinoSeguroCrm('/admin/oportunidades/00000000-0000-0000-0000-0000000000d1', 'x')).toBe('/admin/oportunidades/00000000-0000-0000-0000-0000000000d1');
+    expect(destinoSeguroCrm('/admin/oportunidades/00000000-0000-0000-0000-0000000000d1', 'x')).toBe(
+      '/admin/oportunidades/00000000-0000-0000-0000-0000000000d1',
+    );
     // O Hoje vive em /admin; /admin/hoje não existe e daria 404.
     expect(destinoSeguroCrm('/admin', 'x')).toBe('/admin');
     expect(destinoSeguroCrm('/admin/hoje', 'x')).toBe('x');

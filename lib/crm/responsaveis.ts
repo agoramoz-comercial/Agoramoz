@@ -46,7 +46,9 @@ export function porResponsavel(
       atrasadas: abertas.filter((o) => estadoProximaAccao(o.next_action_at, agora) === 'atrasada').length,
       paradas: crmActivo ? abertas.filter((o) => estaParada(o.ultima_actividade, agora)).length : null,
       ganhas: crmActivo
-        ? deles.filter((o) => o.stage === 'ganho' && o.fase_desde !== null && Date.parse(o.fase_desde) >= inicio.getTime() && Date.parse(o.fase_desde) <= agora.getTime()).length
+        ? deles.filter(
+            (o) => o.stage === 'ganho' && o.fase_desde !== null && Date.parse(o.fase_desde) >= inicio.getTime() && Date.parse(o.fase_desde) <= agora.getTime(),
+          ).length
         : null,
       valor: totaisPorMoeda(abertas),
     };
@@ -54,7 +56,12 @@ export function porResponsavel(
 
   const linhas = [...ids].map((id) => {
     const p = nomes.get(id);
-    return linha(id, p?.nome ?? '(perfil removido)', p?.activo ?? false, itens.filter((o) => o.owner_id === id));
+    return linha(
+      id,
+      p?.nome ?? '(perfil removido)',
+      p?.activo ?? false,
+      itens.filter((o) => o.owner_id === id),
+    );
   });
   linhas.sort((a, b) => b.abertas - a.abertas || a.nome.localeCompare(b.nome, 'pt'));
 

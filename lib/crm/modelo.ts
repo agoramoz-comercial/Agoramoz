@@ -5,15 +5,7 @@
  */
 
 /** Iguais à CHECK de `deals.motivo_perda` (teste de paridade). */
-export const MOTIVOS_PERDA = [
-  'preco',
-  'timing',
-  'concorrente',
-  'sem_orcamento',
-  'sem_decisor',
-  'nao_qualificado',
-  'outro',
-] as const;
+export const MOTIVOS_PERDA = ['preco', 'timing', 'concorrente', 'sem_orcamento', 'sem_decisor', 'nao_qualificado', 'outro'] as const;
 export type MotivoPerda = (typeof MOTIVOS_PERDA)[number];
 
 export const MOTIVO_PERDA: Readonly<Record<MotivoPerda, string>> = {

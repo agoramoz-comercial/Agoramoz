@@ -86,19 +86,31 @@ export async function lerFontes(
   return {
     actividades: act.error
       ? []
-      : ((act.data ?? []) as { id: number; deal_id: string | null; activity_type: string; body: string | null; occurred_at: string; metadata: Record<string, unknown> | null }[]).map(
-          (a) => ({ ...a, contexto: oportunidades.length > 1 && a.deal_id ? contexto.get(a.deal_id) : undefined }),
-        ),
+      : (
+          (act.data ?? []) as {
+            id: number;
+            deal_id: string | null;
+            activity_type: string;
+            body: string | null;
+            occurred_at: string;
+            metadata: Record<string, unknown> | null;
+          }[]
+        ).map((a) => ({ ...a, contexto: oportunidades.length > 1 && a.deal_id ? contexto.get(a.deal_id) : undefined })),
     respostas: resp.error
       ? []
-      : ((resp.data ?? []) as unknown as { id: string; submitted_at: string; contact_id: string; diagnostics: { id: string; tier: string; score: number } | { id: string; tier: string; score: number }[] | null }[]).map(
-          (r) => ({
-            id: r.id,
-            submitted_at: r.submitted_at,
-            diagnostico: umDe(r.diagnostics),
-            contexto: contactos.length > 1 ? nomeContacto.get(r.contact_id) : undefined,
-          }),
-        ),
+      : (
+          (resp.data ?? []) as unknown as {
+            id: string;
+            submitted_at: string;
+            contact_id: string;
+            diagnostics: { id: string; tier: string; score: number } | { id: string; tier: string; score: number }[] | null;
+          }[]
+        ).map((r) => ({
+          id: r.id,
+          submitted_at: r.submitted_at,
+          diagnostico: umDe(r.diagnostics),
+          contexto: contactos.length > 1 ? nomeContacto.get(r.contact_id) : undefined,
+        })),
     oportunidades: oportunidades.map((o) => ({ id: o.id, created_at: o.created_at, contexto: oportunidades.length > 1 ? o.contacto : undefined })),
   };
 }

@@ -27,7 +27,10 @@ describe('termo da pesquisa', () => {
 describe('resultado normalizado', () => {
   it('mantém só os campos esperados e deixa cair as entradas mal formadas', () => {
     const r = normalizarResultado({
-      contactos: [{ id: ID, nome: 'Ana', email: 'ana@x.test', telefone: '+258' }, { id: 'nao-uuid', nome: 'X' }],
+      contactos: [
+        { id: ID, nome: 'Ana', email: 'ana@x.test', telefone: '+258' },
+        { id: 'nao-uuid', nome: 'X' },
+      ],
       organizacoes: [{ id: ID, nome: 'Banco', dominio: null }],
       oportunidades: [{ id: ID, fase: 'proposta', contacto: 'Ana', organizacao: null }],
       extra: 'ignorado',
