@@ -38,6 +38,7 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
     titulo: 'Publicar',
     entradas: [
       { href: '/admin/site', texto: 'Textos do site', icone: 'site', so: 'admin' },
+      { href: '/admin/linkedin', texto: 'LinkedIn', icone: 'linkedin' },
       { href: '/admin/news', texto: 'News', icone: 'news', so: 'news' },
       { href: '/admin/inqueritos', texto: 'Inquéritos', icone: 'inqueritos', so: 'inqueritos' },
     ],

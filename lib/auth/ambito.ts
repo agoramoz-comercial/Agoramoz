@@ -18,6 +18,7 @@ export const ROTAS_COMERCIAL = [
   '/admin/organizacoes',
   '/admin/propostas',
   '/admin/agenda',
+  '/admin/linkedin',
   '/admin/conta',
 ] as const;
 

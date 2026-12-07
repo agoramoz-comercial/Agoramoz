@@ -15,7 +15,7 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
       [
         '/admin/inicio', '/admin', '/admin/agentes', '/admin/painel', '/admin/aeos',
         '/admin/oportunidades', '/admin/diagnosticos', '/admin/propostas', '/admin/agenda', '/admin/site', '/admin/facturacao', '/admin/contactos', '/admin/organizacoes',
-        '/admin/trafego', '/admin/aquisicao', '/admin/inqueritos', '/admin/news',
+        '/admin/trafego', '/admin/aquisicao', '/admin/inqueritos', '/admin/news', '/admin/linkedin',
         '/admin/cursos',
         '/admin/gabinete', '/admin/energia',
         '/admin/fila', '/admin/equipa', '/admin/auditoria',
@@ -28,9 +28,9 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
     expect(vender.entradas.map((e) => e.texto)).toEqual(['Pipeline', 'Diagnósticos', 'Propostas', 'Agenda', 'Facturação', 'Contactos', 'Organizações']);
   });
 
-  it('sem módulos nem papel admin: nada de Publicar (flags desligadas) nem Configurar', () => {
+  it('sem módulos nem papel admin: Publicar só com o LinkedIn, nada de Configurar', () => {
     const grupos = gruposVisiveis(nada);
-    expect(grupos.map((g) => g.titulo)).toEqual(['Hoje', 'Vender', 'Ensinar', 'Medir']);
+    expect(grupos.map((g) => g.titulo)).toEqual(['Hoje', 'Vender', 'Publicar', 'Ensinar', 'Medir']);
     const hrefs = grupos.flatMap((g) => g.entradas.map((e) => e.href));
     for (const h of ['/admin/inqueritos', '/admin/news', '/admin/site', '/admin/fila', '/admin/equipa', '/admin/auditoria', '/admin/gabinete', '/admin/energia'])
       expect(hrefs).not.toContain(h);
