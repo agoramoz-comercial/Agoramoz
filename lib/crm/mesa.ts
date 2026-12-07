@@ -10,7 +10,8 @@ import { FASES_FECHADAS } from './modelo';
 
 export const PESO_FASE: Readonly<Record<string, number>> = {
   novo: 0.1,
-  qualificacao: 0.25,
+  qualificacao: 0.2,
+  diagnostico: 0.35,
   proposta: 0.5,
   negociacao: 0.75,
 };
@@ -87,7 +88,7 @@ export function calcularMesa(
   return {
     abertas: abertas.length,
     porMoeda: [...moedas].map(([moeda, v]) => ({ moeda, aberto: v.aberto, ponderado: Math.round(v.ponderado) })),
-    porFase: ['novo', 'qualificacao', 'proposta', 'negociacao'].map((fase) => ({ fase, ...(fases.get(fase) ?? { n: 0, valor: 0 }) })),
+    porFase: ['novo', 'qualificacao', 'diagnostico', 'proposta', 'negociacao'].map((fase) => ({ fase, ...(fases.get(fase) ?? { n: 0, valor: 0 }) })),
     paradas: paradas.slice(0, 5),
     semValor: abertas.filter((o) => o.valor === null).length,
     proximas,

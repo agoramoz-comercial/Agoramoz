@@ -14,7 +14,7 @@ const a = (activity_type: string, metadata: Record<string, unknown> = {}, body: 
 
 describe('cronologia legível', () => {
   it('fase com rótulos e motivo', () => {
-    expect(descrever(a('fase', { de: 'novo', para: 'qualificacao' }), nomes).titulo).toBe('Fase: Novo → Qualificação');
+    expect(descrever(a('fase', { de: 'novo', para: 'qualificacao' }), nomes).titulo).toBe('Fase: Descoberta → Qualificação');
     const p = descrever(a('fase', { de: 'proposta', para: 'perdido', motivo: 'preco' }), nomes);
     expect(p.titulo).toBe('Fase: Proposta → Perdido');
     expect(p.detalhe).toBe('Motivo: Preço');

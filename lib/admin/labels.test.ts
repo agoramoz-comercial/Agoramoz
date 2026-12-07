@@ -25,7 +25,7 @@ describe('rótulos de estado', () => {
   it('as fases coincidem com o CHECK da tabela deals', () => {
     // Lê a lista do SQL em vez de a repetir: acrescentar uma fase na base sem
     // lhe dar nome aqui passa a partir o teste, em vez de aparecer vazia.
-    const sql = readFileSync('supabase/migrations/0003_questionnaires_diagnostics.sql', 'utf-8');
+    const sql = readFileSync('supabase/migrations/0031_pipeline_fases.sql', 'utf-8');
     const bloco = /check \(stage in \(([^)]+)\)\)/.exec(sql)?.[1];
     expect(bloco).toBeDefined();
 
