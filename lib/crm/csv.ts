@@ -63,12 +63,30 @@ export interface ContactoExportado {
   readonly telefone: string | null;
   readonly papel: string | null;
   readonly organizacao: string | null;
+  readonly papelCompra?: string | null;
+  readonly linkedin?: string | null;
+  readonly fonte?: string | null;
   readonly criado: string;
 }
 
 export function csvContactos(itens: readonly ContactoExportado[]): string {
-  const cab = linha(['Nome', 'Email', 'Telefone', 'Papel declarado', 'Organização', 'Criado', 'Id']);
-  const corpo = itens.map((c) => linha([c.nome, c.email ?? '', c.telefone ?? '', c.papel ?? '', c.organizacao ?? '', dataHora(c.criado), c.id])).join('');
+  const cab = linha(['Nome', 'Email', 'Telefone', 'Cargo', 'Organização', 'Papel na compra', 'LinkedIn', 'Fonte', 'Criado', 'Id']);
+  const corpo = itens
+    .map((c) =>
+      linha([
+        c.nome,
+        c.email ?? '',
+        c.telefone ?? '',
+        c.papel ?? '',
+        c.organizacao ?? '',
+        c.papelCompra ?? '',
+        c.linkedin ?? '',
+        c.fonte ?? '',
+        dataHora(c.criado),
+        c.id,
+      ]),
+    )
+    .join('');
   return BOM + cab + corpo;
 }
 

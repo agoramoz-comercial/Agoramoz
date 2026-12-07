@@ -24,6 +24,12 @@ export const contactoNovo = z.object({
     .max(120, 'cargo demasiado longo')
     .optional()
     .transform((v) => v || undefined),
+  organizacao: z
+    .string()
+    .trim()
+    .max(200, 'organização demasiado longa')
+    .optional()
+    .transform((v) => v || undefined),
 });
 export type ContactoNovo = z.infer<typeof contactoNovo>;
 
@@ -51,6 +57,10 @@ const ALIAS: Readonly<Record<string, keyof ContactoNovo>> = {
   função: 'cargo',
   title: 'cargo',
   'job title': 'cargo',
+  organizacao: 'organizacao',
+  organização: 'organizacao',
+  empresa: 'organizacao',
+  company: 'organizacao',
 };
 
 export function partirLinha(linha: string, sep: string): string[] {
