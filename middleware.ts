@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { INICIO, rotaPermitida } from '@/lib/auth/ambito';
 import { trocaObrigatoria } from '@/lib/auth/palavra-passe';
 
 /**
@@ -53,6 +54,8 @@ export async function middleware(request: NextRequest) {
 
   // `NextResponse.next()` aqui e não no fim: é neste objeto que o Supabase
   // escreve os cookies renovados, e tem de ser o mesmo que se devolve.
+  // O caminho, para o layout aplicar o âmbito do papel (lib/auth/ambito.ts).
+  request.headers.set('x-admin-caminho', request.nextUrl.pathname);
   let resposta = NextResponse.next({ request });
 
   const supabase = createServerClient(url, chave, {
@@ -99,6 +102,21 @@ export async function middleware(request: NextRequest) {
     const redireccao = NextResponse.redirect(destino);
     for (const c of resposta.cookies.getAll()) redireccao.cookies.set(c);
     return redireccao;
+  }
+
+  // ACESSO-01: colaboradores comerciais só entram em CRM, propostas e
+  // reuniões. Aqui, e não só no layout: o layout não volta a correr quando se
+  // navega entre páginas do painel.
+  if (!rotaPermitida('comercial', request.nextUrl.pathname)) {
+    const { data: perfil } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    if (perfil?.role === 'comercial') {
+      const destino = request.nextUrl.clone();
+      destino.pathname = INICIO;
+      destino.search = '';
+      const redireccao = NextResponse.redirect(destino);
+      for (const c of resposta.cookies.getAll()) redireccao.cookies.set(c);
+      return redireccao;
+    }
   }
 
   return resposta;

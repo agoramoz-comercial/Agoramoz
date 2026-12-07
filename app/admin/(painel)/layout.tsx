@@ -1,4 +1,7 @@
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { CascaAdmin } from '@/components/admin/CascaAdmin';
+import { INICIO, rotaPermitida } from '@/lib/auth/ambito';
 import { modulosDaSessao } from '@/lib/auth/modulos';
 import { requireStaff } from '@/lib/auth/session';
 import { serverEnv } from '@/lib/config/env';
@@ -22,6 +25,9 @@ export const viewport = { interactiveWidget: 'resizes-content' as const };
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const sessao = await requireStaff();
+  // ACESSO-01: colaboradores comerciais só entram em CRM, propostas e reuniões.
+  const caminho = (await headers()).get('x-admin-caminho') ?? '';
+  if (caminho && !rotaPermitida(sessao.papel, caminho)) redirect(INICIO);
   const modulos = await modulosDaSessao();
   return (
     <CascaAdmin
