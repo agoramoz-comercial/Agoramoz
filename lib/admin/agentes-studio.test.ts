@@ -56,5 +56,7 @@ describe('AG-MOTOR-01 — escolha do motor', () => {
     expect(motorDisponivel({ AGENTES_STUDIO_URL: 'https://m', AGENTES_STUDIO_CHAVE: 'c', KIMI_API_KEY: 'k' })).toBe('mesa');
     expect(motorDisponivel({ AGENTES_STUDIO_URL: 'https://m', KIMI_API_KEY: 'k' })).toBe('kimi');
     expect(motorDisponivel({})).toBeNull();
+    expect(motorDisponivel({ AGENTES_ENGINE: 'nvidia', NVIDIA_API_KEY: 'n', AGENTES_STUDIO_URL: 'https://m', AGENTES_STUDIO_CHAVE: 'c', KIMI_API_KEY: 'k' })).toBe('nvidia');
+    expect(motorDisponivel({ AGENTES_ENGINE: 'nvidia', KIMI_API_KEY: 'k' })).toBe('kimi');
   });
 });

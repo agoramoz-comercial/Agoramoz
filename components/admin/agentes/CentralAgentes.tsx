@@ -37,7 +37,7 @@ export function CentralAgentes({
   agentes: readonly AgenteResumo[];
   accoes: readonly AccaoAgente[] | null;
   mesaUrl: string;
-  motor: 'mesa' | 'kimi' | null;
+  motor: 'nvidia' | 'mesa' | 'kimi' | null;
   podePerguntar: boolean;
   podeDecidir: boolean;
   perguntar: (entrada: unknown) => Promise<RespostaPergunta>;
@@ -70,7 +70,7 @@ export function CentralAgentes({
       </div>
       <p className="mb-6 text-sm text-[color:var(--muted)]">
         Motor das respostas:{' '}
-        {motor === 'mesa' ? 'Mesa de especialistas' : motor === 'kimi' ? 'Kimi (a Mesa ainda não está ligada por API)' : 'desligado'}.
+        {motor === 'nvidia' ? 'NVIDIA (build.nvidia.com)' : motor === 'mesa' ? 'Mesa de especialistas' : motor === 'kimi' ? 'Kimi (a Mesa ainda não está ligada por API)' : 'desligado'}.
         Os agentes analisam e propõem; nada é executado sozinho.
       </p>
       <div role="tabpanel" id={`painel-${sep}`} aria-labelledby={`tab-${sep}`}>

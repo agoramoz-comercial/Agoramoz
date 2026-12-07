@@ -130,7 +130,7 @@ export function PerguntarAgente({
         {res && res.ok ? (
           <div className="grid gap-3 rounded-[18px] border border-[color:var(--border)] bg-[color:var(--surface-raised)] p-4">
             <p className="text-xs text-[color:var(--muted)]">
-              Respondeu {res.motor === 'mesa' ? 'a Mesa de especialistas' : 'o Kimi'}
+              Respondeu {res.motor === 'nvidia' ? 'a NVIDIA' : res.motor === 'mesa' ? 'a Mesa de especialistas' : 'o Kimi'}
               {res.retiradas ? ` · ${res.retiradas} proposta(s) inválida(s) retirada(s)` : ''}
             </p>
             <p className="text-sm whitespace-pre-line">{res.resposta}</p>

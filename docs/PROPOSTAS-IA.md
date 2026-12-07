@@ -103,3 +103,7 @@ Para desligar: `PROPOSTAS_ENGINE=off` e publicar de novo. O resto da consola nã
 ```bash
 pnpm vitest run lib/propostas/ia
 ```
+
+## Os agentes ZABATAINA na mesma chave
+
+Com `AGENTES_ENGINE=nvidia` na Vercel, os agentes do Mapa AEOS, da Central e das áreas respondem pela NVIDIA, com a mesma `NVIDIA_API_KEY` e o mesmo `NVIDIA_MODEL`. As regras, o formato e a aprovação das acções não mudam. Se a NVIDIA falhar e houver `KIMI_API_KEY`, responde o Kimi e o ecrã avisa. Medido: uma pergunta ao AG-01 em 8 s. `AGENTES_ENGINE=auto` (ou apagar a variável) volta à Mesa ou ao Kimi.
