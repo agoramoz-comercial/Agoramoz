@@ -39,7 +39,7 @@ describe('CSV do CRM', () => {
   it('contactos: campos em falta ficam vazios; + e @ protegidos', () => {
     const csv = csvContactos([{ id: 'c1', nome: '+258 Ana', email: '@x', telefone: null, papel: null, organizacao: null, criado: '2026-10-01T08:00:00Z' }]);
     const [, l] = csv.split('\r\n');
-    expect(l).toBe("'+258 Ana;'@x;;;;2026-10-01 10:00;c1");
+    expect(l).toBe("'+258 Ana;'@x;;;;;;;2026-10-01 10:00;c1");
   });
 
   it('nome do ficheiro com o dia de Maputo', () => {
