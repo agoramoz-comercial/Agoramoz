@@ -6,6 +6,7 @@ import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
 import { idsDeContactosQueContem, procuraCifradaActiva } from '@/lib/crm/procura-cifrada';
 import { CifrarContactos } from '@/components/admin/CifrarContactos';
+import { GerirContactos } from '@/components/admin/contactos/GerirContactos';
 import { termoContactos } from '@/lib/crm/pesquisa-modelo';
 
 export const metadata = { title: 'Contactos' };
@@ -46,7 +47,8 @@ export default async function ContactosPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <MemoriaLista chave="contactos" />
-      <AdminHeading titulo="Contactos" descricao="Quem respondeu ao diagnóstico." />
+      <AdminHeading titulo="Contactos" descricao="Quem respondeu ao diagnóstico, aos inquéritos, ou foi criado e importado pela equipa." />
+      {podeEscrever(sessao.papel) ? <GerirContactos /> : null}
       {sessao.papel === 'admin' && procuraCifradaActiva() ? <CifrarContactos /> : null}
 
       <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
