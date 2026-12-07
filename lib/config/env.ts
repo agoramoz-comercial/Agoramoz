@@ -381,6 +381,13 @@ const serverSchema = z.object({
     .optional()
     .catch(undefined),
   AGENTES_STUDIO_CHAVE: z.string().min(16).optional().catch(undefined),
+  /**
+   * Motor dos agentes ZABATAINA (Mapa AEOS, Central e todas as áreas).
+   * `auto`: a Mesa, se existir, senão o Kimi. `nvidia`: a API da NVIDIA com
+   * NVIDIA_API_KEY e NVIDIA_MODEL (as mesmas das propostas); se falhar e
+   * houver Kimi, responde o Kimi e avisa-se.
+   */
+  AGENTES_ENGINE: z.enum(['auto', 'nvidia']).default('auto').catch('auto'),
 
   // ── E-mail ao lead depois do diagnóstico (Resend) ───────────────────────
   /**
@@ -604,6 +611,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       KIMI_BASE_URL: process.env.KIMI_BASE_URL,
       AGENTES_STUDIO_URL: process.env.AGENTES_STUDIO_URL,
       AGENTES_STUDIO_CHAVE: process.env.AGENTES_STUDIO_CHAVE,
+      AGENTES_ENGINE: process.env.AGENTES_ENGINE,
       EMAIL_LEADS: process.env.EMAIL_LEADS,
       ALERTA_LEADS: process.env.ALERTA_LEADS,
       ALERTA_EMAIL_PARA: process.env.ALERTA_EMAIL_PARA,
