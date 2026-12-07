@@ -23,7 +23,7 @@ export default async function AeosPage() {
         mapa={mapaLeque(permite, accoes)}
         accoes={accoes}
         podeDecidir={podeDecidir(sessao.papel)}
-        podePerguntar={sessao.papel === 'admin' || sessao.papel === 'comercial'}
+        podePerguntar={sessao.papel === 'admin'}
         perguntar={perguntarAgente}
         decidir={decidirAccao}
       />

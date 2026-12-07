@@ -22,7 +22,7 @@ export type RespostaPlaneamento = { ok: true; plano: PlanoOrquestra; registadas:
  * Central); nada é executado.
  */
 export async function planearOrquestracao(entrada: unknown): Promise<RespostaPlaneamento> {
-  await requireRole(['admin', 'comercial']);
+  await requireRole(['admin']);
   const env = serverEnv();
   if (env.AGENTES_ENGINE !== 'nvidia' || !env.NVIDIA_API_KEY)
     return {
@@ -78,7 +78,7 @@ const automacaoSchema = z.object({
  * Sem n8n configurado, devolve o JSON para importar (modo simulado).
  */
 export async function prepararAutomacao(entrada: unknown): Promise<RespostaAutomacao> {
-  const sessao = await requireRole(['admin', 'comercial']);
+  const sessao = await requireRole(['admin']);
   if (!podeDecidir(sessao.papel))
     return {
       ok: false,

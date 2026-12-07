@@ -42,7 +42,7 @@ export type RespostaPergunta =
 const SEM_TABELA = new Set(['42P01', 'PGRST202', 'PGRST205', '42883']);
 
 export async function perguntarAgente(entrada: unknown): Promise<RespostaPergunta> {
-  const sessao = await requireRole(['admin', 'comercial']);
+  const sessao = await requireRole(['admin']);
   const r = perguntaSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erro: 'Escolha um agente e escreva uma pergunta (3 a 1200 caracteres).' };
   const agente = agentePorId(r.data.agente);
@@ -67,7 +67,7 @@ const areaSchema = z.object({
  * agente trata-o como dados, nunca como instruções.
  */
 export async function perguntarNaArea(entrada: unknown): Promise<RespostaPergunta> {
-  const sessao = await requireRole(['admin', 'comercial']);
+  const sessao = await requireRole(['admin']);
   const r = areaSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erro: 'Escolha um agente e escreva um pedido (3 a 1200 caracteres).' };
   const contexto = r.data.contexto.trim() || 'Sem contexto adicional: responde só ao pedido e diz o que falta saber.';
@@ -135,7 +135,7 @@ const decisaoSchema = z.object({
 });
 
 export async function decidirAccao(entrada: unknown): Promise<{ ok: true } | { ok: false; erro: string }> {
-  const sessao = await requireRole(['admin', 'comercial']);
+  const sessao = await requireRole(['admin']);
   if (!podeDecidir(sessao.papel)) return { ok: false, erro: 'Só um administrador pode aprovar ou recusar.' };
   const r = decisaoSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erro: 'Decisão inválida.' };
