@@ -1,5 +1,8 @@
 import { Feedback } from '@/components/admin/Feedback';
 import { HojeVista } from '@/components/admin/crm/HojeVista';
+import { LinhaHoje } from '@/components/admin/orquestra/LinhaHoje';
+import { linhaDaSemana } from '@/lib/admin/linha-hoje';
+import { dataPorExtenso } from '@/lib/crm/hoje';
 import { TEXTOS_OK_CRM } from '@/components/admin/crm/partes';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
@@ -79,6 +82,19 @@ export default async function HojePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Feedback erro={erro} ok={ok} textos={TEXTOS_OK_CRM} />
+      <LinhaHoje
+        nome={sessao.nome}
+        papel={sessao.papel}
+        data={dataPorExtenso(instante)}
+        sinais={[
+          { rotulo: 'Atrasadas', valor: fila.atrasadas.length, alerta: true },
+          { rotulo: 'Para hoje', valor: fila.hoje.length },
+          { rotulo: 'Sem dono', valor: fila.semDono.length },
+          { rotulo: 'Reuniões', valor: reunioes.length, unidade: '7 dias' },
+        ]}
+        dias={linhaDaSemana(instante, reunioes, [...fila.hoje, ...fila.semana], fila.atrasadas)}
+        funil={funil}
+      />
       <HojeVista
         nome={sessao.nome}
         agora={instante}
