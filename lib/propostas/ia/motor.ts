@@ -62,25 +62,25 @@ export function criarMotorPropostas(): ChamarMotor {
       chave: env.NVIDIA_API_KEY!,
       modelo: env.NVIDIA_MODEL,
       baseUrl: env.NVIDIA_BASE_URL,
-      // Com reserva, a NVIDIA tem menos tempo: os dois têm de caber nos 300 s da página.
-      ...(env.KIMI_API_KEY ? { tempoMs: 110_000 } : {}),
+      ...(env.KIMI_API_KEY ? { tempoMs: 150_000 } : {}),
     });
     if (!env.KIMI_API_KEY) return nvidia;
-    // Reserva: se a NVIDIA falhar (JSON partido, fila cheia, demora), responde o Kimi, como nos agentes.
+    // O Kimi (sem raciocínio, JSON forçado) responde primeiro: é mais rápido. A NVIDIA fica de reserva.
     const kimi = criarMotorNvidia({
       chave: env.KIMI_API_KEY,
       modelo: env.KIMI_MODEL,
       baseUrl: env.KIMI_BASE_URL,
-      tempoMs: 150_000,
+      tempoMs: 120_000,
+      kimi: true,
     });
     return async (pedido) => {
       try {
-        return await nvidia(pedido);
+        return await kimi(pedido);
       } catch (err) {
         const codigo = err instanceof ErroMotor ? err.codigo : "indisponivel";
-        if (!["resposta_invalida", "indisponivel", "timeout", "limite"].includes(codigo)) throw err;
-        log.warn("propostas.ia", { outcome: "retry", reason: `nvidia_${codigo}`, motor: "kimi" });
-        return kimi(pedido);
+        if (!["resposta_invalida", "indisponivel", "timeout", "limite", "sem_saldo"].includes(codigo)) throw err;
+        log.warn("propostas.ia", { outcome: "retry", reason: `kimi_${codigo}`, motor: "nvidia" });
+        return nvidia(pedido);
       }
     };
   }
@@ -197,6 +197,8 @@ export function criarMotorNvidia(o: {
   baseUrl: string;
   fetch?: typeof fetch;
   tempoMs?: number;
+  /** API da Moonshot: sem temperature (o kimi-k2.x recusa-a), sem raciocínio e com JSON forçado. */
+  kimi?: boolean;
   /** Só para testes: não esperar de verdade entre tentativas. */
   dormir?: (ms: number) => Promise<void>;
 }): ChamarMotor {
@@ -227,7 +229,7 @@ export function criarMotorNvidia(o: {
               },
               { role: "user", content: prompt },
             ],
-            temperature: 0.3,
+            ...(o.kimi ? { thinking: { type: "disabled" }, response_format: { type: "json_object" } } : { temperature: 0.3 }),
             max_tokens: 16_000,
             stream: false,
           // Os modelos de raciocínio da Moonshot aceitam-no (exemplo da NVIDIA); os outros não o recebem.
@@ -244,7 +246,7 @@ export function criarMotorNvidia(o: {
         log.warn("propostas.ia", {
           outcome: "failed",
           reason: tempo ? "timeout" : "rede",
-          motor: "nvidia",
+          motor: o.kimi ? "kimi" : "nvidia",
         });
         throw new ErroMotor(tempo ? "timeout" : "indisponivel");
       }
@@ -253,7 +255,7 @@ export function criarMotorNvidia(o: {
       log.warn("propostas.ia", {
         outcome: "retry",
         reason: "http_503",
-        motor: "nvidia",
+        motor: o.kimi ? "kimi" : "nvidia",
         tentativa: n,
       });
       await dormir(3_000 * n);
@@ -263,7 +265,7 @@ export function criarMotorNvidia(o: {
       log.warn("propostas.ia", {
         outcome: "failed",
         reason: `http_${r.status}`,
-        motor: "nvidia",
+        motor: o.kimi ? "kimi" : "nvidia",
       });
       if (r.status === 401 || r.status === 403) throw new ErroMotor("recusado");
       if (r.status === 402) throw new ErroMotor("sem_saldo");
