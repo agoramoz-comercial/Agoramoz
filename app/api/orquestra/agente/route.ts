@@ -1,12 +1,11 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { agentePorId } from '@/lib/admin/agentes';
 import { contextoSemPessoais } from '@/lib/admin/agentes-areas';
 import { perguntarMotor } from '@/lib/admin/agentes-motor';
-import { serverEnv } from '@/lib/config/env';
 import { log } from '@/lib/log/logger';
 import { automacaoPorId, precisaAprovacaoNoFluxo } from '@/lib/orquestra/catalogo';
+import { recusaN8n } from '@/lib/orquestra/n8n-auth';
 
 export const runtime = 'nodejs';
 export const maxDuration = 150;
@@ -18,22 +17,14 @@ const corpoSchema = z.object({
   contexto: z.string().max(20_000).default(''),
 });
 
-function mesmoSegredo(recebido: string | null, esperado: string): boolean {
-  if (!recebido) return false;
-  const a = Buffer.from(recebido);
-  const b = Buffer.from(esperado);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 /**
  * ORQ-API-01 — O n8n chama aqui o agente de uma automação do catálogo. Só
  * responde: não grava nem envia nada. O que sair para fora passa no nó
  * «Aprovação humana» do fluxo. Sem N8N_WEBHOOK_SECRET, a rota não existe.
  */
 export async function POST(req: Request) {
-  const env = serverEnv();
-  if (!env.N8N_WEBHOOK_SECRET) return new NextResponse(null, { status: 404 });
-  if (!mesmoSegredo(req.headers.get('x-agoramoz-n8n'), env.N8N_WEBHOOK_SECRET)) return NextResponse.json({ erro: 'não autorizado' }, { status: 401 });
+  const recusa = recusaN8n(req);
+  if (recusa) return recusa;
   const r = corpoSchema.safeParse(await req.json().catch(() => null));
   if (!r.success) return NextResponse.json({ erro: 'pedido inválido' }, { status: 400 });
   const a = automacaoPorId(r.data.automacao);
