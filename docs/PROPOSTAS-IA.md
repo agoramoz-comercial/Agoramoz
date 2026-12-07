@@ -28,6 +28,27 @@ O dossier (diagnóstico, oferta, ROI, fontes, perguntas e probabilidade) aparece
 
 ## Ligar o motor
 
+Há dois motores. Escolhe-se com `PROPOSTAS_ENGINE`; as regras acima valem para os dois.
+
+### Opção A: API da NVIDIA (build.nvidia.com)
+
+1. Em build.nvidia.com, entre na conta e crie uma chave de API (começa por `nvapi-`). Não a cole no chat nem no Git.
+2. **Vercel → projecto agoramoz → Settings → Environment Variables (Production)**:
+
+   | Variável | Valor |
+   | --- | --- |
+   | `PROPOSTAS_ENGINE` | `nvidia` |
+   | `NVIDIA_API_KEY` | a chave (tipo *Sensitive*) |
+   | `NVIDIA_MODEL` | opcional; por omissão `nvidia/nemotron-3.5-super-vl-120b-a12b` |
+
+3. Publique de novo e gere uma proposta de teste em `/admin/propostas/ia`.
+
+Modelo: medido em Dezembro de 2026 com uma proposta completa (site com 6 páginas), o `nvidia/nemotron-3.5-super-vl-120b-a12b` gerou-a em 93 s, à primeira. O `moonshotai/kimi-k3.1-pro` escreve a cerca de 15 tokens/s no plano gratuito e passa dos 300 s que a função tem na Vercel; e a fila dele responde muitas vezes 503 («Overloaded»), que o adaptador repete até 4 vezes. Os modelos retirados da NVIDIA respondem 410: nesse caso, mude `NVIDIA_MODEL`.
+
+As chaves gratuitas da build.nvidia.com têm limites de pedidos e de créditos e são pensadas para experimentar: confirme nos termos da sua conta se servem para uso com clientes. Os erros 401, 402 e 429 da NVIDIA aparecem como «chave recusada», «sem créditos» e «limite de pedidos».
+
+### Opção B: app Base44 (AGORAMOZ Proposal Engine)
+
 Precisa do plano Builder no Base44 (funções de backend).
 
 1. **Gerar um segredo** no seu computador: `openssl rand -hex 24`. O valor é o mesmo nos dois lados e nunca vai para o chat nem para o Git.
@@ -72,7 +93,7 @@ Para desligar: `PROPOSTAS_ENGINE=off` e publicar de novo. O resto da consola nã
 
 | Mensagem | Causa provável |
 |---|---|
-| «O motor recusou o pedido» | `PROPOSTAS_CHAVE` (Vercel) ≠ `AGORAMOZ_CHAVE` (Base44) |
+| «O motor recusou o pedido» | NVIDIA: `NVIDIA_API_KEY` errada ou revogada. Base44: `PROPOSTAS_CHAVE` (Vercel) ≠ `AGORAMOZ_CHAVE` (Base44) |
 | HTTP 404 | A função `agoramoz_llm` não existe ou não está publicada |
 | HTTP 429 | Limite ou créditos de IA no Base44 |
 | «fora do formato esperado» | A IA respondeu duas vezes sem cumprir o esquema; tente de novo |
