@@ -2,6 +2,7 @@ import { MemoriaLista } from '@/components/admin/MemoriaLista';
 import { Feedback } from '@/components/admin/Feedback';
 import { AdminHeading } from '@/components/admin/primitives';
 import { PipelineVista } from '@/components/admin/crm/PipelineVista';
+import { GerirOportunidades } from '@/components/admin/crm/GerirOportunidades';
 import { TEXTOS_OK_CRM } from '@/components/admin/crm/partes';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
@@ -11,11 +12,7 @@ import { aplicarVista, filtrarDono, lerFiltros, ordenar, VISTAS, type Vista } fr
 
 export const metadata = { title: 'Pipeline' };
 
-export default async function OportunidadesPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | undefined>>;
-}) {
+export default async function OportunidadesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams;
   const filtros = lerFiltros(p);
   const sessao = await requireStaff();
@@ -24,17 +21,21 @@ export default async function OportunidadesPage({
   // `null` (leitura falhou por outra razão) trata-se como não activo: mostra
   // o essencial em vez de partir, e o aviso diz o que falta.
   const activo = (await crmOperacional(supabase)) === true;
-  const [lido, equipa] = await Promise.all([
+  const escreve = podeEscrever(sessao.papel);
+  const [lido, equipa, ct] = await Promise.all([
     lerOportunidades(supabase, { fase: filtros.fase, canal: filtros.canal, campanha: filtros.campanha }, activo),
     lerEquipa(supabase),
+    escreve ? supabase.from('contacts').select('id, name, organisations(name)').order('created_at', { ascending: false }).limit(1000) : null,
   ]);
+  const contactos = ((ct?.data ?? []) as unknown as { id: string; name: string; organisations: { name: string } | null }[]).map((c) => ({
+    id: c.id,
+    nome: c.organisations?.name ? `${c.name} · ${c.organisations.name}` : c.name,
+  }));
 
   const agora = new Date();
   // O responsável (drill-down do painel) filtra antes das vistas: as contagens dos separadores batem com a lista.
   const todas = filtrarDono(lido?.itens ?? [], filtros.dono);
-  const contagens = Object.fromEntries(
-    VISTAS.map((v) => [v, aplicarVista(todas, v, sessao.userId, agora).length]),
-  ) as Record<Vista, number>;
+  const contagens = Object.fromEntries(VISTAS.map((v) => [v, aplicarVista(todas, v, sessao.userId, agora).length])) as Record<Vista, number>;
   const itens = ordenar(aplicarVista(todas, filtros.vista, sessao.userId, agora), filtros.ordem, filtros.sentido);
 
   return (
@@ -44,6 +45,7 @@ export default async function OportunidadesPage({
         titulo="Pipeline"
         descricao="Cada oportunidade com a sua fase, o seu dono e o próximo passo. As vistas e a ordem ficam no endereço: pode partilhá-lo."
       />
+      {escreve ? <GerirOportunidades contactos={contactos} /> : null}
       <Feedback erro={p.erro} ok={p.ok} textos={TEXTOS_OK_CRM} />
       {lido === null ? (
         <p role="alert" className="mb-6 border border-[color:var(--color-signal-700)] px-4 py-3 text-sm">
@@ -56,7 +58,7 @@ export default async function OportunidadesPage({
         contagens={contagens}
         truncado={lido?.truncado ?? false}
         activo={activo}
-        escreve={podeEscrever(sessao.papel)}
+        escreve={escreve}
         eu={sessao.userId}
         nomes={new Map((equipa ?? []).map((e) => [e.id, e.nome]))}
         agora={agora}

@@ -124,7 +124,7 @@ describe('filtro de responsável', () => {
 describe('quadro, totais e páginas', () => {
   it('agrupa pelas fases, pela ordem do funil', () => {
     const g = agruparPorFase([op({ id: '1', stage: 'proposta' }), op({ id: '2', stage: 'novo' })]);
-    expect(g.map((c) => c.fase)).toEqual(['novo', 'qualificacao', 'proposta', 'negociacao', 'ganho', 'perdido']);
+    expect(g.map((c) => c.fase)).toEqual(['novo', 'qualificacao', 'diagnostico', 'proposta', 'negociacao', 'ganho', 'perdido']);
     expect(g[0].itens.map((o) => o.id)).toEqual(['2']);
   });
   it('soma por moeda, sem câmbio', () => {

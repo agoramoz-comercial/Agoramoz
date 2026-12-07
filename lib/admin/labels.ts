@@ -41,6 +41,7 @@ export const ESTADO_DIAGNOSTICO: Record<DiagnosticState, Rotulo> = {
 export const FASES_OPORTUNIDADE = [
   'novo',
   'qualificacao',
+  'diagnostico',
   'proposta',
   'negociacao',
   'ganho',
@@ -50,8 +51,9 @@ export const FASES_OPORTUNIDADE = [
 export type FaseOportunidade = (typeof FASES_OPORTUNIDADE)[number];
 
 export const FASE_OPORTUNIDADE: Record<FaseOportunidade, Rotulo> = {
-  novo: { texto: 'Novo', tom: 'neutro' },
+  novo: { texto: 'Descoberta', tom: 'neutro' },
   qualificacao: { texto: 'Qualificação', tom: 'espera' },
+  diagnostico: { texto: 'Diagnóstico', tom: 'espera' },
   proposta: { texto: 'Proposta', tom: 'espera' },
   negociacao: { texto: 'Negociação', tom: 'aviso' },
   ganho: { texto: 'Ganho', tom: 'bom' },
