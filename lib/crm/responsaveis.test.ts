@@ -44,7 +44,10 @@ describe('por responsável', () => {
   it('conta abertas, atrasadas, paradas, ganhas no período e valor por moeda', () => {
     const ana = porResponsavel(itens, EQUIPA, AGORA, INICIO, true).find((l) => l.id === 'ana')!;
     expect(ana).toMatchObject({ abertas: 2, atrasadas: 1, paradas: 1, ganhas: 1 });
-    expect(ana.valor).toEqual([{ moeda: 'EUR', total: 50 }, { moeda: 'MZN', total: 100 }]);
+    expect(ana.valor).toEqual([
+      { moeda: 'EUR', total: 50 },
+      { moeda: 'MZN', total: 100 },
+    ]);
   });
 
   it('mostra quem está activo mesmo a zero; inactivos só com oportunidades; «Sem dono» no fim', () => {

@@ -22,7 +22,13 @@ export function limparTermo(q: unknown): string | null {
  * e `%`, `_`, `*` e `\` são curingas ou escapes — saem todos.
  */
 export function termoContactos(q: unknown): string {
-  return typeof q === 'string' ? q.replace(/[%,()_*\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_TERMO) : '';
+  return typeof q === 'string'
+    ? q
+        .replace(/[%,()_*\\]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, MAX_TERMO)
+    : '';
 }
 
 /** Escapa os metacaracteres do LIKE (`\`, `%`, `_`): o termo procura-se tal como foi escrito. */
@@ -41,10 +47,14 @@ const lista = <T extends z.ZodTypeAny>(item: T) =>
   z
     .array(z.unknown())
     .catch([])
-    .transform((xs) => xs.flatMap((x) => {
-      const r = item.safeParse(x);
-      return r.success ? [r.data as z.infer<T>] : [];
-    }).slice(0, 8));
+    .transform((xs) =>
+      xs
+        .flatMap((x) => {
+          const r = item.safeParse(x);
+          return r.success ? [r.data as z.infer<T>] : [];
+        })
+        .slice(0, 8),
+    );
 
 export const resultadoPesquisa = z.object({
   contactos: lista(Contacto),

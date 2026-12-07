@@ -20,8 +20,7 @@ describe('cronologia legível', () => {
     expect(p.detalhe).toBe('Motivo: Preço');
   });
   it('a origem automática diz de onde veio', () => {
-    expect(descrever(a('fase', { de: 'novo', para: 'qualificacao', origem: 'diagnostico_aprovado' }), nomes).detalhe)
-      .toBe('Pelo diagnóstico aprovado');
+    expect(descrever(a('fase', { de: 'novo', para: 'qualificacao', origem: 'diagnostico_aprovado' }), nomes).detalhe).toBe('Pelo diagnóstico aprovado');
   });
   it('propostas ligadas: versão guardada com o total, e mudanças de estado (0020)', () => {
     const g = descrever(a('proposta', { versao: 2, total: 1735000, moeda: 'MZN' }), nomes);
@@ -40,12 +39,11 @@ describe('cronologia legível', () => {
     expect(descrever(a('atribuicao', { de: 'u1', para: 'desconhecido' }), nomes).titulo).toBe('Responsável: Ana → (perfil removido)');
   });
   it('próxima acção, valor e reuniões', () => {
-    expect(descrever(a('proxima_accao', { quando: '2026-10-14T13:30:00Z' }, 'Ligar'), nomes).titulo).toBe(
-      'Próxima acção: Ligar',
-    );
+    expect(descrever(a('proxima_accao', { quando: '2026-10-14T13:30:00Z' }, 'Ligar'), nomes).titulo).toBe('Próxima acção: Ligar');
     expect(descrever(a('proxima_accao', { quando: null }), nomes).titulo).toBe('Próxima acção retirada');
-    expect(descrever(a('dados', { valor: 250000, moeda: 'MZN', data_prevista_fecho: '2026-12-15' }), nomes).detalhe)
-      .toMatch(/250\s?000,00\s?MZN · fecho previsto 15\/12\/2026/);
+    expect(descrever(a('dados', { valor: 250000, moeda: 'MZN', data_prevista_fecho: '2026-12-15' }), nomes).detalhe).toMatch(
+      /250\s?000,00\s?MZN · fecho previsto 15\/12\/2026/,
+    );
     expect(descrever(a('reuniao_marcada', { inicio: '2026-10-14T13:30:00Z' }), nomes).titulo).toBe('Reunião marcada');
   });
   it('tipos manuais e desconhecidos', () => {

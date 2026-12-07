@@ -80,6 +80,18 @@ export const AUTOMACOES: readonly Automacao[] = [
     accao: 'Envia o e-mail ao cliente',
   },
   {
+    id: 'sequencia-follow-up',
+    nome: 'Sequência de follow-up',
+    descricao:
+      'Todas as manhãs, junta os follow-ups devidos por fase (lib/crm/prioridade.ts), pede ao agente comercial que afine cada rascunho e envia só o que uma pessoa aprovar.',
+    gatilho: { tipo: 'agenda', cron: '0 7 * * 1-5', quando: 'Dias úteis às 7h (UTC), 9h em Maputo' },
+    classe: 'externa',
+    agente: 'AG-03',
+    responsaveis: ['AG-06', 'AG-15'],
+    pedido: 'Afina este rascunho de follow-up para o contacto e a fase indicados. Mantém o tom curto e profissional, em português de Moçambique.',
+    accao: 'Envia o e-mail ou a mensagem aprovada e regista a actividade na oportunidade',
+  },
+  {
     id: 'relatorio-semanal',
     nome: 'Relatório semanal da direcção',
     descricao: 'Às segundas, o orquestrador resume o funil, as reuniões e o que está parado.',

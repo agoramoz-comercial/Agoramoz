@@ -15,7 +15,8 @@ import type { OportunidadePipeline } from './pipeline';
 
 export const TECTO = 500;
 
-const BASE = 'id, stage, tier, score, owner_id, next_action_at, created_at, acquisition_channel, acquisition_campaign, contacts(id, name), organisations(id, name)';
+const BASE =
+  'id, stage, tier, score, owner_id, next_action_at, created_at, acquisition_channel, acquisition_campaign, contacts(id, name), organisations(id, name)';
 const NOVAS = 'proxima_accao, fase_desde, valor, moeda, revisao';
 
 type Linha = Record<string, unknown> & {
@@ -130,14 +131,16 @@ export async function lerPorRever(sb: SupabaseClient): Promise<{ itens: PorRever
     .order('created_at', { ascending: true })
     .limit(LIMITE_POR_REVER);
   if (error || !Array.isArray(data)) return null;
-  const itens = (data as unknown as {
-    id: string;
-    tier: string;
-    score: number;
-    state: string;
-    created_at: string;
-    responses: { contacts: { name: string } | null } | null;
-  }[]).map((d) => ({
+  const itens = (
+    data as unknown as {
+      id: string;
+      tier: string;
+      score: number;
+      state: string;
+      created_at: string;
+      responses: { contacts: { name: string } | null } | null;
+    }[]
+  ).map((d) => ({
     id: d.id,
     tier: d.tier,
     score: d.score,
@@ -170,12 +173,14 @@ export async function lerProximasReunioes(sb: SupabaseClient, agora: Date): Prom
     .order('inicio', { ascending: true })
     .limit(20);
   if (error || !Array.isArray(data)) return [];
-  return (data as unknown as {
-    id: string;
-    inicio: string;
-    tipo: string | null;
-    deals: { id: string; contacts: { name: string } | null } | null;
-  }[]).map((r) => ({
+  return (
+    data as unknown as {
+      id: string;
+      inicio: string;
+      tipo: string | null;
+      deals: { id: string; contacts: { name: string } | null } | null;
+    }[]
+  ).map((r) => ({
     id: r.id,
     inicio: r.inicio,
     tipo: r.tipo,

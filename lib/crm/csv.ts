@@ -12,10 +12,7 @@ import type { OportunidadePipeline } from './pipeline';
  * é para ser trabalhado numa folha de cálculo, não lido como relatório.
  */
 
-const dataHora = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleString('sv-SE', { timeZone: 'Africa/Maputo', hour12: false }).slice(0, 16)
-    : '';
+const dataHora = (iso: string | null) => (iso ? new Date(iso).toLocaleString('sv-SE', { timeZone: 'Africa/Maputo', hour12: false }).slice(0, 16) : '');
 
 export function csvOportunidades(itens: readonly OportunidadePipeline[], nomes: ReadonlyMap<string, string>): string {
   const cab = linha([
@@ -71,9 +68,7 @@ export interface ContactoExportado {
 
 export function csvContactos(itens: readonly ContactoExportado[]): string {
   const cab = linha(['Nome', 'Email', 'Telefone', 'Papel declarado', 'Organização', 'Criado', 'Id']);
-  const corpo = itens
-    .map((c) => linha([c.nome, c.email ?? '', c.telefone ?? '', c.papel ?? '', c.organizacao ?? '', dataHora(c.criado), c.id]))
-    .join('');
+  const corpo = itens.map((c) => linha([c.nome, c.email ?? '', c.telefone ?? '', c.papel ?? '', c.organizacao ?? '', dataHora(c.criado), c.id])).join('');
   return BOM + cab + corpo;
 }
 

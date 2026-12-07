@@ -70,7 +70,10 @@ export function PassosOnboarding({ chave, passos }: { chave: string; passos: rea
                 onClick={() => alternar(p.id)}
                 aria-pressed={feito}
                 aria-label={feito ? `Desmarcar: ${p.titulo}` : `Marcar como feito: ${p.titulo}`}
-                className={cn('mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border text-xs', feito ? 'border-transparent text-[#0b0a09]' : 'border-white/25')}
+                className={cn(
+                  'mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border text-xs',
+                  feito ? 'border-transparent text-[#0b0a09]' : 'border-white/25',
+                )}
                 style={feito ? { background: LIMA } : undefined}
               >
                 {feito ? <Check className="size-4" /> : i + 1}

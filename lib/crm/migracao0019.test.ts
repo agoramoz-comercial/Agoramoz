@@ -118,7 +118,7 @@ describe('0019 — CRM operacional', () => {
     for (const f of [...ESCRITA, 'pesquisar_global']) {
       expect(MIGRACAO, f).toMatch(new RegExp(`'public\\.${f}\\(`));
     }
-    expect(MIGRACAO).toContain("revoke all on function %s from public, anon");
+    expect(MIGRACAO).toContain('revoke all on function %s from public, anon');
     expect(MIGRACAO).toContain('revoke all on function public.deals_marca_fase() from public, anon, authenticated');
   });
 
@@ -137,7 +137,7 @@ describe('0019 — CRM operacional', () => {
     const c = corpoDe('registar_exportacao_crm');
     expect(c).toContain("p_lista not in ('contactos', 'oportunidades')");
     expect(c).toContain("'crm.exportar'");
-    expect(c).toContain("octet_length(p_filtros::text) > 1000");
+    expect(c).toContain('octet_length(p_filtros::text) > 1000');
   });
 
   it('verificar-estado: linha 31 distingue parte 1, parte 2 e protecção', () => {

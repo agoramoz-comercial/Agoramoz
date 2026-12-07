@@ -99,10 +99,7 @@ describe('fila de hoje', () => {
 
   it('ordena as atrasadas da mais antiga para a mais recente', () => {
     const fila = filaDeHoje(
-      [
-        base({ id: 'recente', next_action_at: '2026-10-11T08:00:00Z' }),
-        base({ id: 'antiga', next_action_at: '2026-10-01T08:00:00Z' }),
-      ],
+      [base({ id: 'recente', next_action_at: '2026-10-11T08:00:00Z' }), base({ id: 'antiga', next_action_at: '2026-10-01T08:00:00Z' })],
       EU,
       AGORA,
     );

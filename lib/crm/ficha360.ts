@@ -124,7 +124,10 @@ export function linhaTemporal(f: Fontes, nomes: ReadonlyMap<string, string>): Ev
         detalhe: `versão ${c.consent_version}`,
       };
       return c.withdrawn_at
-        ? [dado, { id: `cons-r:${c.id}`, quando: c.withdrawn_at, tipo: 'consentimento' as const, titulo: `Consentimento retirado: ${rotuloFinalidade(c.purpose)}` }]
+        ? [
+            dado,
+            { id: `cons-r:${c.id}`, quando: c.withdrawn_at, tipo: 'consentimento' as const, titulo: `Consentimento retirado: ${rotuloFinalidade(c.purpose)}` },
+          ]
         : [dado];
     }),
     ...f.oportunidades.map((o) => ({
