@@ -422,7 +422,7 @@ export function WorkspaceAgentes({
               <Sparkles className="size-4" />
               {aCorrer ? 'O líder está a planear… (até 2 min)' : 'Criar subagentes'}
             </button>
-            {!podePlanear ? <p className="mt-2 text-[11px] text-white/55">Só administração e comercial podem orquestrar.</p> : null}
+            {!podePlanear ? <p className="mt-2 text-[11px] text-white/55">Só a administração pode orquestrar.</p> : null}
             {erro ? (
               <p role="alert" className="mt-3 rounded-xl bg-[#3a1512] p-3 text-xs text-[#ffb4a8]">
                 {erro}

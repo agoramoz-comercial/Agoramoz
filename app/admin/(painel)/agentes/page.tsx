@@ -27,7 +27,7 @@ export default async function CentralDeAgentesPage({ searchParams }: { searchPar
   const inicial = s === 'sessao' || s === 'aprovacoes' ? s : 'pedir';
   const env = serverEnv();
   const accoes = await carregarAccoes();
-  const pode = sessao.papel === 'admin' || sessao.papel === 'comercial';
+  const pode = sessao.papel === 'admin';
   return (
     <>
       <WorkspaceAgentes

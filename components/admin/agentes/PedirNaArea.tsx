@@ -3,9 +3,9 @@ import { perguntarNaArea } from '@/lib/admin/agentes-actions';
 import { SUGERIDOS, agentesResumo, type Area } from '@/lib/admin/agentes-areas';
 import { PerguntarAgente } from './PerguntarAgente';
 
-/** AG-PAINEL-01 — «Pedir a um agente» numa área (só admin e comercial veem o formulário). */
+/** AG-PAINEL-01 — «Pedir a um agente» numa área (só a administração vê o formulário). */
 export function PedirNaArea({ sessao, area, alvo, contexto }: { sessao: Sessao; area: Area; alvo: string; contexto: string }) {
-  if (sessao.papel !== 'admin' && sessao.papel !== 'comercial') return null;
+  if (sessao.papel !== 'admin') return null;
   return (
     <PerguntarAgente
       compacto
