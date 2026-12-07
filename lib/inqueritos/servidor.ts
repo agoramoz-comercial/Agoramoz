@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { specInquerito, type SpecInquerito } from './spec';
 import type { ContactoValidado } from './respostas';
+import { chavesCrm } from '@/lib/seguranca/chaves-crm';
+import { cifrar, indiceEmail } from '@/lib/seguranca/cifra';
 import type { ValorResposta } from './logica';
 
 /**
@@ -36,10 +38,7 @@ export class ErroDeBase extends Error {
   }
 }
 
-export async function obterInqueritoPublico(
-  cliente: SupabaseClient,
-  tokenHash: string,
-): Promise<InqueritoPublico> {
+export async function obterInqueritoPublico(cliente: SupabaseClient, tokenHash: string): Promise<InqueritoPublico> {
   const { data, error } = await cliente.rpc('obter_inquerito_publico', { p_token_hash: tokenHash });
   if (error) throw new ErroDeBase(error.code ?? 'rpc');
   const r = respostaObter.safeParse(data);
@@ -76,10 +75,24 @@ const respostaGravar = z.union([
 
 export type ResultadoGravar = z.infer<typeof respostaGravar>;
 
-export async function gravarResposta(
-  cliente: SupabaseClient,
-  g: GravarResposta,
-): Promise<ResultadoGravar> {
+/**
+ * Com `CRM_CIFRA_CHAVE`, o nome, o telefone e o e-mail vão cifrados
+ * (AES-256-GCM); o `email` passa a `HMAC@domínio` para a base deduplicar (0027).
+ */
+export function contactoCifrado<T extends { email?: string | null; nome?: string | null; telefone?: string | null }>(c: T): T {
+  const chaves = chavesCrm();
+  if (!chaves) return c;
+  const fora: Record<string, unknown> = { ...c };
+  if (c.email && c.email.includes('@')) {
+    fora.emailCifrado = cifrar(c.email.trim(), chaves);
+    fora.email = indiceEmail(c.email, chaves);
+  }
+  if (c.nome?.trim()) fora.nome = cifrar(c.nome.trim(), chaves);
+  if (c.telefone?.trim()) fora.telefone = cifrar(c.telefone.trim(), chaves);
+  return fora as T;
+}
+
+export async function gravarResposta(cliente: SupabaseClient, g: GravarResposta): Promise<ResultadoGravar> {
   const { data, error } = await cliente.rpc('ingest_survey_response', {
     p_token_hash: g.tokenHash,
     p_respostas: g.respostas,
@@ -87,7 +100,7 @@ export async function gravarResposta(
     p_fingerprint: g.fingerprint,
     // O consentimento viaja dentro do contacto, como a função o lê. Só existe
     // contacto validado quando a pessoa aceitou (ver respostas.ts).
-    p_contacto: g.contacto ? { ...g.contacto, consentimento: true } : null,
+    p_contacto: g.contacto ? contactoCifrado({ ...g.contacto, consentimento: true }) : null,
     p_consentimento_versao: g.versaoConsentimento,
     p_ip_hash: g.ipHash,
     p_ua_hash: g.uaHash,

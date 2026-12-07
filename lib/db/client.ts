@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { serverEnv } from '@/lib/config/env';
+import { chavesCrm } from '@/lib/seguranca/chaves-crm';
+import { cifrar, fetchQueDecifra, indiceEmail } from '@/lib/seguranca/cifra';
 import type { Atribuicao, Canal } from '@/lib/attribution/types';
 
 /**
@@ -40,7 +42,7 @@ export function dbAdmin(): SupabaseClient | null {
 
   cache ??= createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { 'x-application-name': 'agoramoz-web' } },
+    global: { headers: { 'x-application-name': 'agoramoz-web' }, fetch: fetchQueDecifra(chavesCrm()) },
   });
 
   return cache;
@@ -99,13 +101,29 @@ export interface AtribuicaoGravavel extends Atribuicao {
  * o lead, o consentimento, a resposta, o diagnóstico, a oportunidade e o
  * evento de fila, ou não grava nada. Não há estado intermédio possível.
  */
-export async function ingestDiagnosticResponse(
-  client: SupabaseClient,
-  args: IngestArgs,
-): Promise<IngestResult> {
+/**
+ * Com `CRM_CIFRA_CHAVE`, o nome, o telefone e o e-mail chegam à base já
+ * cifrados (AES-256-GCM). O `workEmail` passa a `HMAC@domínio`: a função da
+ * base deduplica e liga à organização sem ver o endereço (0027).
+ */
+export function payloadCifrado<T>(payload: T): T {
+  const chaves = chavesCrm();
+  if (!chaves || !payload || typeof payload !== 'object') return payload;
+  const p = { ...(payload as Record<string, unknown>) };
+  if (typeof p.workEmail === 'string' && p.workEmail.includes('@')) {
+    p.emailCifrado = cifrar(p.workEmail.trim(), chaves);
+    p.workEmail = indiceEmail(p.workEmail, chaves);
+  }
+  for (const k of ['name', 'phone'] as const) {
+    if (typeof p[k] === 'string' && p[k].trim()) p[k] = cifrar(p[k].trim(), chaves);
+  }
+  return p as T;
+}
+
+export async function ingestDiagnosticResponse(client: SupabaseClient, args: IngestArgs): Promise<IngestResult> {
   const { data, error } = await client.rpc('ingest_diagnostic_response', {
     p_questionnaire_slug: args.questionnaireSlug,
-    p_payload: args.payload,
+    p_payload: payloadCifrado(args.payload),
     p_normalized: args.normalized,
     p_idempotency_key: args.idempotencyKey,
     p_input_fingerprint: args.inputFingerprint,

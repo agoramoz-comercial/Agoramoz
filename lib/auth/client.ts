@@ -2,6 +2,8 @@ import { createServerClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { serverEnv } from '@/lib/config/env';
+import { chavesCrm } from '@/lib/seguranca/chaves-crm';
+import { fetchQueDecifra } from '@/lib/seguranca/cifra';
 
 /**
  * Cliente da sessão de quem está autenticado.
@@ -30,6 +32,8 @@ export async function createSessionClient(): Promise<SupabaseClient> {
   const store = await cookies();
 
   return createServerClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+    // Decifra os dados pessoais dos contactos (lib/seguranca/cifra.ts).
+    global: { fetch: fetchQueDecifra(chavesCrm()) },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (cookiesToSet) => {

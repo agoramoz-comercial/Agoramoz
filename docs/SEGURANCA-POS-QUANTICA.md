@@ -31,3 +31,23 @@
 3. **JWT da Supabase:** passar para as chaves assimétricas novas da Supabase (JWT signing keys) e adoptar ML-DSA quando a Supabase o oferecer.
 4. **Campos pessoais cifrados na aplicação** (contactos, notas) com AES-256-GCM: pede uma migração da base e a aprovação do fundador.
 5. **Rodar os segredos expostos** durante o desenvolvimento (chave da NVIDIA e tokens da Supabase).
+
+## Dados pessoais cifrados (0027)
+
+O nome, o e-mail e o telefone dos contactos são cifrados na aplicação com **AES-256-GCM** (`lib/seguranca/cifra.ts`) antes de chegarem à base.
+- **Chave:** `CRM_CIFRA_CHAVE`, com 32 bytes em base64 (`openssl rand -base64 32`), só na Vercel. Duas chaves derivadas por HKDF-SHA256: uma para cifrar e outra para o índice.
+- **Perder a chave é perder os dados.** Guarde uma cópia num cofre fora da Vercel.
+- **Duplicados:** `normalized_email` passa a `HMAC-SHA256@domínio`. A base deduplica e liga à organização sem ver o endereço.
+- **Leitura:** os clientes Supabase do servidor decifram as respostas, por isso os ecrãs, as exportações e a pesquisa vêem o texto em claro. Um valor que não abre aparece como «[ilegível]».
+- **Pesquisa:** a procura de contactos faz-se na aplicação, depois de decifrar, até 5000 contactos.
+- **Sem chave**, nada se cifra e tudo funciona como antes.
+
+### Ligar, por esta ordem
+1. Aplicar a migração `0027_cifra_contactos.sql`.
+2. Publicar o código.
+3. Criar `CRM_CIFRA_CHAVE` na Vercel (Production) e publicar de novo.
+4. Em `/admin/contactos`, a administração carrega em «Cifrar contactos existentes».
+
+### Limites
+- As respostas em bruto já gravadas (`responses.payload`) são imutáveis por desenho e ficam como estão. As novas já chegam cifradas.
+- A base deixa de ordenar os contactos pelo nome.

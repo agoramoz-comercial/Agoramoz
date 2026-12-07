@@ -1,15 +1,11 @@
 import Link from 'next/link';
 import { MemoriaLista } from '@/components/admin/MemoriaLista';
-import {
-  AdminHeading,
-  DataHora,
-  DataTable,
-  EmptyState,
-  Pagination,
-} from '@/components/admin/primitives';
+import { AdminHeading, DataHora, DataTable, EmptyState, Pagination } from '@/components/admin/primitives';
 import { fatiar, intervalo } from '@/lib/admin/paginacao';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { idsDeContactosQueContem, procuraCifradaActiva } from '@/lib/crm/procura-cifrada';
+import { CifrarContactos } from '@/components/admin/CifrarContactos';
 import { termoContactos } from '@/lib/crm/pesquisa-modelo';
 
 export const metadata = { title: 'Contactos' };
@@ -22,11 +18,7 @@ interface Linha {
   organisations: { id: string; name: string } | null;
 }
 
-export default async function ContactosPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ pagina?: string; q?: string }>;
-}) {
+export default async function ContactosPage({ searchParams }: { searchParams: Promise<{ pagina?: string; q?: string }> }) {
   const { pagina: paginaBruta, q } = await searchParams;
   const { pagina, de, ate } = intervalo(paginaBruta);
   const procura = termoContactos(q);
@@ -39,7 +31,11 @@ export default async function ContactosPage({
     .order('created_at', { ascending: false })
     .range(de, ate);
 
-  if (procura) {
+  const idsCifrados = procura ? await idsDeContactosQueContem(supabase, procura) : null;
+  if (idsCifrados) {
+    // Contactos cifrados (0027): a procura foi feita na aplicação, depois de decifrar.
+    consulta = consulta.in('id', idsCifrados.length ? idsCifrados : ['00000000-0000-0000-0000-000000000000']);
+  } else if (procura) {
     // `termoContactos` já retirou o que mudaria a consulta do PostgREST (`,`, parênteses) e os curingas.
     consulta = consulta.or(`name.ilike.%${procura}%,email.ilike.%${procura}%`);
   }
@@ -51,6 +47,7 @@ export default async function ContactosPage({
     <>
       <MemoriaLista chave="contactos" />
       <AdminHeading titulo="Contactos" descricao="Quem respondeu ao diagnóstico." />
+      {sessao.papel === 'admin' && procuraCifradaActiva() ? <CifrarContactos /> : null}
 
       <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
@@ -115,12 +112,7 @@ export default async function ContactosPage({
         ]}
       />
 
-      <Pagination
-        base="/admin/contactos"
-        pagina={pagina}
-        haMais={haMais}
-        parametros={{ q: procura || undefined }}
-      />
+      <Pagination base="/admin/contactos" pagina={pagina} haMais={haMais} parametros={{ q: procura || undefined }} />
     </>
   );
 }

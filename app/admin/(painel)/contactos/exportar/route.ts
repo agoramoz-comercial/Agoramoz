@@ -2,6 +2,7 @@ import { createSessionClient } from '@/lib/auth/client';
 import { currentSession, podeEscrever } from '@/lib/auth/session';
 import { csvContactos, type ContactoExportado } from '@/lib/crm/csv';
 import { entregarComAuditoria, recusarPedido, texto } from '@/lib/crm/exportar';
+import { idsDeContactosQueContem } from '@/lib/crm/procura-cifrada';
 import { termoContactos } from '@/lib/crm/pesquisa-modelo';
 
 /**
@@ -37,6 +38,8 @@ export async function GET(pedido: Request) {
   const procura = termoContactos(new URL(pedido.url).searchParams.get('q'));
   const sb = await createSessionClient();
 
+  // Contactos cifrados (0027): a procura faz-se na aplicação, depois de decifrar.
+  const idsCifrados = procura ? await idsDeContactosQueContem(sb, procura) : null;
   const todas: Linha[] = [];
   for (let de = 0; ; de += PAGINA) {
     let q = sb
@@ -46,7 +49,8 @@ export async function GET(pedido: Request) {
       // Desempate estável: com datas iguais (importações), as páginas não saltam nem repetem linhas.
       .order('id', { ascending: true })
       .range(de, de + PAGINA - 1);
-    if (procura) q = q.or(`name.ilike.%${procura}%,email.ilike.%${procura}%`);
+    if (idsCifrados) q = q.in('id', idsCifrados.length ? idsCifrados : ['00000000-0000-0000-0000-000000000000']);
+    else if (procura) q = q.or(`name.ilike.%${procura}%,email.ilike.%${procura}%`);
     const { data, error } = await q;
     if (error) return texto(503, 'Não foi possível ler os contactos.');
     const pagina = (data ?? []) as unknown as Linha[];
