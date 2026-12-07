@@ -23,6 +23,9 @@ interface Linha {
   email: string | null;
   phone: string | null;
   role: string | null;
+  papel?: string | null;
+  linkedin?: string | null;
+  fonte?: string | null;
   created_at: string;
   organisations: { name: string } | null;
 }
@@ -44,7 +47,7 @@ export async function GET(pedido: Request) {
   for (let de = 0; ; de += PAGINA) {
     let q = sb
       .from('contacts')
-      .select('id, name, email, phone, role, created_at, organisations(name)')
+      .select('*, organisations(name)')
       .order('created_at', { ascending: false })
       // Desempate estável: com datas iguais (importações), as páginas não saltam nem repetem linhas.
       .order('id', { ascending: true })
@@ -67,6 +70,9 @@ export async function GET(pedido: Request) {
     telefone: c.phone,
     papel: c.role,
     organizacao: c.organisations?.name ?? null,
+    papelCompra: c.papel ?? null,
+    linkedin: c.linkedin ?? null,
+    fonte: c.fonte ?? null,
     criado: c.created_at,
   }));
   return entregarComAuditoria(sb, 'contactos', itens.length, { procura: Boolean(procura) }, csvContactos(itens));

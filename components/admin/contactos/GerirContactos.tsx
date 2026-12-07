@@ -5,7 +5,9 @@ import { criarContacto, importarContactos, type EstadoContactos } from '@/lib/ad
 
 const campo = 'min-h-11 w-full rounded-[--radius-sm] border border-[color:var(--border)] bg-[color:var(--surface)] px-3';
 const botao = 'min-h-11 border border-[color:var(--border)] px-4 text-sm disabled:opacity-60';
-const MODELO = 'data:text/csv;charset=utf-8,' + encodeURIComponent('nome;email;telefone;cargo\nAna Cossa;ana@empresa.co.mz;+258 84 000 0000;Directora\n');
+const MODELO =
+  'data:text/csv;charset=utf-8,' +
+  encodeURIComponent('nome;email;telefone;cargo;organizacao\nAna Cossa;ana@empresa.co.mz;+258 84 000 0000;Directora;Empresa Exemplo\n');
 
 function Estado({ estado }: { estado: EstadoContactos }) {
   if (!estado) return null;
@@ -60,8 +62,8 @@ export function GerirContactos() {
         <summary className="cursor-pointer text-sm font-medium">Importar CSV</summary>
         <form action={importar} className="mt-4 grid gap-3 text-sm">
           <p className="text-xs text-[color:var(--muted)]">
-            Colunas: nome, email, telefone e cargo, separadas por ; ou ,. Funciona com o que se exporta do Excel, do Google Sheets ou de outro CRM. Até 1000
-            linhas. Os e-mails que já existem ficam como estão.{' '}
+            Colunas: nome, email, telefone, cargo e organização (liga pelo nome), separadas por ; ou ,. Funciona com o que se exporta do Excel, do Google Sheets
+            ou de outro CRM. Até 1000 linhas. Os e-mails que já existem ficam como estão.{' '}
             <a href={MODELO} download="modelo-contactos.csv" className="underline underline-offset-4">
               Descarregar modelo
             </a>

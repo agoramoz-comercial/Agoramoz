@@ -5,7 +5,9 @@ import { VoltarLista } from '@/components/admin/MemoriaLista';
 import { Trilho } from '@/components/admin/Trilho';
 import { Consentimento, LinhaTemporal, OportunidadesLigadas, Resumo360 } from '@/components/admin/crm/Ficha360';
 import { createSessionClient } from '@/lib/auth/client';
-import { requireStaff } from '@/lib/auth/session';
+import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { EditarContacto } from '@/components/admin/contactos/EditarContacto';
+import { ROTULO_PAPEL, type Papel } from '@/lib/crm/organizacoes-importar';
 import { crmOperacional } from '@/lib/crm/activacao';
 import { estadoConsentimento, linhaTemporal, type RegistoConsentimento } from '@/lib/crm/ficha360';
 import { lerEquipa } from '@/lib/crm/leitura';
@@ -33,8 +35,8 @@ export default async function ContactoPage({ params }: { params: Promise<{ id: s
   const instante = await agora();
   const activo = (await crmOperacional(sb)) === true;
 
-  const [contacto, consentimentos, oportunidades, equipa] = await Promise.all([
-    sb.from('contacts').select('id, name, email, phone, role, source, created_at, organisations(id, name, domain)').eq('id', id).maybeSingle(),
+  const [contacto, consentimentos, oportunidades, equipa, orgs] = await Promise.all([
+    sb.from('contacts').select('*, organisations(id, name, domain)').eq('id', id).maybeSingle(),
     sb
       .from('consent_records')
       .select('id, purpose, granted, consent_text, consent_version, captured_at, withdrawn_at')
@@ -42,14 +44,19 @@ export default async function ContactoPage({ params }: { params: Promise<{ id: s
       .order('captured_at', { ascending: false }),
     lerOportunidadesDe(sb, 'contact_id', id, activo),
     lerEquipa(sb),
+    sb.from('organisations').select('id, name').order('name').limit(2000),
   ]);
 
   if (!contacto.data) notFound();
   const c = contacto.data as unknown as {
     id: string;
     name: string;
-    email: string;
+    email: string | null;
     phone: string | null;
+    papel?: string | null;
+    linkedin?: string | null;
+    fonte?: string | null;
+    fonte_data?: string | null;
     role: string | null;
     source: string | null;
     created_at: string;
@@ -67,7 +74,7 @@ export default async function ContactoPage({ params }: { params: Promise<{ id: s
         <Trilho itens={[{ texto: 'Contactos', href: '/admin/contactos' }, { texto: c.name }]} />
         <VoltarLista chave="contactos" lista="/admin/contactos" texto="Voltar à lista" />
       </div>
-      <AdminHeading titulo={c.name} descricao={[c.role, c.organisations?.name].filter(Boolean).join(' · ') || c.email} />
+      <AdminHeading titulo={c.name} descricao={[c.role, c.organisations?.name].filter(Boolean).join(' · ') || c.email || undefined} />
 
       <Resumo360 oportunidades={oportunidades} ultima={ultima} activo={activo} />
 
@@ -80,9 +87,21 @@ export default async function ContactoPage({ params }: { params: Promise<{ id: s
             </h2>
             <DefinitionList
               itens={[
-                { termo: 'Email', valor: c.email },
+                { termo: 'Email', valor: c.email ?? '—' },
+                { termo: 'Papel na compra', valor: c.papel ? ROTULO_PAPEL[c.papel as Papel] : '—' },
+                {
+                  termo: 'LinkedIn',
+                  valor: c.linkedin ? (
+                    <a href={c.linkedin} target="_blank" rel="noopener noreferrer" className="underline">
+                      Perfil
+                    </a>
+                  ) : (
+                    '—'
+                  ),
+                },
+                { termo: 'Fonte', valor: c.fonte ? `${c.fonte}${c.fonte_data ? ` (${c.fonte_data})` : ''}` : '—' },
                 { termo: 'Telefone', valor: c.phone ?? '—' },
-                { termo: 'Papel declarado', valor: c.role ?? '—' },
+                { termo: 'Cargo', valor: c.role ?? '—' },
                 {
                   termo: 'Organização',
                   valor: c.organisations ? (
@@ -98,6 +117,23 @@ export default async function ContactoPage({ params }: { params: Promise<{ id: s
               ]}
             />
           </section>
+          {podeEscrever(sessao.papel) ? (
+            <EditarContacto
+              id={c.id}
+              organizacoes={((orgs.data ?? []) as { id: string; name: string }[]).map((o) => ({ id: o.id, nome: o.name }))}
+              v={{
+                nome: c.name,
+                email: c.email,
+                telefone: c.phone,
+                cargo: c.role,
+                papel: c.papel ?? null,
+                linkedin: c.linkedin ?? null,
+                fonte: c.fonte ?? null,
+                fonte_data: c.fonte_data ?? null,
+                organizacao: c.organisations?.id ?? null,
+              }}
+            />
+          ) : null}
           <Consentimento actuais={estadoConsentimento(registos)} registos={registos} />
         </aside>
 

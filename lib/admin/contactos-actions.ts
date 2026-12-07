@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
+import { pessoaNova } from '@/lib/crm/organizacoes-importar';
 import { contactoNovo, lerCsvContactos, type ContactoNovo } from '@/lib/crm/contactos-importar';
 import { dbAdmin } from '@/lib/db/client';
 import { log } from '@/lib/log/logger';
@@ -27,7 +28,9 @@ async function linhaParaBase(sb: NonNullable<ReturnType<typeof dbAdmin>>, c: Con
   const dominio = c.email.split('@')[1];
   const [{ data: publico }, { data: org }] = await Promise.all([
     sb.from('public_email_domains').select('domain').eq('domain', dominio).maybeSingle(),
-    sb.from('organisations').select('id').eq('normalized_domain', dominio).maybeSingle(),
+    c.organizacao
+      ? sb.from('organisations').select('id').eq('normalized_name', c.organizacao.toLowerCase()).limit(1).maybeSingle()
+      : sb.from('organisations').select('id').eq('normalized_domain', dominio).maybeSingle(),
   ]);
   return {
     name: chaves ? cifrar(c.nome, chaves) : c.nome,
@@ -36,7 +39,7 @@ async function linhaParaBase(sb: NonNullable<ReturnType<typeof dbAdmin>>, c: Con
     phone: c.telefone ? (chaves ? cifrar(c.telefone, chaves) : c.telefone) : null,
     role: c.cargo ?? null,
     source,
-    organisation_id: publico ? null : ((org as { id: string } | null)?.id ?? null),
+    organisation_id: publico && !c.organizacao ? null : ((org as { id: string } | null)?.id ?? null),
   };
 }
 
@@ -123,4 +126,52 @@ export async function apagarContacto(_: EstadoContactos, form: FormData): Promis
   await auditar(sb, sessao.userId, 'contacto.apagar', r.data.id, { oportunidades: oportunidades ?? 0 });
   revalidatePath('/admin/contactos');
   redirect('/admin/contactos');
+}
+
+/**
+ * Editar um contacto: dados, papel na compra e a organização a que pertence.
+ * Os dados pessoais voltam a ser cifrados; o e-mail pode ficar vazio.
+ */
+export async function editarContacto(_: EstadoContactos, form: FormData): Promise<EstadoContactos> {
+  const sessao = await requireRole(['admin', 'comercial']);
+  const id = z.string().uuid().safeParse(form.get('id'));
+  const orgBruta = String(form.get('organizacao') ?? '');
+  const org = orgBruta ? z.string().uuid().safeParse(orgBruta) : null;
+  const r = pessoaNova.safeParse(
+    Object.fromEntries(['nome', 'cargo', 'papel', 'email', 'telefone', 'linkedin', 'fonte', 'fonte_data'].map((k) => [k, String(form.get(k) ?? '')])),
+  );
+  if (!id.success || (org && !org.success)) return { ok: false, mensagem: 'Pedido inválido.' };
+  if (!r.success) return { ok: false, mensagem: r.error.issues[0]?.message ?? 'Dados inválidos.' };
+  const sb = dbAdmin();
+  if (!sb) return { ok: false, mensagem: 'A base não está configurada.' };
+  const chaves = chavesCrm();
+  const c = (v: string) => (chaves ? cifrar(v, chaves) : v);
+  const p = r.data;
+  const { error, count } = await sb
+    .from('contacts')
+    .update(
+      {
+        name: c(p.nome),
+        email: p.email ? c(p.email) : null,
+        normalized_email: p.email ? (chaves ? indiceEmail(p.email, chaves) : p.email) : null,
+        phone: p.telefone ? c(p.telefone) : null,
+        linkedin: p.linkedin ? c(p.linkedin) : null,
+        role: p.cargo ?? null,
+        papel: p.papel ?? null,
+        fonte: p.fonte ?? null,
+        fonte_data: p.fonte_data ?? null,
+        organisation_id: org?.success ? org.data : null,
+      },
+      { count: 'exact' },
+    )
+    .eq('id', id.data);
+  if (error?.code === '23505') return { ok: false, mensagem: 'Já existe outro contacto com este e-mail.' };
+  if (error || !count) {
+    log.warn('crm.contacto.editar', { outcome: 'failed', reason: error?.code ?? 'nao_encontrado' });
+    return { ok: false, mensagem: 'Não foi possível guardar.' };
+  }
+  await auditar(sb, sessao.userId, 'contacto.editar', id.data, { papel: p.papel ?? null, organizacao: org?.success ? org.data : null });
+  revalidatePath(`/admin/contactos/${id.data}`);
+  revalidatePath('/admin/contactos');
+  return { ok: true, mensagem: 'Guardado.' };
 }
