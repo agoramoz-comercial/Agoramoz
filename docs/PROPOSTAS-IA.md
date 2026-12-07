@@ -39,9 +39,11 @@ Há dois motores. Escolhe-se com `PROPOSTAS_ENGINE`; as regras acima valem para 
    | --- | --- |
    | `PROPOSTAS_ENGINE` | `nvidia` |
    | `NVIDIA_API_KEY` | a chave (tipo *Sensitive*) |
-   | `NVIDIA_MODEL` | opcional; por omissão `meta/llama-3.3-70b-instruct` |
+   | `NVIDIA_MODEL` | opcional; por omissão `nvidia/nemotron-3.5-super-vl-120b-a12b` |
 
 3. Publique de novo e gere uma proposta de teste em `/admin/propostas/ia`.
+
+Modelo: medido em Dezembro de 2026 com uma proposta completa (site com 6 páginas), o `nvidia/nemotron-3.5-super-vl-120b-a12b` gerou-a em 93 s, à primeira. O `moonshotai/kimi-k3.1-pro` escreve a cerca de 15 tokens/s no plano gratuito e passa dos 300 s que a função tem na Vercel; e a fila dele responde muitas vezes 503 («Overloaded»), que o adaptador repete até 4 vezes. Os modelos retirados da NVIDIA respondem 410: nesse caso, mude `NVIDIA_MODEL`.
 
 As chaves gratuitas da build.nvidia.com têm limites de pedidos e de créditos e são pensadas para experimentar: confirme nos termos da sua conta se servem para uso com clientes. Os erros 401, 402 e 429 da NVIDIA aparecem como «chave recusada», «sem créditos» e «limite de pedidos».
 

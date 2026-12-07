@@ -178,7 +178,7 @@ describe('gerarPropostaIA', () => {
 });
 
 describe('motor NVIDIA', () => {
-  const base = { chave: 'nvapi-teste-com-mais-de-vinte', modelo: 'meta/llama-3.3-70b-instruct', baseUrl: 'https://integrate.api.nvidia.com/v1' };
+  const base = { chave: 'nvapi-teste-com-mais-de-vinte', modelo: 'nvidia/nemotron-3.5-super-vl-120b-a12b', baseUrl: 'https://integrate.api.nvidia.com/v1' };
   it('pede no formato da OpenAI e tira o raciocínio antes do JSON', async () => {
     const f = vi.fn(async () =>
       Response.json({ choices: [{ message: { content: '<think>a pensar {x}</think>\nAqui está:\n```json\n{"titulo":"ok"}\n```' } }] }),
@@ -192,9 +192,16 @@ describe('motor NVIDIA', () => {
     expect(corpo.model).toBe(base.modelo);
     expect(Object.keys(corpo).sort()).toEqual(['max_tokens', 'messages', 'model', 'stream', 'temperature']);
   });
+  it('tenta de novo quando a fila da NVIDIA está cheia (503)', async () => {
+    let n = 0;
+    const f = (async () => (++n < 3 ? new Response('{}', { status: 503 }) : Response.json({ choices: [{ message: { content: '{"a":1}' } }] }))) as unknown as typeof fetch;
+    const m = criarMotorNvidia({ ...base, fetch: f, dormir: async () => {} });
+    expect(await m({ tarefa: 'x', prompt: 'p', schema: {} })).toEqual({ a: 1 });
+    expect(n).toBe(3);
+  });
   it('códigos de erro sem o corpo da resposta', async () => {
     for (const [status, codigo] of [[401, 'recusado'], [429, 'limite'], [402, 'sem_saldo'], [500, 'indisponivel']] as const) {
-      const m = criarMotorNvidia({ ...base, fetch: (async () => new Response('segredo', { status })) as unknown as typeof fetch });
+      const m = criarMotorNvidia({ ...base, dormir: async () => {}, fetch: (async () => new Response('segredo', { status })) as unknown as typeof fetch });
       await expect(m({ tarefa: 'x', prompt: 'p', schema: {} })).rejects.toMatchObject({ codigo });
     }
     const m = criarMotorNvidia({ ...base, fetch: (async () => Response.json({ choices: [{ message: { content: 'sem json' } }] })) as unknown as typeof fetch });

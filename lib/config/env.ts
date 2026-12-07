@@ -249,7 +249,7 @@ const serverSchema = z.object({
   /** Chave da API da NVIDIA (build.nvidia.com, `nvapi-…`), para PROPOSTAS_ENGINE=nvidia. Só no servidor. */
   NVIDIA_API_KEY: z.string().min(20).optional().catch(undefined),
   /** Modelo da NVIDIA para as propostas. */
-  NVIDIA_MODEL: z.string().min(3).max(120).default('meta/llama-3.3-70b-instruct').catch('meta/llama-3.3-70b-instruct'),
+  NVIDIA_MODEL: z.string().min(3).max(120).default('nvidia/nemotron-3.5-super-vl-120b-a12b').catch('nvidia/nemotron-3.5-super-vl-120b-a12b'),
   /** Só para o QA local (motor simulado em loopback); em produção fica por omissão. */
   NVIDIA_BASE_URL: z
     .string()
