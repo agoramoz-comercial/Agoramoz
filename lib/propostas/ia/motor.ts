@@ -57,12 +57,33 @@ const MENSAGEM: Readonly<Record<CodigoMotor, string>> = {
 export function criarMotorPropostas(): ChamarMotor {
   if (!motorPropostasLigado()) throw new ErroMotor("desligado");
   const env = serverEnv();
-  if (env.PROPOSTAS_ENGINE === "nvidia")
-    return criarMotorNvidia({
+  if (env.PROPOSTAS_ENGINE === "nvidia") {
+    const nvidia = criarMotorNvidia({
       chave: env.NVIDIA_API_KEY!,
       modelo: env.NVIDIA_MODEL,
       baseUrl: env.NVIDIA_BASE_URL,
+      // Com reserva, a NVIDIA tem menos tempo: os dois têm de caber nos 300 s da página.
+      ...(env.KIMI_API_KEY ? { tempoMs: 110_000 } : {}),
     });
+    if (!env.KIMI_API_KEY) return nvidia;
+    // Reserva: se a NVIDIA falhar (JSON partido, fila cheia, demora), responde o Kimi, como nos agentes.
+    const kimi = criarMotorNvidia({
+      chave: env.KIMI_API_KEY,
+      modelo: env.KIMI_MODEL,
+      baseUrl: env.KIMI_BASE_URL,
+      tempoMs: 150_000,
+    });
+    return async (pedido) => {
+      try {
+        return await nvidia(pedido);
+      } catch (err) {
+        const codigo = err instanceof ErroMotor ? err.codigo : "indisponivel";
+        if (!["resposta_invalida", "indisponivel", "timeout", "limite"].includes(codigo)) throw err;
+        log.warn("propostas.ia", { outcome: "retry", reason: `nvidia_${codigo}`, motor: "kimi" });
+        return kimi(pedido);
+      }
+    };
+  }
   const m = criarMotor({
     url: env.PROPOSTAS_FUNCTION_URL!,
     chave: env.PROPOSTAS_CHAVE!,
