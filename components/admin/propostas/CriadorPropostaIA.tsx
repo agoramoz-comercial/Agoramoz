@@ -106,8 +106,9 @@ export function CriadorPropostaIA({
     <div className="space-y-10">
       {!motorLigado && (
         <p role="status" className="border border-[color:var(--border)] px-4 py-3 text-sm print:hidden">
-          O motor das propostas (app AGORAMOZ Proposal Engine, Base44) ainda não está ligado. Os passos estão em docs/PROPOSTAS-IA.md: criar a
-          função <code>agoramoz_llm</code> no Base44 e pôr PROPOSTAS_ENGINE, PROPOSTAS_FUNCTION_URL e PROPOSTAS_CHAVE na Vercel.
+          O motor das propostas ainda não está ligado. Os passos estão em docs/PROPOSTAS-IA.md: na Vercel, <code>PROPOSTAS_ENGINE=nvidia</code>{' '}
+          e <code>NVIDIA_API_KEY</code> (build.nvidia.com), ou <code>PROPOSTAS_ENGINE=base44</code> com a função{' '}
+          <code>agoramoz_llm</code> da app AGORAMOZ Proposal Engine.
         </p>
       )}
 

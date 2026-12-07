@@ -1,6 +1,6 @@
 import { serverEnv } from '@/lib/config/env';
 import { log } from '@/lib/log/logger';
-import { criarMotor, ErroMotor, type CodigoMotor } from '@/lib/cursos/motor';
+import { criarMotor, ErroMotor, lerResposta, type CodigoMotor } from '@/lib/cursos/motor';
 import { lerWebsite } from './leitor';
 import { montar, pedidoSchema, promptProposta, respostaSchema, SCHEMA_PROPOSTA, type Dossier } from './gerar';
 import type { Proposta } from '../modelo';
@@ -16,6 +16,7 @@ export type ChamarMotor = (pedido: { tarefa: string; prompt: string; schema: obj
 export function motorPropostasLigado(): boolean {
   try {
     const env = serverEnv();
+    if (env.PROPOSTAS_ENGINE === 'nvidia') return Boolean(env.NVIDIA_API_KEY);
     return env.PROPOSTAS_ENGINE === 'base44' && Boolean(env.PROPOSTAS_FUNCTION_URL && env.PROPOSTAS_CHAVE);
   } catch {
     return false;
@@ -23,18 +24,19 @@ export function motorPropostasLigado(): boolean {
 }
 
 const MENSAGEM: Readonly<Record<CodigoMotor, string>> = {
-  desligado: 'O motor das propostas está desligado: falta PROPOSTAS_ENGINE=base44, PROPOSTAS_FUNCTION_URL e PROPOSTAS_CHAVE na Vercel (docs/PROPOSTAS-IA.md).',
+  desligado: 'O motor das propostas está desligado: falta PROPOSTAS_ENGINE (base44 ou nvidia) e as variáveis do motor na Vercel (docs/PROPOSTAS-IA.md).',
   timeout: 'O motor demorou demasiado a responder. Tente de novo.',
-  recusado: 'O motor recusou o pedido: o PROPOSTAS_CHAVE na Vercel e o AGORAMOZ_CHAVE no Base44 têm de ser iguais.',
+  recusado: 'O motor recusou o pedido: confirme a chave (NVIDIA_API_KEY, ou PROPOSTAS_CHAVE igual ao AGORAMOZ_CHAVE no Base44).',
   indisponivel: 'O motor está indisponível neste momento.',
   resposta_invalida: 'O motor respondeu sem JSON válido. Tente de novo.',
-  sem_saldo: 'O Base44 está sem créditos de IA.',
-  limite: 'Limite de pedidos do Base44 atingido. Tente daqui a pouco.',
+  sem_saldo: 'O motor está sem créditos de IA.',
+  limite: 'Limite de pedidos do motor atingido. Tente daqui a pouco.',
 };
 
 export function criarMotorPropostas(): ChamarMotor {
   if (!motorPropostasLigado()) throw new ErroMotor('desligado');
   const env = serverEnv();
+  if (env.PROPOSTAS_ENGINE === 'nvidia') return criarMotorNvidia({ chave: env.NVIDIA_API_KEY!, modelo: env.NVIDIA_MODEL, baseUrl: env.NVIDIA_BASE_URL });
   const m = criarMotor({ url: env.PROPOSTAS_FUNCTION_URL!, chave: env.PROPOSTAS_CHAVE! });
   // O contrato é o mesmo; a função do Base44 não olha para a tarefa.
   return (pedido) => m(pedido as Parameters<typeof m>[0]);
@@ -82,4 +84,63 @@ export async function gerarPropostaIA(
     log.warn('propostas.ia', { outcome: 'retry', reason: 'esquema', tentativa });
   }
   return { ok: false, erro: 'O motor respondeu duas vezes fora do formato esperado. Tente de novo.' };
+}
+
+/**
+ * API da NVIDIA (build.nvidia.com), no formato da OpenAI. Só parâmetros
+ * padrão (nem todos os modelos aceitam extras); o esquema vai no pedido de
+ * sistema e a resposta é validada daqui. Erros viram códigos, nunca o corpo.
+ */
+export function criarMotorNvidia(o: { chave: string; modelo: string; baseUrl: string; fetch?: typeof fetch; tempoMs?: number }): ChamarMotor {
+  const f = o.fetch ?? fetch;
+  return async ({ prompt, schema }) => {
+    let r: Response;
+    try {
+      r = await f(`${o.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${o.chave}`, accept: 'application/json' },
+        body: JSON.stringify({
+          model: o.modelo,
+          messages: [
+            {
+              role: 'system',
+              content: 'Responde só com um objecto JSON válido, sem texto à volta nem blocos de código, que cumpra este JSON Schema:\n' + JSON.stringify(schema),
+            },
+            { role: 'user', content: prompt },
+          ],
+          temperature: 0.3,
+          max_tokens: 8_000,
+          stream: false,
+        }),
+        redirect: 'error',
+        signal: AbortSignal.timeout(o.tempoMs ?? 120_000),
+        cache: 'no-store',
+      });
+    } catch (e) {
+      const tempo = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+      log.warn('propostas.ia', { outcome: 'failed', reason: tempo ? 'timeout' : 'rede', motor: 'nvidia' });
+      throw new ErroMotor(tempo ? 'timeout' : 'indisponivel');
+    }
+    if (!r.ok) {
+      await r.body?.cancel().catch(() => undefined);
+      log.warn('propostas.ia', { outcome: 'failed', reason: `http_${r.status}`, motor: 'nvidia' });
+      if (r.status === 401 || r.status === 403) throw new ErroMotor('recusado');
+      if (r.status === 402) throw new ErroMotor('sem_saldo');
+      if (r.status === 429) throw new ErroMotor('limite');
+      throw new ErroMotor('indisponivel', r.status);
+    }
+    let conteudo: unknown;
+    try {
+      conteudo = ((await r.json()) as { choices?: { message?: { content?: unknown } }[] }).choices?.[0]?.message?.content;
+    } catch {
+      throw new ErroMotor('resposta_invalida');
+    }
+    if (typeof conteudo !== 'string' || !conteudo.trim()) throw new ErroMotor('resposta_invalida');
+    // Alguns modelos escrevem o raciocínio antes do JSON: fica só o objecto.
+    const t = conteudo.replace(/<think>[\s\S]*?<\/think>/g, '');
+    const i = t.indexOf('{');
+    const j = t.lastIndexOf('}');
+    if (i < 0 || j <= i) throw new ErroMotor('resposta_invalida');
+    return lerResposta(t.slice(i, j + 1));
+  };
 }

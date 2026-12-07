@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { calcularRoi, montar, pedidoSchema, repartir, respostaSchema, SCHEMA_PROPOSTA, verificarCitacoes, type RespostaMotor } from './gerar';
 import { ligacoesInternas, lerWebsite, normalizarWebsite, textoDoHtml } from './leitor';
-import { gerarPropostaIA } from './motor';
+import { criarMotorNvidia, gerarPropostaIA } from './motor';
+import { ErroMotor } from '@/lib/cursos/motor';
 import { totais, verificar } from '../modelo';
 
 vi.mock('@/lib/config/env', () => ({ serverEnv: () => ({ PROPOSTAS_ENGINE: 'off' }) }));
@@ -173,5 +174,30 @@ describe('gerarPropostaIA', () => {
   it('recusa pedido sem notas', async () => {
     const r = await gerarPropostaIA({ ...pedido, notas: 'curto' }, { motor: vi.fn(), hoje: '2026-12-06' });
     expect(r).toMatchObject({ ok: false });
+  });
+});
+
+describe('motor NVIDIA', () => {
+  const base = { chave: 'nvapi-teste-com-mais-de-vinte', modelo: 'meta/llama-3.3-70b-instruct', baseUrl: 'https://integrate.api.nvidia.com/v1' };
+  it('pede no formato da OpenAI e tira o raciocínio antes do JSON', async () => {
+    const f = vi.fn(async () =>
+      Response.json({ choices: [{ message: { content: '<think>a pensar {x}</think>\nAqui está:\n```json\n{"titulo":"ok"}\n```' } }] }),
+    );
+    const m = criarMotorNvidia({ ...base, fetch: f as unknown as typeof fetch });
+    expect(await m({ tarefa: 'proposta_ia', prompt: 'p', schema: { type: 'object' } })).toEqual({ titulo: 'ok' });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://integrate.api.nvidia.com/v1/chat/completions');
+    expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${base.chave}`);
+    const corpo = JSON.parse(init.body as string);
+    expect(corpo.model).toBe(base.modelo);
+    expect(Object.keys(corpo).sort()).toEqual(['max_tokens', 'messages', 'model', 'stream', 'temperature']);
+  });
+  it('códigos de erro sem o corpo da resposta', async () => {
+    for (const [status, codigo] of [[401, 'recusado'], [429, 'limite'], [402, 'sem_saldo'], [500, 'indisponivel']] as const) {
+      const m = criarMotorNvidia({ ...base, fetch: (async () => new Response('segredo', { status })) as unknown as typeof fetch });
+      await expect(m({ tarefa: 'x', prompt: 'p', schema: {} })).rejects.toMatchObject({ codigo });
+    }
+    const m = criarMotorNvidia({ ...base, fetch: (async () => Response.json({ choices: [{ message: { content: 'sem json' } }] })) as unknown as typeof fetch });
+    await expect(m({ tarefa: 'x', prompt: 'p', schema: {} })).rejects.toBeInstanceOf(ErroMotor);
   });
 });

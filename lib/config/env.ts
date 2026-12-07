@@ -245,7 +245,18 @@ const serverSchema = z.object({
    * website, a verificação das citações e as contas são daqui
    * (`lib/propostas/ia`). Um valor inválido desliga o motor, nunca o site.
    */
-  PROPOSTAS_ENGINE: z.enum(['off', 'base44']).default('off').catch('off'),
+  PROPOSTAS_ENGINE: z.enum(['off', 'base44', 'nvidia']).default('off').catch('off'),
+  /** Chave da API da NVIDIA (build.nvidia.com, `nvapi-…`), para PROPOSTAS_ENGINE=nvidia. Só no servidor. */
+  NVIDIA_API_KEY: z.string().min(20).optional().catch(undefined),
+  /** Modelo da NVIDIA para as propostas. */
+  NVIDIA_MODEL: z.string().min(3).max(120).default('meta/llama-3.3-70b-instruct').catch('meta/llama-3.3-70b-instruct'),
+  /** Só para o QA local (motor simulado em loopback); em produção fica por omissão. */
+  NVIDIA_BASE_URL: z
+    .string()
+    .url()
+    .refine((v) => v === 'https://integrate.api.nvidia.com/v1' || /^http:\/\/127\.0\.0\.1:\d+\/v1$/.test(v))
+    .default('https://integrate.api.nvidia.com/v1')
+    .catch('https://integrate.api.nvidia.com/v1'),
   /** URL completo da função, p. ex. `https://agoramoze-proposal-prime.base44.app/functions/agoramoz_llm`. */
   PROPOSTAS_FUNCTION_URL: z
     .string()
@@ -568,6 +579,9 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       PROPOSTAS_ENGINE: process.env.PROPOSTAS_ENGINE,
       PROPOSTAS_FUNCTION_URL: process.env.PROPOSTAS_FUNCTION_URL,
       PROPOSTAS_CHAVE: process.env.PROPOSTAS_CHAVE,
+      NVIDIA_API_KEY: process.env.NVIDIA_API_KEY,
+      NVIDIA_MODEL: process.env.NVIDIA_MODEL,
+      NVIDIA_BASE_URL: process.env.NVIDIA_BASE_URL,
       LOVABLE_CIVICO_URL: process.env.LOVABLE_CIVICO_URL,
       CIVICO_PERGUNTA_NO_FIM: process.env.CIVICO_PERGUNTA_NO_FIM,
       CIVICO_RATE_LIMIT_MAX: process.env.CIVICO_RATE_LIMIT_MAX,
