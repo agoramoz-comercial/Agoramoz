@@ -36,6 +36,18 @@ export async function POST(req: Request) {
   const sb = dbAdmin();
   if (!sb) return NextResponse.json({ erro: 'base por configurar' }, { status: 503 });
   const estado = estadoInicial(r.data.tipo);
+  // Uma proposta por alvo à espera de decisão: o n8n corre todos os dias e não deve repetir.
+  if (r.data.alvo) {
+    const { data: pendente } = await sb
+      .from('agentes_accoes')
+      .select('id')
+      .eq('agente', r.data.agente)
+      .eq('alvo', r.data.alvo)
+      .eq('estado', 'precisa_aprovacao')
+      .limit(1)
+      .maybeSingle();
+    if (pendente) return NextResponse.json({ id: pendente.id, estado: 'precisa_aprovacao', repetida: true });
+  }
   const { data, error } = await sb
     .from('agentes_accoes')
     .insert({ agente: r.data.agente, tipo: r.data.tipo, titulo: r.data.titulo, descricao: r.data.descricao, alvo: r.data.alvo ?? null, estado })
