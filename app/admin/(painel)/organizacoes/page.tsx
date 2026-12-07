@@ -1,15 +1,11 @@
 import Link from 'next/link';
 import { MemoriaLista } from '@/components/admin/MemoriaLista';
-import {
-  AdminHeading,
-  DataHora,
-  DataTable,
-  EmptyState,
-  Pagination,
-} from '@/components/admin/primitives';
+import { AdminHeading, DataHora, DataTable, EmptyState, Pagination } from '@/components/admin/primitives';
 import { rotuloDoSetor } from '@/lib/diagnostic/mercado';
 import { fatiar, intervalo } from '@/lib/admin/paginacao';
 import { createSessionClient } from '@/lib/auth/client';
+import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { GerirOrganizacoes } from '@/components/admin/organizacoes/GerirOrganizacoes';
 
 export const metadata = { title: 'Organizações' };
 
@@ -22,14 +18,11 @@ interface Linha {
   created_at: string;
 }
 
-export default async function OrganizacoesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ pagina?: string }>;
-}) {
+export default async function OrganizacoesPage({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
   const { pagina: paginaBruta } = await searchParams;
   const { pagina, de, ate } = intervalo(paginaBruta);
 
+  const sessao = await requireStaff();
   const supabase = await createSessionClient();
   const { data } = await supabase
     .from('organisations')
@@ -44,8 +37,9 @@ export default async function OrganizacoesPage({
       <MemoriaLista chave="organizacoes" />
       <AdminHeading
         titulo="Organizações"
-        descricao="Criadas a partir do domínio do correio de trabalho. Domínios de correio pessoal não criam organização — senão «gmail.com» tornava-se uma empresa com dezenas de contactos sem relação nenhuma."
+        descricao="Empresas-alvo e clientes, com as pessoas que decidem e influenciam a compra. Também se criam sozinhas a partir do domínio do correio de trabalho (nunca de correio pessoal)."
       />
+      <GerirOrganizacoes podeEscrever={podeEscrever(sessao.papel)} />
 
       <DataTable
         legenda="Organizações conhecidas"
@@ -70,8 +64,7 @@ export default async function OrganizacoesPage({
           {
             chave: 'setor',
             cabecalho: 'Setor',
-            render: (l) =>
-              l.sector ? rotuloDoSetor(l.country_code, l.sector) : '—',
+            render: (l) => (l.sector ? rotuloDoSetor(l.country_code, l.sector) : '—'),
           },
           {
             chave: 'pais',

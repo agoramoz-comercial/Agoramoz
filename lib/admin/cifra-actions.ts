@@ -30,8 +30,8 @@ export async function cifrarContactosExistentes(): Promise<EstadoCifra> {
 
   let feitos = 0;
   let falhas = 0;
-  for (const c of (data ?? []) as { id: string; name: string; email: string; phone: string | null }[]) {
-    if (c.name === '[ilegível]' || c.email === '[ilegível]' || !c.email.includes('@')) {
+  for (const c of (data ?? []) as { id: string; name: string; email: string | null; phone: string | null }[]) {
+    if (c.name === '[ilegível]' || c.email === '[ilegível]' || (c.email !== null && !c.email.includes('@'))) {
       falhas++;
       continue;
     }
@@ -39,8 +39,8 @@ export async function cifrarContactosExistentes(): Promise<EstadoCifra> {
       .from('contacts')
       .update({
         name: cifrar(c.name, chaves),
-        email: cifrar(c.email, chaves),
-        normalized_email: indiceEmail(c.email, chaves),
+        email: c.email ? cifrar(c.email, chaves) : null,
+        normalized_email: c.email ? indiceEmail(c.email, chaves) : null,
         phone: c.phone ? cifrar(c.phone, chaves) : null,
       })
       .eq('id', c.id);

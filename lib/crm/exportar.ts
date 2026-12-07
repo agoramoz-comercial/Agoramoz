@@ -41,7 +41,7 @@ export const texto = (status: number, corpo: string) =>
 
 export async function entregarComAuditoria(
   sb: SupabaseClient,
-  lista: 'oportunidades' | 'contactos',
+  lista: 'oportunidades' | 'contactos' | 'organizacoes',
   linhas: number,
   filtros: Record<string, string | boolean>,
   csv: string,

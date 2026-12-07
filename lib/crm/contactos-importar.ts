@@ -53,7 +53,7 @@ const ALIAS: Readonly<Record<string, keyof ContactoNovo>> = {
   'job title': 'cargo',
 };
 
-function partirLinha(linha: string, sep: string): string[] {
+export function partirLinha(linha: string, sep: string): string[] {
   const fora: string[] = [];
   let campo = '';
   let aspas = false;
