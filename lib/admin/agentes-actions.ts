@@ -12,6 +12,8 @@ import type { Sessao } from '@/lib/auth/session';
 import { perguntarMotor, type Motor } from './agentes-motor';
 import type { Fonte } from './agentes-studio';
 import { AREAS, ROTA_DA_AREA } from './agentes-areas';
+import { dbAdmin } from '@/lib/db/client';
+import { enviarFollowUpAprovado } from '@/lib/orquestra/enviar-follow-up';
 
 /**
  * As duas acções dos agentes no Mapa AEOS. A pergunta pode registar
@@ -134,7 +136,7 @@ const decisaoSchema = z.object({
   nota: z.string().trim().max(400).optional(),
 });
 
-export async function decidirAccao(entrada: unknown): Promise<{ ok: true } | { ok: false; erro: string }> {
+export async function decidirAccao(entrada: unknown): Promise<{ ok: true; aviso?: string } | { ok: false; erro: string }> {
   const sessao = await requireRole(['admin']);
   if (!podeDecidir(sessao.papel)) return { ok: false, erro: 'Só um administrador pode aprovar ou recusar.' };
   const r = decisaoSchema.safeParse(entrada);
@@ -151,5 +153,28 @@ export async function decidirAccao(entrada: unknown): Promise<{ ok: true } | { o
   }
   revalidatePath('/admin/aeos');
   revalidatePath('/admin/agentes');
-  return { ok: true };
+  if (r.data.decisao !== 'aprovada') return { ok: true };
+  // Follow-up aprovado: sai já para o lead (só AG-03, só email). O resto fica registado.
+  const admin = dbAdmin();
+  if (!admin) return { ok: true };
+  const { data: a } = await admin.from('agentes_accoes').select('id, agente, tipo, titulo, descricao, alvo').eq('id', r.data.id).maybeSingle();
+  if (!a) return { ok: true };
+  const envio = await enviarFollowUpAprovado(admin, a);
+  if (!envio.enviado && envio.motivo === 'nao-aplicavel') return { ok: true };
+  await admin.from('audit_log').insert({
+    actor_id: sessao.userId,
+    actor_type: 'user',
+    action: envio.enviado ? 'follow-up.enviado' : 'follow-up.nao-enviado',
+    entity_type: 'agente_accao',
+    entity_id: a.id,
+    after: envio.enviado ? { enviado: true } : { motivo: envio.motivo },
+  });
+  const AVISO = {
+    'nao-aplicavel': '',
+    chamada: 'Aprovado. É uma chamada: ligue ao contacto.',
+    'sem-email': 'Aprovado, mas o contacto não tem email: não foi enviado.',
+    desligado: 'Aprovado, mas o envio de email está desligado (EMAIL_LEADS/Resend).',
+    falhou: 'Aprovado, mas o email falhou. Tente reenviar mais tarde.',
+  } as const;
+  return { ok: true, aviso: envio.enviado ? 'Aprovado e enviado por email ao contacto.' : AVISO[envio.motivo] };
 }
