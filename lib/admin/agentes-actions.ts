@@ -13,6 +13,7 @@ import { perguntarMotor, type Motor } from './agentes-motor';
 import type { Fonte } from './agentes-studio';
 import { AREAS, ROTA_DA_AREA } from './agentes-areas';
 import { dbAdmin } from '@/lib/db/client';
+import { factosDaCasa } from './factos-casa';
 import { enviarFollowUpAprovado } from '@/lib/orquestra/enviar-follow-up';
 
 /**
@@ -38,6 +39,7 @@ export type RespostaPergunta =
       aviso?: string;
       fontes?: Fonte[];
       motor?: Motor;
+      relatorioId?: string;
     }
   | { ok: false; erro: string };
 
@@ -79,7 +81,7 @@ export async function perguntarNaArea(entrada: unknown): Promise<RespostaPergunt
 }
 
 async function executar(
-  _sessao: Sessao,
+  sessao: Sessao,
   idAgente: string,
   alvo: string,
   contexto: string,
@@ -88,11 +90,11 @@ async function executar(
 ): Promise<RespostaPergunta> {
   const agente = agentePorId(idAgente);
   if (!agente) return { ok: false, erro: 'Agente desconhecido.' };
-  const res = await perguntarMotor(agente, contexto, pergunta);
-  if (!res.ok) return res;
-  const extra = { fontes: res.fontes, motor: res.motor };
-
   const sb = await createSessionClient();
+  const res = await perguntarMotor(agente, `${await factosDaCasa(sb)}\n\n${contexto}`, pergunta);
+  if (!res.ok) return res;
+  const relatorioId = await guardarRelatorio(sessao, agente.id, alvo, pergunta, res);
+  const extra = { fontes: res.fontes, motor: res.motor, ...(relatorioId ? { relatorioId } : {}) };
   const propostas: PropostaGuardada[] = [];
   let aviso: string | undefined = res.aviso;
   if (!guardaPropostas(agente)) {
@@ -177,4 +179,36 @@ export async function decidirAccao(entrada: unknown): Promise<{ ok: true; aviso?
     falhou: 'Aprovado, mas o email falhou. Tente reenviar mais tarde.',
   } as const;
   return { ok: true, aviso: envio.enviado ? 'Aprovado e enviado por email ao contacto.' : AVISO[envio.motivo] };
+}
+
+/** REL-01 — Guarda a resposta como relatório (pelo servidor; a tabela só se lê com sessão). */
+async function guardarRelatorio(
+  sessao: Sessao,
+  agente: string,
+  alvo: string,
+  pergunta: string,
+  res: { resposta: string; relatorio?: unknown; fontes: Fonte[]; motor: Motor },
+): Promise<string | undefined> {
+  const db = dbAdmin();
+  if (!db) return undefined;
+  const { data, error } = await db
+    .from('agentes_relatorios')
+    .insert({
+      agente,
+      alvo: alvo.slice(0, 80) || null,
+      pergunta: pergunta.slice(0, 1200),
+      resposta: res.resposta.slice(0, 4000),
+      relatorio: res.relatorio ?? null,
+      fontes: res.fontes,
+      motor: res.motor,
+      criado_por: sessao.userId,
+    })
+    .select('id')
+    .single();
+  if (error || !data) {
+    log.warn('agentes.relatorio', { outcome: 'failed', reason: error?.code ?? 'desconhecido' });
+    return undefined;
+  }
+  revalidatePath('/admin/agentes/relatorios');
+  return data.id as string;
 }

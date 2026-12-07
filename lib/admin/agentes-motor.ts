@@ -37,7 +37,10 @@ export async function perguntarMotor(agente: AgenteZ, contexto: string, pergunta
   const motor = motorDisponivel(env);
   if (!motor) return { ok: false, erro: 'Os agentes estão desligados (falta KIMI_API_KEY ou a Mesa de especialistas).' };
   const kimi = async (aviso?: string): Promise<ResultadoMotor> => {
-    const r = await perguntarAoKimi({ chave: env.KIMI_API_KEY!, modelo: env.KIMI_MODEL, baseUrl: env.KIMI_BASE_URL }, agente, contexto, pergunta);
+    const base = { chave: env.KIMI_API_KEY!, modelo: env.KIMI_MODEL, baseUrl: env.KIMI_BASE_URL };
+    // Primeiro com pesquisa na web; se falhar, a mesma pergunta sem pesquisa (só com o contexto).
+    let r = await perguntarAoKimi({ ...base, pesquisa: true }, agente, contexto, pergunta);
+    if (!r.ok) r = await perguntarAoKimi(base, agente, contexto, pergunta);
     return r.ok ? { ...r, fontes: [], motor: 'kimi', ...(aviso ? { aviso } : {}) } : r;
   };
   if (motor === 'kimi') return kimi();
