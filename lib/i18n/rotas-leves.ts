@@ -28,4 +28,8 @@ export const ROTAS_COM_INGLES: ReadonlySet<string> = new Set([
   '/global/ca',
   '/news',
   '/marcar',
+  '/como-trabalhamos',
+  '/contactos',
+  '/sobre',
+  '/faq',
 ]);

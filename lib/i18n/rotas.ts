@@ -27,6 +27,11 @@ export const ROTAS_BILINGUES: readonly string[] = [
   '/news',
   // Marcação de conversas (Cal.com dentro do site).
   '/marcar',
+  // Páginas do menu, traduzidas para o idioma automático.
+  '/como-trabalhamos',
+  '/contactos',
+  '/sobre',
+  '/faq',
 ]
 
 /** A rota existe nos dois idiomas. Aceita o caminho de qualquer lado. */
