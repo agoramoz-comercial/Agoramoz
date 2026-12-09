@@ -13,7 +13,7 @@ import { perguntarMotor, type Motor } from './agentes-motor';
 import type { Fonte } from './agentes-studio';
 import { AREAS, ROTA_DA_AREA } from './agentes-areas';
 import { dbAdmin } from '@/lib/db/client';
-import { factosDaCasa } from './factos-casa';
+import { correrFerramentas } from './ferramentas-agente';
 import { enviarFollowUpAprovado } from '@/lib/orquestra/enviar-follow-up';
 
 /**
@@ -91,8 +91,11 @@ async function executar(
   const agente = agentePorId(idAgente);
   if (!agente) return { ok: false, erro: 'Agente desconhecido.' };
   const sb = await createSessionClient();
-  const res = await perguntarMotor(agente, `${await factosDaCasa(sb)}\n\n${contexto}`, pergunta);
-  if (!res.ok) return res;
+  const ferramentas = await correrFerramentas(sb, pergunta, contexto);
+  const resMotor = await perguntarMotor(agente, `${ferramentas.contexto}\n\n${contexto}`, pergunta);
+  if (!resMotor.ok) return resMotor;
+  // As fontes das ferramentas (só https) juntam-se às do motor.
+  const res = { ...resMotor, fontes: [...resMotor.fontes, ...ferramentas.fontes.filter((f) => f.url.startsWith('https://'))] };
   const relatorioId = await guardarRelatorio(sessao, agente.id, alvo, pergunta, res);
   const extra = { fontes: res.fontes, motor: res.motor, ...(relatorioId ? { relatorioId } : {}) };
   const propostas: PropostaGuardada[] = [];

@@ -38,9 +38,8 @@ export async function perguntarMotor(agente: AgenteZ, contexto: string, pergunta
   if (!motor) return { ok: false, erro: 'Os agentes estão desligados (falta KIMI_API_KEY ou a Mesa de especialistas).' };
   const kimi = async (aviso?: string): Promise<ResultadoMotor> => {
     const base = { chave: env.KIMI_API_KEY!, modelo: env.KIMI_MODEL, baseUrl: env.KIMI_BASE_URL };
-    // Primeiro com pesquisa na web; se falhar, a mesma pergunta sem pesquisa (só com o contexto).
-    let r = await perguntarAoKimi({ ...base, pesquisa: true }, agente, contexto, pergunta);
-    if (!r.ok) r = await perguntarAoKimi(base, agente, contexto, pergunta);
+    // A pesquisa na web já correu nas ferramentas (ferramentas-agente.ts): aqui só responde.
+    const r = await perguntarAoKimi(base, agente, contexto, pergunta);
     return r.ok ? { ...r, fontes: [], motor: 'kimi', ...(aviso ? { aviso } : {}) } : r;
   };
   if (motor === 'kimi') return kimi();
@@ -65,8 +64,21 @@ const SCHEMA_AGENTE = {
       maxItems: 3,
       items: { type: 'object', properties: { tipo: { type: 'string' }, titulo: { type: 'string' }, descricao: { type: 'string' } }, required: ['tipo', 'titulo', 'descricao'] },
     },
+    relatorio: {
+      type: 'object',
+      properties: {
+        titulo: { type: 'string' },
+        kpis: { type: 'array', maxItems: 4, items: { type: 'object', properties: { rotulo: { type: 'string' }, valor: {}, unidade: { type: 'string' }, etiqueta: { enum: ['VERIFIED', 'ESTIMATE', 'ASSUMPTION', 'HYPOTHESIS', 'UNKNOWN'] }, fonte: { type: 'string' } } } },
+        grafico: { type: 'object', properties: { titulo: { type: 'string' }, unidade: { type: 'string' }, series: { type: 'array', items: { type: 'object', properties: { rotulo: { type: 'string' }, valor: { type: 'number' } } } }, fonte: { type: 'string' } } },
+        tabela: { type: 'object', properties: { titulo: { type: 'string' }, colunas: { type: 'array', items: { type: 'string' } }, linhas: { type: 'array', items: { type: 'array', items: { type: 'string' } } } } },
+        paises: { type: 'object', additionalProperties: { type: 'number' } },
+        paisesRotulo: { type: 'string' },
+        fontes: { type: 'array', items: { type: 'object', properties: { titulo: { type: 'string' }, url: { type: 'string' } } } },
+      },
+      required: ['titulo'],
+    },
   },
-  required: ['resposta', 'propostas'],
+  required: ['resposta', 'propostas', 'relatorio'],
 };
 
 const MENSAGEM_NVIDIA: Readonly<Record<string, string>> = {
