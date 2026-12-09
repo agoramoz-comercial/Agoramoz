@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { INICIO, rotaPermitida } from '@/lib/auth/ambito';
 import { trocaObrigatoria } from '@/lib/auth/palavra-passe';
+import { COOKIE_AUTO, COOKIE_IDIOMA, decidirIdioma } from '@/lib/i18n/escolha-idioma';
 
 /**
  * Guarda da área administrativa.
@@ -26,9 +27,9 @@ import { trocaObrigatoria } from '@/lib/auth/palavra-passe';
  * cada entrada. Tudo o resto de `/admin` continua a devolver 404 sem sessão —
  * um visitante sem credenciais não descobre que ecrãs existem.
  *
- * O `matcher` é estreito de propósito: middleware a correr em todas as rotas
- * torna dinâmico o que hoje é estático, e as dezasseis páginas públicas
- * perdiam a pré-geração.
+ * Nas páginas públicas, o middleware só escolhe o idioma (IDIOMA-AUTO-03):
+ * lê cabeçalhos do pedido e redirige ou deixa passar. Não toca no Supabase
+ * nem nas páginas, que continuam pré-geradas (confirmado no `next build`).
  */
 
 const ENTRADA = '/admin/entrar';
@@ -40,7 +41,55 @@ function naoExiste(request: NextRequest): NextResponse {
   return NextResponse.rewrite(url, { status: 404 });
 }
 
+const UM_ANO = 60 * 60 * 24 * 365;
+
+function interno(request: NextRequest): boolean {
+  const h = request.headers;
+  const destino = h.get('sec-fetch-dest');
+  return (
+    h.has('rsc') ||
+    h.has('next-router-prefetch') ||
+    h.has('next-router-segment-prefetch') ||
+    h.has('next-router-state-tree') ||
+    h.get('purpose') === 'prefetch' ||
+    h.get('sec-purpose')?.includes('prefetch') === true ||
+    (destino !== null && destino !== 'document')
+  );
+}
+
+/**
+ * IDIOMA-AUTO-03 — Idioma automático nas páginas públicas (lib/i18n/escolha-idioma.ts).
+ * Só lê cabeçalhos e cookies do pedido: as páginas continuam estáticas.
+ */
+function idiomaAutomatico(request: NextRequest): NextResponse {
+  const d = decidirIdioma({
+    caminho: request.nextUrl.pathname,
+    metodo: request.method,
+    escolha: request.cookies.get(COOKIE_IDIOMA)?.value ?? null,
+    lang: request.nextUrl.searchParams.get('lang'),
+    acceptLanguage: request.headers.get('accept-language'),
+    pais: request.headers.get('x-vercel-ip-country'),
+    userAgent: request.headers.get('user-agent'),
+    // Só a carga de uma página inteira decide. Pedidos internos do Next (RSC, pré-carregamento)
+    // e outros destinos ficam de fora: guardados em cache, levariam a pessoa de volta ao idioma errado.
+    prefetch: interno(request),
+  });
+  let resposta: NextResponse;
+  if (d.accao === 'redirigir') {
+    const url = request.nextUrl.clone();
+    url.pathname = d.destino;
+    url.searchParams.delete('lang');
+    resposta = NextResponse.redirect(url, 307);
+    // Marca a troca automática para a página inglesa oferecer «Ver em português».
+    if (d.automatico) resposta.cookies.set(COOKIE_AUTO, '1', { path: '/', maxAge: 60 * 60, sameSite: 'lax' });
+  } else resposta = NextResponse.next();
+  if (d.gravar) resposta.cookies.set(COOKIE_IDIOMA, d.gravar, { path: '/', maxAge: UM_ANO, sameSite: 'lax' });
+  resposta.headers.set('Vary', 'Accept-Language, Cookie');
+  return resposta;
+}
+
 export async function middleware(request: NextRequest) {
+  if (!request.nextUrl.pathname.startsWith('/admin')) return idiomaAutomatico(request);
   // Lido directamente, e não por `serverEnv()`: o middleware corre no runtime
   // Edge, onde importar a validação inteira arrastaria o Zod para um sítio que
   // corre em cada pedido a `/admin`.
@@ -123,5 +172,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*'],
+  // Admin (guarda) e páginas públicas (idioma). Fora: API, ficheiros do Next e ficheiros com extensão.
+  matcher: ['/admin', '/admin/:path*', '/((?!api|_next|admin|monitoring|.*\\..*).*)'],
 };

@@ -1,5 +1,6 @@
 'use client';
 
+import { gravarIdioma } from '@/components/i18n/AvisoIdioma';
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Mark } from '@/components/brand/Mark';
@@ -90,6 +91,7 @@ export function NavV3({
             lang={NOME_DA_LINGUA[l].hreflang}
             aria-current={l === lingua ? 'true' : undefined}
             onClick={() => {
+              gravarIdioma(l);
               setLinguasAbertas(false);
               setAberto(false);
             }}

@@ -214,7 +214,7 @@ describe('hreflang', () => {
     (m.alternates?.languages ?? {}) as Record<string, string>;
 
   it('sem bilingue, nada muda', () => {
-    const m = buildMetadata({ title: 'x', description: 'y', path: '/sobre' });
+    const m = buildMetadata({ title: 'x', description: 'y', path: '/setores' });
     expect(m.alternates?.languages).toBeUndefined();
   });
 
