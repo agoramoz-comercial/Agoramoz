@@ -6,6 +6,8 @@ import { OutboundTracker } from '@/components/analytics/OutboundTracker';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 import { SiteJsonLd } from '@/components/seo/JsonLd';
 import { NavV3 } from '@/components/v3/NavV3';
+import { AvisoIdioma } from '@/components/i18n/AvisoIdioma';
+import { LinguaDoDocumento } from '@/components/i18n/LinguaDoDocumento';
 import { PreCarregarCal } from '@/components/v3/PreCarregarCal';
 import { serverEnv } from '@/lib/config/env';
 import { TransicaoVista } from '@/components/v3/TransicaoVista';
@@ -97,6 +99,8 @@ export function CascaV3({
           diagnostico={{ rotulo: x.nav.diagnostico, ...(inicio ? { href: '#diagnostico' } : p('/diagnostico')) }}
           rotulos={{ menu: x.nav.menu, fechar: x.nav.fechar, lingua: x.nav.lingua, inicio: 'AGORAMOZ' }}
         />
+        <LinguaDoDocumento lang={NOME_DA_LINGUA[lingua].hreflang} dir={direcaoDe(lingua)} />
+        <AvisoIdioma lingua={lingua} />
         <main id="conteudo">
           <TransicaoVista>{children}</TransicaoVista>
         </main>
@@ -121,7 +125,7 @@ export function CascaV3({
                   {LINGUAS.map((l) => (
                     <li key={l}>
                       <Link
-                        href={INICIO_DA_LINGUA[l]}
+                        href={`${INICIO_DA_LINGUA[l]}?lang=${l}`}
                         hrefLang={NOME_DA_LINGUA[l].hreflang}
                         lang={NOME_DA_LINGUA[l].hreflang}
                         aria-current={l === lingua ? 'true' : undefined}
