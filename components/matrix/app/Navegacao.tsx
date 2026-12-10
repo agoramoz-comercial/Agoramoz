@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils/cn';
 export const AREAS = [
   { href: '/matrix/app', pt: 'Hoje', en: 'Today' },
   { href: '/matrix/app/dinheiro', pt: 'Dinheiro', en: 'Money' },
+  { href: '/matrix/app/aprender', pt: 'Aprender', en: 'Learn' },
 ] as const;
 
 export function Navegacao({ actual, idioma }: { actual: string; idioma: Idioma }) {
