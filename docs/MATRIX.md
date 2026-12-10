@@ -39,6 +39,18 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 - Fora desta versão: carregar documentos e análise por capítulos com IA (exige armazenamento
   de ficheiros e um motor de IA com custos e regras de privacidade por decidir).
 
+## Vida e Life Partner (Fase 4)
+
+- `/matrix/app/vida`. `0040_matrix_vida_partilhada.sql`: prática espiritual (tradição,
+  horários, plano de leitura) e diário (gratidão, oração, reflexão), sempre privados.
+- Life Partner: um convite de 12 caracteres, válido 7 dias, guardado só como hash sha256.
+  Aceitar, criar e terminar a parceria passam por funções `security definer`; a pessoa só lê
+  a própria linha em `matrix_parcerias`.
+- O parceiro vê apenas os objetivos que cada um marca como partilhados, com o progresso das
+  tarefas. Espiritualidade, diário, dinheiro e estudo nunca são partilhados.
+- Fora desta versão: cálculo automático dos horários de oração (exige localização e tabelas
+  astronómicas); os horários são escritos pela pessoa.
+
 ## Lembretes por e-mail
 
 - `0037_matrix_lembretes.sql`: `matrix_preferencias`, desligada por omissão. A pessoa só
@@ -78,6 +90,7 @@ psql -f supabase/migrations/0035_matrix_vida.sql
 psql -At -f supabase/testes/0035_matrix_rls.sql
 psql -f supabase/migrations/0036_matrix_revisao.sql
 psql -At -f supabase/testes/0036_matrix_rls.sql
+# … e assim por diante até 0040 (cada migração seguida do seu teste)
 ```
 
 ## Limitações conhecidas

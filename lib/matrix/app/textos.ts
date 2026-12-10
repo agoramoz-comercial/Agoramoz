@@ -109,6 +109,10 @@ export const T = {
     sistema: b('Algo falhou do nosso lado. Tente de novo.', 'Something failed on our side. Please try again.'),
     limite: b('Chegou ao limite desta lista.', 'You reached the limit for this list.'),
     confirmacao: b('Escreva a palavra pedida para confirmar.', 'Type the requested word to confirm.'),
+    codigo: b(
+      'Código inválido, expirado ou já usado, ou uma das contas já tem parceiro.',
+      'Invalid, expired or used code, or one of the accounts already has a partner.',
+    ),
   },
 
   // Painel
