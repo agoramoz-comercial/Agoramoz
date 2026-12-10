@@ -51,6 +51,21 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 - Fora desta versão: cálculo automático dos horários de oração (exige localização e tabelas
   astronómicas); os horários são escritos pela pessoa.
 
+## Coach, análise e simulador (Fase 5)
+
+- `/matrix/app/coach`, sem migração: lê o que a pessoa já registou, pela sessão dela (RLS).
+- Coach explicável (`lib/matrix/app/inteligencia.ts`, testado): dez regras fixas, R01 a R10
+  (tarefas atrasadas, objetivo sem próxima tarefa, data alvo perto, hábito abaixo de metade
+  da meta, orçamento passado, défice do mês, fila de cartões, estudo parado, material
+  atrasado, semana sem revisão). Cada conselho mostra a regra e os números que a ativaram.
+  Não é um modelo de IA e não envia dados a ninguém.
+- Análise: tarefas concluídas, cumprimento dos hábitos e minutos de estudo nas últimas
+  8 semanas; receitas e despesas dos últimos 6 meses na moeda com mais movimentos.
+- Simulador de poupança: juros compostos mensais, depósito no fim do mês, meses até à meta.
+  Formulário GET, nada é guardado. Sem inflação nem impostos (dito na página).
+- Fora desta versão: um coach com modelo de linguagem (exige decidir fornecedor, custos e
+  regras de privacidade para dados pessoais).
+
 ## Lembretes por e-mail
 
 - `0037_matrix_lembretes.sql`: `matrix_preferencias`, desligada por omissão. A pessoa só
