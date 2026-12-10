@@ -17,6 +17,10 @@ export async function GET() {
     'matrix_avaliacoes',
     'matrix_revisoes',
     'matrix_preferencias',
+    'matrix_contas_fin',
+    'matrix_movimentos',
+    'matrix_orcamentos',
+    'matrix_metas_fin',
   ] as const;
   const resultados = await Promise.all(tabelas.map((t) => supabase.from(t).select('*').limit(50_000)));
   if (resultados.some((r) => r.error)) return NextResponse.json({ erro: 'falhou' }, { status: 503 });
