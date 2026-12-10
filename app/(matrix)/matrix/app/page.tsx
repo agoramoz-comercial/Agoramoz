@@ -7,6 +7,7 @@ import { FormDescoberta } from '@/components/matrix/app/FormDescoberta';
 import { Botao } from '@/components/matrix/app/Botao';
 import { EmBreve, MensagemErro, SEM_INDICE, um, type Procura } from '@/components/matrix/app/comum';
 import { apagarConta, sair } from '@/lib/matrix/app/conta';
+import { guardarPreferencias } from '@/lib/matrix/app/preferencias';
 import {
   alternarRegisto,
   alternarTarefa,
@@ -57,7 +58,7 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
   const hoje = diaNoFuso(new Date(), pessoa.fuso);
 
   // Tudo pela sessão da pessoa: a RLS da 0035 só devolve o que é dela.
-  const [o, tp, tf, h, r, av, rv] = await Promise.all([
+  const [o, tp, tf, h, r, av, rv, pf] = await Promise.all([
     supabase.from('matrix_objetivos').select('id,titulo,categoria,criterio,prioridade,data_alvo,estado,criado_em').limit(200),
     supabase.from('matrix_tarefas').select('id,objetivo_id,titulo,data,feita_em,criado_em').is('feita_em', null).limit(1000),
     supabase
@@ -74,8 +75,10 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
       .select('semana,correu_bem,travou,aprendi,foco,tarefas_feitas,habitos_feitos,habitos_meta')
       .order('semana', { ascending: false })
       .limit(6),
+    supabase.from('matrix_preferencias').select('lembrete_diario,lembrete_semanal').maybeSingle(),
   ]);
-  const falhou = [o, tp, tf, h, r, av, rv].some((q) => q.error);
+  const falhou = [o, tp, tf, h, r, av, rv, pf].some((q) => q.error);
+  const prefs = (pf.data as { lembrete_diario: boolean; lembrete_semanal: boolean } | null) ?? { lembrete_diario: false, lembrete_semanal: false };
   const p = montarPainel(
     {
       objetivos: (o.data ?? []) as Objetivo[],
@@ -145,6 +148,7 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
         <div className="mt-6">
           <MensagemErro erro={um(sp.erro)} idioma={idioma} />
           {falhou && <Aviso tipo="erro">{x(T.erros.sistema)}</Aviso>}
+          {um(sp.aviso) === 'lembretes' && <Aviso tipo="ok">{x(T.lembretesGuardados)}</Aviso>}
         </div>
 
         {!avaliacao && !falhou && (
@@ -546,6 +550,19 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
         <section id="conta" aria-labelledby="h-conta" className="mt-20 scroll-mt-24 border-t border-[color:var(--border)] pt-8">
           <h2 id="h-conta" className="font-display text-xl font-semibold">{x(T.conta)}</h2>
           <p className="mt-2 text-sm text-[color:var(--muted)]">{pessoa.email}</p>
+          <form id="lembretes" action={guardarPreferencias} className="mt-8 max-w-xl scroll-mt-24 space-y-3">
+            <h3 className="font-semibold">{x(T.lembretes)}</h3>
+            <p className="text-sm text-[color:var(--muted)]">{x(T.lembretesLead)}</p>
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="checkbox" name="lembrete_diario" defaultChecked={prefs.lembrete_diario} className="size-4" />
+              {x(T.lembreteDiario)}
+            </label>
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="checkbox" name="lembrete_semanal" defaultChecked={prefs.lembrete_semanal} className="size-4" />
+              {x(T.lembreteSemanal)}
+            </label>
+            <Botao variante="linha">{x(T.guardar)}</Botao>
+          </form>
           <details className="mt-6 max-w-md">
             <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[color:var(--color-signal-700)]">{x(T.apagarConta)}</summary>
             <form action={apagarConta} className="mt-3 space-y-4">

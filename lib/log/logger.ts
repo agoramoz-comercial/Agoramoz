@@ -48,6 +48,11 @@ const SAFE_FIELDS = [
   // Contagens de secções em falta e de itens recusados numa análise. Números.
   'faltas',
   'descartados',
+  // Made In Mindset: contagens da corrida de lembretes. Nunca quem nem o quê.
+  'pessoas',
+  'enviados',
+  'falhados',
+  'saltados',
   // Agendamento: o nome do evento do Cal (`BOOKING_CREATED`…) e se a reunião
   // ficou ligada a uma oportunidade. Nunca participantes, nunca o ref.
   'evento',

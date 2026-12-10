@@ -219,6 +219,21 @@ export const T = {
   revisaoGuardada: b('Revisão desta semana guardada. Pode editá-la até domingo.', "This week's review is saved. You can edit it until Sunday."),
   revisoesAnteriores: b('Revisões anteriores', 'Previous reviews'),
 
+  // Lembretes
+  lembretes: b('Lembretes por e-mail', 'Email reminders'),
+  lembretesLead: b(
+    'Desligados até os ligar. Cada e-mail traz um link para os desligar.',
+    'Off until you turn them on. Every email has a link to turn them off.',
+  ),
+  lembreteDiario: b('Missão do dia, de manhã (só quando há tarefas ou hábitos)', "Today's mission, in the morning (only when there are tasks or habits)"),
+  lembreteSemanal: b('Revisão da semana, ao domingo', 'Weekly review, on Sunday'),
+  lembretesGuardados: b('Preferências de lembretes guardadas.', 'Reminder preferences saved.'),
+  cancelarTitulo: b('Desligar o lembrete', 'Turn off the reminder'),
+  cancelarTexto: b('Toque no botão para deixar de receber este lembrete.', 'Tap the button to stop getting this reminder.'),
+  cancelarBotao: b('Desligar', 'Turn off'),
+  cancelarFeito: b('Feito. Não volta a receber este lembrete.', 'Done. You will not get this reminder again.'),
+  cancelarGerir: b('Gerir os lembretes no painel', 'Manage reminders in the dashboard'),
+
   conta: b('Conta', 'Account'),
   apagarConta: b('Apagar a conta e todos os dados', 'Delete my account and all data'),
   apagarContaTexto: b(

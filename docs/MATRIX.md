@@ -20,6 +20,16 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
   `0036_matrix_revisao.sql`: `matrix_avaliacoes` (notas validadas na base) e
   `matrix_revisoes` (uma por semana, a começar à segunda), com as mesmas regras.
 
+## Lembretes por e-mail
+
+- `0037_matrix_lembretes.sql`: `matrix_preferencias`, desligada por omissão. A pessoa só
+  escreve os dois interruptores (privilégios por coluna); as datas de envio são do servidor.
+- Cron diário da Vercel (`vercel.json`, 04:00 UTC) chama `/api/matrix/lembretes` com
+  `Authorization: Bearer $CRON_SECRET`. Sem `CRON_SECRET`, a rota responde 401 e nada sai.
+- Diário: só quando há tarefas para hoje ou hábitos. Semanal: ao domingo no fuso da pessoa.
+- Cada e-mail leva um link assinado (HMAC) para `/matrix/cancelar` (um toque) e o cabeçalho
+  `List-Unsubscribe` com POST num clique para `/api/matrix/cancelar`.
+
 ## Segurança
 
 - Contas criadas aqui levam `app_metadata.publico = true`. O middleware devolve
@@ -32,7 +42,9 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 
 ## Activar em produção
 
-1. Aplicar `0035_matrix_vida.sql` e depois `0036_matrix_revisao.sql` no projecto Supabase.
+1. Aplicar `0035`, `0036` e `0037` (`matrix_*`) no projecto Supabase e correr
+   `notify pgrst, 'reload schema';` para o PostgREST ver as tabelas novas.
+   Definir `CRON_SECRET` (32+ caracteres) na Vercel para os lembretes.
 2. Vercel → Environment Variables (Production): `MATRIX_CONTAS` = `on`.
    Já existem `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e a chave Resend.
 3. Publicar de novo e criar uma conta de teste com um e-mail próprio.
@@ -53,5 +65,4 @@ psql -At -f supabase/testes/0036_matrix_rls.sql
 
 - Limites de tentativas em memória por instância (atrasam, não impedem); sem captcha.
 - Sem MFA, Google, Apple, Microsoft nem passkeys ainda.
-- Sem notificações (lembretes por e-mail ou push): é o que falta da Fase 1.
 - O calendário é só a vista dos próximos 7 dias; não liga a Google ou Outlook.
