@@ -21,6 +21,9 @@ export async function GET() {
     'matrix_movimentos',
     'matrix_orcamentos',
     'matrix_metas_fin',
+    'matrix_materiais',
+    'matrix_sessoes_estudo',
+    'matrix_cartoes',
   ] as const;
   const resultados = await Promise.all(tabelas.map((t) => supabase.from(t).select('*').limit(50_000)));
   if (resultados.some((r) => r.error)) return NextResponse.json({ erro: 'falhou' }, { status: 503 });

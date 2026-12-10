@@ -29,6 +29,16 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 - Metas medidas pelo saldo de uma conta ligada (contado) ou por um valor declarado; a
   página diz qual. Lógica em `lib/matrix/app/riqueza.ts` (testada).
 
+## Aprender (Fase 3)
+
+- `/matrix/app/aprender`. `0039_matrix_aprender.sql`: materiais (livro, curso, idioma…),
+  sessões de estudo e cartões de memória.
+- Repetição espaçada SM-2 calculada no servidor (`lib/matrix/app/aprender.ts`, testada):
+  o formulário só manda a nota (0, 3, 4, 5), nunca o intervalo.
+- Ritmo necessário para acabar até à data, dias seguidos e minutos da semana: contagens.
+- Fora desta versão: carregar documentos e análise por capítulos com IA (exige armazenamento
+  de ficheiros e um motor de IA com custos e regras de privacidade por decidir).
+
 ## Lembretes por e-mail
 
 - `0037_matrix_lembretes.sql`: `matrix_preferencias`, desligada por omissão. A pessoa só
@@ -51,7 +61,7 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 
 ## Activar em produção
 
-1. Aplicar `0035` a `0038` (`matrix_*`) no projecto Supabase e correr
+1. Aplicar `0035` a `0039` (`matrix_*`) no projecto Supabase e correr
    `notify pgrst, 'reload schema';` para o PostgREST ver as tabelas novas.
    Definir `CRON_SECRET` (32+ caracteres) na Vercel para os lembretes.
 2. Vercel → Environment Variables (Production): `MATRIX_CONTAS` = `on`.
