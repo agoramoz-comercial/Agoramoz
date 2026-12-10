@@ -53,7 +53,10 @@ export function PaginaMatrix({ idioma, trilho }: { idioma: Idioma; trilho: React
             </a>
           </Button>
           <Button asChild variant="outline" size="lg">
-            <a href="#fases">{p(C.ctaPlano)}</a>
+            <Link href="/matrix/criar-conta">{p(C.ctaConta)}</Link>
+          </Button>
+          <Button asChild variant="link" size="lg">
+            <Link href="/matrix/entrar">{p(C.ctaEntrar)}</Link>
           </Button>
         </div>
         <blockquote className="rule mt-14 max-w-[62ch] pt-8">

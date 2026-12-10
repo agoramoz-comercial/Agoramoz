@@ -88,8 +88,43 @@ function idiomaAutomatico(request: NextRequest): NextResponse {
   return resposta;
 }
 
+/**
+ * MATRIX-15 — Painel do Made In Mindset. Renova o token da sessão (os Server
+ * Components não podem escrever cookies) e manda para a entrada quem não tem
+ * sessão. Contas desligadas: segue, e a página mostra «em breve».
+ */
+async function sessaoMatrix(request: NextRequest): Promise<NextResponse> {
+  const url = process.env.SUPABASE_URL;
+  const chave = process.env.SUPABASE_ANON_KEY;
+  if (process.env.MATRIX_CONTAS !== 'on' || !url || !chave) return NextResponse.next();
+  let resposta = NextResponse.next({ request });
+  const supabase = createServerClient(url, chave, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (lista) => {
+        for (const { name, value } of lista) request.cookies.set(name, value);
+        resposta = NextResponse.next({ request });
+        for (const { name, value, options } of lista) resposta.cookies.set(name, value, options);
+      },
+    },
+  });
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    const destino = request.nextUrl.clone();
+    destino.pathname = '/matrix/entrar';
+    destino.search = '';
+    return NextResponse.redirect(destino);
+  }
+  resposta.headers.set('Cache-Control', 'private, no-store');
+  return resposta;
+}
+
 export async function middleware(request: NextRequest) {
-  if (!request.nextUrl.pathname.startsWith('/admin')) return idiomaAutomatico(request);
+  const caminho = request.nextUrl.pathname;
+  if (caminho === '/matrix/app' || caminho.startsWith('/matrix/app/')) return sessaoMatrix(request);
+  if (!caminho.startsWith('/admin')) return idiomaAutomatico(request);
   // Lido directamente, e não por `serverEnv()`: o middleware corre no runtime
   // Edge, onde importar a validação inteira arrastaria o Zod para um sítio que
   // corre em cada pedido a `/admin`.
@@ -132,6 +167,10 @@ export async function middleware(request: NextRequest) {
   const naEntrada = request.nextUrl.pathname === ENTRADA;
 
   if (!user) return naEntrada ? resposta : naoExiste(request);
+
+  // MATRIX-15: contas públicas do Made In Mindset não vêem que /admin existe.
+  // A marca está em `app_metadata`, que só a chave de serviço escreve.
+  if (user.app_metadata?.publico === true) return naoExiste(request);
 
   // Já autenticado a bater na porta: segue para dentro.
   if (naEntrada) {

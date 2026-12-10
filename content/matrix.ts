@@ -38,7 +38,8 @@ export const COPIA_MATRIX = {
     'The app does not promise that every dream will come true. It increases your capacity to plan, execute, learn and adapt.',
   ),
   ctaAvaliar: b('Fazer a autoavaliação', 'Take the self-assessment'),
-  ctaPlano: b('Ver o plano de construção', 'See the build plan'),
+  ctaConta: b('Criar conta grátis', 'Create a free account'),
+  ctaEntrar: b('Entrar', 'Sign in'),
 
   // Autoavaliação
   avaliacaoNumero: b('01', '01'),
@@ -222,8 +223,8 @@ export const TEXTO_MODULOS = {
   numero: b('03', '03'),
   titulo: b('Cinco áreas, doze módulos.', 'Five areas, twelve modules.'),
   lead: b(
-    'Today, Dreams, Wealth, Growth e More. Cada módulo indica a fase em que entra; nenhum está disponível ainda.',
-    'Today, Dreams, Wealth, Growth and More. Each module shows the phase it ships in; none is available yet.',
+    'Today, Dreams, Wealth, Growth e More. Cada módulo indica a fase em que entra. A Fase 1 começa por objetivos, tarefas e hábitos.',
+    'Today, Dreams, Wealth, Growth and More. Each module shows the phase it ships in. Phase 1 starts with goals, tasks and habits.',
   ),
   fase: b('Fase', 'Phase'),
 } as const;

@@ -401,6 +401,14 @@ const serverSchema = z
     /** Segredo que o n8n manda no cabeçalho `x-agoramoz-n8n` ao chamar /api/orquestra/agente. */
     N8N_WEBHOOK_SECRET: z.string().min(32).optional().catch(undefined),
 
+    // ── Made In Mindset (/matrix): contas públicas (MATRIX-10) ──────────────
+    /**
+     * `on` abre a criação de contas, a entrada e o painel em /matrix/app.
+     * Exige a migração 0034, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+     * `SUPABASE_SERVICE_ROLE_KEY` e `RESEND_API_KEY` (o e-mail de confirmação
+     * sai pela Resend, não pelo Supabase). `off` mostra «em breve». Ver docs/MATRIX.md.
+     */
+    MATRIX_CONTAS: z.enum(['off', 'on']).default('off').catch('off'),
     // ── E-mail ao lead depois do diagnóstico (Resend) ───────────────────────
     /**
      * `off` — nada é enviado (o diagnóstico continua a gravar-se como sempre).
@@ -651,6 +659,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       N8N_API_KEY: process.env.N8N_API_KEY,
       N8N_WEBHOOK_SECRET: process.env.N8N_WEBHOOK_SECRET,
       EMAIL_LEADS: process.env.EMAIL_LEADS,
+      MATRIX_CONTAS: process.env.MATRIX_CONTAS,
       ALERTA_LEADS: process.env.ALERTA_LEADS,
       ALERTA_EMAIL_PARA: process.env.ALERTA_EMAIL_PARA,
       WHATSAPP_CLOUD_TOKEN: process.env.WHATSAPP_CLOUD_TOKEN,
