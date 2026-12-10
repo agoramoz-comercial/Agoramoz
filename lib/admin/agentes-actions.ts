@@ -154,7 +154,7 @@ export async function decidirAccao(entrada: unknown): Promise<{ ok: true; aviso?
   });
   if (error) {
     log.warn('aeos.decidir', { outcome: 'rejected', reason: error.code ?? 'desconhecido' });
-    return { ok: false, erro: error.code === '40001' ? 'Esta proposta já foi decidida.' : 'Não foi possível registar a decisão.' };
+    return { ok: false, erro: error.code === 'PT409' || error.code === '40001' ? 'Esta proposta já foi decidida.' : 'Não foi possível registar a decisão.' };
   }
   revalidatePath('/admin/aeos');
   revalidatePath('/admin/agentes');

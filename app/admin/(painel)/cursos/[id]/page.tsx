@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AdminHeading } from '@/components/admin/primitives';
+import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { Feedback } from '@/components/admin/Feedback';
 import { BotaoImprimir } from '@/components/cursos/BotaoImprimir';
 import { DocumentoCurso } from '@/components/cursos/DocumentoCurso';
@@ -11,9 +12,6 @@ import { contextoSemPessoais } from '@/lib/admin/agentes-areas';
 import { lerCursoGuardado, PASSO_0022, ROTULO_ESTADO_CURSO, type EstadoCurso } from '@/lib/cursos/leitura';
 
 export const metadata = { title: 'Curso' };
-
-const BOTAO =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[--radius-xs] border border-[color:var(--border)] px-3 text-sm hover:bg-[color:var(--surface-raised)]';
 
 export default async function CursoPage({
   params,
@@ -71,9 +69,10 @@ export default async function CursoPage({
                 <input type="hidden" name="id" value={c.id} />
                 <input type="hidden" name="revisao" value={c.revisao} />
                 <input type="hidden" name="estado" value={a.estado} />
-                <button type="submit" className={BOTAO}>
+                {/* Um clique só: o segundo chegava com a revisão antiga e encravava o curso (0034). */}
+                <BotaoEnviar variant="outline" size="sm" aEnviar="A gravar…">
                   {a.rotulo}
-                </button>
+                </BotaoEnviar>
               </form>
             ))}
           {c.estado === 'publicado' && (

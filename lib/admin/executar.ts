@@ -21,6 +21,7 @@ export function mensagemDe(codigo: string | undefined, mensagem: string | undefi
   switch (codigo) {
     case '42501':
       return 'Não tem permissão para esta acção.';
+    case 'PT409': // conflito de revisão (0034); o PostgREST devolve-o como 409, sem repetir
     case '40001':
       return 'O registo mudou entretanto. Recarregue a página e reveja antes de decidir.';
     case 'P0002':

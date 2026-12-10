@@ -458,4 +458,10 @@ select 38, 'arquivo_site', 'Arquivar/repor, apagar rascunhos e textos do site (0
                  or has_function_privilege('anon', 'public.guardar_texto_site(text, text, jsonb, boolean)', 'execute')
                  then 'ATENCAO - protecção incompleta; correr aplicar-0026.sql de novo'
             else 'ok' end
+union all
+select 39, 'conflitos', 'Conflito de revisão sem repetição infinita: PT409 em vez de 40001 (0034)',
+       case when exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                          where n.nspname = 'public' and p.prosrc like '%errcode = ''40001''%')
+                 then 'EM FALTA - correr aplicar-0034.sql'
+            else 'ok' end
 order by ordem;
