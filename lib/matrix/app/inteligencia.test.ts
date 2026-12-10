@@ -53,6 +53,9 @@ describe('coach', () => {
     expect(r[1]!.v.semana).toBe('2026-12-07');
     // Com revisão da semana passada, R10 cala-se.
     expect(coach({ ...d, revisoes: ['2026-12-07'] }).map((k) => k.regra)).toEqual(['R02']);
+    // Objetivos criados só esta semana: a semana passada não conta.
+    const novos = d.objetivos.map((o) => ({ ...o, criado_em: '2026-12-15T09:00:00Z' }));
+    expect(coach({ ...d, objetivos: novos }).map((k) => k.regra)).toEqual(['R02']);
   });
 
   it('R03: data alvo perto ou passada', () => {

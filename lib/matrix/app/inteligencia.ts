@@ -113,9 +113,10 @@ export function coach(d: DadosCoach, max = 6): Conselho[] {
     out.push({ regra: 'R09', nivel: 'baixo', area: 'aprender', v: { titulo: m.titulo, falta: m.total - m.feito }, ir: '/matrix/app/aprender#biblioteca' });
   }
 
-  // R10 — a semana passada ficou sem revisão (só a partir de quem já tem objetivos).
+  // R10 — a semana passada ficou sem revisão. Só para quem já tinha objetivos
+  // antes desta semana: uma conta nova não deve nada à semana passada.
   const passada = somarDias(inicioSemana(hoje), -7);
-  if (d.objetivos.length > 0 && !d.revisoes.includes(passada) && !d.revisoes.includes(inicioSemana(hoje))) {
+  if (d.objetivos.some((o) => o.criado_em.slice(0, 10) < inicioSemana(hoje)) && !d.revisoes.includes(passada) && !d.revisoes.includes(inicioSemana(hoje))) {
     out.push({ regra: 'R10', nivel: 'baixo', area: 'revisao', v: { semana: passada }, ir: '/matrix/app#revisao' });
   }
 

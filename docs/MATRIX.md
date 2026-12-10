@@ -66,6 +66,18 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 - Fora desta versão: um coach com modelo de linguagem (exige decidir fornecedor, custos e
   regras de privacidade para dados pessoais).
 
+## Aplicação instalável, offline e perfil (Fase 6)
+
+- Manifesto próprio em `/matrix/manifest.webmanifest` (âmbito `/matrix/`, abre em
+  `/matrix/app`, modo `standalone`); o resto do site continua com `/manifest.webmanifest`.
+- Service worker `public/matrix-sw.js`, registado só em produção. Por privacidade **não guarda
+  páginas da conta**: guarda apenas `/matrix/offline` e os estáticos com hash. Sem rede,
+  qualquer navegação em `/matrix/` mostra a página offline.
+- Perfil na secção Conta: nome, idioma (pt/en) e fuso horário, guardados nos dados da conta
+  com a sessão da pessoa. O idioma muda a aplicação e os lembretes; o fuso decide «hoje».
+- Fora desta versão: registar dados sem rede e sincronizar depois (exige fila local,
+  resolução de conflitos e cifra no aparelho); outros idiomas além de pt e en.
+
 ## Lembretes por e-mail
 
 - `0037_matrix_lembretes.sql`: `matrix_preferencias`, desligada por omissão. A pessoa só

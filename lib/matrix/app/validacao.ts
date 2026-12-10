@@ -52,6 +52,13 @@ export const esquemaCriarConta = z.object({
   termos: z.literal('on'),
 });
 
+/** MATRIX-65 — Perfil editável: nome, idioma e fuso (um fuso inválido é recusado, não trocado). */
+export const esquemaPerfil = z.object({
+  nome: texto(1, 80),
+  idioma: z.enum(['pt', 'en']),
+  fuso: z.string().max(64).refine((v) => fusoValido(v)),
+});
+
 export const esquemaEntrar = z.object({ email, password: z.string().min(1).max(128) });
 export const esquemaEmail = z.object({ email });
 export const esquemaNovaPalavraPasse = z.object({ token_hash: texto(10, 200), password: palavraPasse });
