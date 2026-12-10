@@ -4,6 +4,7 @@ import { Check, Download, LogOut, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { DIMENSOES, tx } from '@/content/matrix';
 import { Aviso, Campo, Casca, Escolha, Texto } from '@/components/matrix/app/Casca';
 import { FormDescoberta } from '@/components/matrix/app/FormDescoberta';
+import { Navegacao } from '@/components/matrix/app/Navegacao';
 import { Botao } from '@/components/matrix/app/Botao';
 import { EmBreve, MensagemErro, SEM_INDICE, um, type Procura } from '@/components/matrix/app/comum';
 import { apagarConta, sair } from '@/lib/matrix/app/conta';
@@ -141,6 +142,7 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
       }
     >
       <div lang={idioma === 'en' ? 'en' : 'pt-PT'}>
+        <Navegacao actual="/matrix/app" idioma={idioma} />
         <p className="rule-label text-[color:var(--muted)]">{dataLonga}</p>
         <h1 className="font-display mt-2 text-[length:var(--text-h2)] leading-[var(--leading-heading)] font-semibold tracking-[var(--tracking-heading)]">
           {x(T.ola)}, {pessoa.nome}.

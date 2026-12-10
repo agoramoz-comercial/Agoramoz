@@ -20,6 +20,15 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
   `0036_matrix_revisao.sql`: `matrix_avaliacoes` (notas validadas na base) e
   `matrix_revisoes` (uma por semana, a começar à segunda), com as mesmas regras.
 
+## Dinheiro (Fase 2)
+
+- `/matrix/app/dinheiro`. `0038_matrix_riqueza.sql`: contas manuais (activo ou dívida),
+  movimentos só em contas de activo, orçamentos mensais por categoria e moeda, metas.
+- Cêntimos inteiros, sempre com a moeda da conta: o património líquido é calculado por moeda
+  e nunca se somam moedas diferentes (sem câmbio inventado). Sem ligação a bancos.
+- Metas medidas pelo saldo de uma conta ligada (contado) ou por um valor declarado; a
+  página diz qual. Lógica em `lib/matrix/app/riqueza.ts` (testada).
+
 ## Lembretes por e-mail
 
 - `0037_matrix_lembretes.sql`: `matrix_preferencias`, desligada por omissão. A pessoa só
@@ -42,7 +51,7 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 
 ## Activar em produção
 
-1. Aplicar `0035`, `0036` e `0037` (`matrix_*`) no projecto Supabase e correr
+1. Aplicar `0035` a `0038` (`matrix_*`) no projecto Supabase e correr
    `notify pgrst, 'reload schema';` para o PostgREST ver as tabelas novas.
    Definir `CRON_SECRET` (32+ caracteres) na Vercel para os lembretes.
 2. Vercel → Environment Variables (Production): `MATRIX_CONTAS` = `on`.
