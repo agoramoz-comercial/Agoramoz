@@ -82,3 +82,12 @@ export function Escolha({
     </label>
   );
 }
+
+export function Texto({ rotulo, ...area }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { rotulo: string }) {
+  return (
+    <label className="block text-sm font-medium">
+      {rotulo}
+      <textarea rows={3} {...area} className={`${CAMPO} py-2`} />
+    </label>
+  );
+}

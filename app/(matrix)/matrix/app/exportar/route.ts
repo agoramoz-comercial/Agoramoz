@@ -9,7 +9,14 @@ export async function GET() {
   const actual = await pessoaActual();
   if (!actual) return NextResponse.json({ erro: 'sem sessão' }, { status: 401 });
   const { supabase, pessoa } = actual;
-  const tabelas = ['matrix_objetivos', 'matrix_tarefas', 'matrix_habitos', 'matrix_habitos_registos'] as const;
+  const tabelas = [
+    'matrix_objetivos',
+    'matrix_tarefas',
+    'matrix_habitos',
+    'matrix_habitos_registos',
+    'matrix_avaliacoes',
+    'matrix_revisoes',
+  ] as const;
   const resultados = await Promise.all(tabelas.map((t) => supabase.from(t).select('*').limit(50_000)));
   if (resultados.some((r) => r.error)) return NextResponse.json({ erro: 'falhou' }, { status: 503 });
   const corpo = {

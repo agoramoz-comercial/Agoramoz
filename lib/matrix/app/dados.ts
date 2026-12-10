@@ -14,8 +14,13 @@ import {
   esquemaId,
   esquemaObjetivo,
   esquemaRegisto,
+  esquemaRevisao,
   esquemaTarefa,
+  inicioSemana,
+  lerAvaliacao,
+  somarDias,
 } from './validacao';
+import { resumoSemana } from './painel';
 
 /**
  * MATRIX-17 — Escritas do painel. Todas com a sessão da pessoa (RLS da 0035):
@@ -123,4 +128,42 @@ export async function alternarRegisto(fd: FormData): Promise<void> {
     ? await supabase.from('matrix_habitos_registos').delete().eq('habito_id', r.data.habito_id).eq('dia', r.data.dia)
     : await supabase.from('matrix_habitos_registos').upsert(r.data, { onConflict: 'habito_id,dia', ignoreDuplicates: true });
   terminar(error, 'habitos');
+}
+
+/** Guarda uma autoavaliação nova (o histórico fica; o painel mostra a última). */
+export async function guardarAvaliacao(fd: FormData): Promise<void> {
+  const a = lerAvaliacao(fd);
+  if (!a) invalido('descoberta');
+  const { supabase } = await sessao();
+  const { error } = await supabase.from('matrix_avaliacoes').insert(a);
+  terminar(error, 'descoberta');
+}
+
+/**
+ * Guarda (ou actualiza) a revisão da semana corrente. Os números da semana são
+ * calculados aqui, a partir da base, e não vêm do formulário.
+ */
+export async function guardarRevisao(fd: FormData): Promise<void> {
+  const r = esquemaRevisao.safeParse(campos(fd));
+  if (!r.success) invalido('revisao');
+  const { supabase, fuso } = await sessao();
+  const semana = inicioSemana(diaNoFuso(new Date(), fuso));
+  // Um dia de folga para trás cobre qualquer fuso; o filtro fino é no fuso da pessoa.
+  const desde = `${somarDias(semana, -1)}T00:00:00Z`;
+  const [t, h, g] = await Promise.all([
+    supabase.from('matrix_tarefas').select('feita_em').gte('feita_em', desde).limit(5000),
+    supabase.from('matrix_habitos').select('vezes_semana,activo').eq('activo', true).limit(100),
+    supabase.from('matrix_habitos_registos').select('dia').gte('dia', semana).lte('dia', somarDias(semana, 6)).limit(1000),
+  ]);
+  const falha = t.error ?? h.error ?? g.error;
+  if (falha) terminar(falha, 'revisao');
+  const numeros = resumoSemana(
+    { tarefas: t.data ?? [], habitos: h.data ?? [], registos: g.data ?? [] },
+    semana,
+    (iso) => diaNoFuso(new Date(iso), fuso),
+  );
+  const { error } = await supabase
+    .from('matrix_revisoes')
+    .upsert({ semana, ...r.data, ...numeros }, { onConflict: 'owner_id,semana' });
+  terminar(error, 'revisao');
 }

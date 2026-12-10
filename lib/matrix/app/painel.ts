@@ -121,3 +121,32 @@ function rank(t: Tarefa, hoje: string): number {
   if (t.data === null) return 2;
   return t.data < hoje ? 0 : 1;
 }
+
+/** Os próximos 7 dias (a começar amanhã) com as tarefas pendentes de cada um. */
+export function montarAgenda(tarefas: Tarefa[], hoje: string): { dias: { dia: string; tarefas: Tarefa[] }[]; depois: number } {
+  const pendentes = tarefas.filter((t) => !t.feita_em && t.data !== null && t.data > hoje);
+  const fim = somarDias(hoje, 7);
+  const dias = Array.from({ length: 7 }, (_, i) => somarDias(hoje, i + 1)).map((dia) => ({
+    dia,
+    tarefas: pendentes.filter((t) => t.data === dia).sort((a, b) => a.criado_em.localeCompare(b.criado_em)),
+  }));
+  return { dias, depois: pendentes.filter((t) => t.data! > fim).length };
+}
+
+/**
+ * Os números da semana (segunda a domingo) para a revisão: tarefas concluídas,
+ * dias de hábito cumpridos e a meta somada dos hábitos activos. Só contagens.
+ */
+export function resumoSemana(
+  dados: { tarefas: Pick<Tarefa, 'feita_em'>[]; habitos: Pick<Habito, 'vezes_semana' | 'activo'>[]; registos: Pick<Registo, 'dia'>[] },
+  segunda: string,
+  diaDe: DiaDe,
+): { tarefas_feitas: number; habitos_feitos: number; habitos_meta: number } {
+  const domingo = somarDias(segunda, 6);
+  const naSemana = (d: string) => d >= segunda && d <= domingo;
+  return {
+    tarefas_feitas: dados.tarefas.filter((t) => t.feita_em && naSemana(diaDe(t.feita_em))).length,
+    habitos_feitos: dados.registos.filter((r) => naSemana(r.dia)).length,
+    habitos_meta: dados.habitos.filter((h) => h.activo).reduce((s, h) => s + h.vezes_semana, 0),
+  };
+}

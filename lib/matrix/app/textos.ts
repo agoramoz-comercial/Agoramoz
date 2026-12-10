@@ -174,6 +174,51 @@ export const T = {
     'Missed a day? Pick it up next time. History counts consistency, not perfection.',
   ),
 
+  // Descoberta (autoavaliação guardada na conta)
+  descoberta: b('A sua descoberta', 'Your discovery'),
+  descobertaLead: b(
+    'Dê uma nota de 1 a 10 a cada área da sua vida, como está hoje, e escolha até três prioridades. Só a sua conta vê isto.',
+    'Rate each area of your life from 1 to 10, as it is today, and pick up to three priorities. Only your account sees this.',
+  ),
+  descobertaImportada: b(
+    'Trouxemos as notas que deu na página do Made In Mindset neste navegador. Reveja e guarde.',
+    'We brought in the ratings you gave on the Made In Mindset page in this browser. Review and save.',
+  ),
+  semNota: b('—', '—'),
+  nota: b('Nota', 'Rating'),
+  prioridadeMarcar: b('Prioridade', 'Priority'),
+  maxPrioridades: b('Até 3 prioridades, cada uma com nota.', 'Up to 3 priorities, each with a rating.'),
+  guardarDescoberta: b('Guardar a descoberta', 'Save my discovery'),
+  refazer: b('Refazer a avaliação', 'Redo the assessment'),
+  avaliadoEm: b('Avaliado em', 'Assessed on'),
+  prioridadesTitulo: b('As suas prioridades', 'Your priorities'),
+  semPrioridades: b('Sem prioridades escolhidas. As áreas com nota mais baixa:', 'No priorities chosen. Your lowest-rated areas:'),
+  primeiroPasso: b('Primeiro passo', 'First step'),
+  porNaMissao: b('Pôr na missão de hoje', "Add to today's mission"),
+  criarObjetivoArea: b('Criar objetivo nesta área', 'Create a goal in this area'),
+
+  // Agenda
+  semana: b('Próximos 7 dias', 'Next 7 days'),
+  semanaVazia: b('Livre', 'Free'),
+  maisTarde: b('Mais tarde', 'Later'),
+
+  // Revisão semanal
+  revisao: b('Revisão da semana', 'Weekly review'),
+  revisaoLead: b(
+    'Dez minutos, de preferência ao domingo. Os números vêm do que registou; as palavras são suas.',
+    'Ten minutes, ideally on Sunday. The numbers come from what you logged; the words are yours.',
+  ),
+  semanaDe: b('Semana de', 'Week of'),
+  tarefasFeitas: b('tarefas concluídas', 'tasks completed'),
+  diasHabito: b('dias de hábito', 'habit days'),
+  correuBem: b('O que correu bem', 'What went well'),
+  travou: b('O que travou', 'What got in the way'),
+  aprendi: b('O que aprendi', 'What I learned'),
+  foco: b('Foco da próxima semana', "Next week's focus"),
+  guardarRevisao: b('Guardar a revisão', 'Save the review'),
+  revisaoGuardada: b('Revisão desta semana guardada. Pode editá-la até domingo.', "This week's review is saved. You can edit it until Sunday."),
+  revisoesAnteriores: b('Revisões anteriores', 'Previous reviews'),
+
   conta: b('Conta', 'Account'),
   apagarConta: b('Apagar a conta e todos os dados', 'Delete my account and all data'),
   apagarContaTexto: b(
