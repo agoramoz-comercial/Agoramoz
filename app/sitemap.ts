@@ -33,6 +33,7 @@ const REVISTO_EM = {
   '/news': '2026-09-30',
   '/civico': '2026-11-12',
   '/marcar': '2026-11-22',
+  '/matrix': '2026-12-10',
 } as const;
 
 const em = (rota: keyof typeof REVISTO_EM) => new Date(REVISTO_EM[rota]);
@@ -54,6 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute('/news'), lastModified: em('/news'), priority: 0.6 },
     { url: absolute('/civico'), lastModified: em('/civico'), priority: 0.7 },
     { url: absolute('/marcar'), lastModified: em('/marcar'), priority: 0.7 },
+    { url: absolute('/matrix'), lastModified: em('/matrix'), priority: 0.6 },
     // Página inicial v3 nas línguas sem o resto do site (fr, es, de, ar).
     ...(['/fr', '/es', '/de', '/ar'] as const).map((url) => ({ url: absolute(url), lastModified: em('/'), priority: 0.6 })),
   ];

@@ -32,6 +32,8 @@ export const ROTAS_BILINGUES: readonly string[] = [
   '/contactos',
   '/sobre',
   '/faq',
+  // Made In Mindset (MATRIX-01).
+  '/matrix',
 ]
 
 /** A rota existe nos dois idiomas. Aceita o caminho de qualquer lado. */
