@@ -16,6 +16,7 @@ export async function GET() {
     'matrix_habitos_registos',
     'matrix_avaliacoes',
     'matrix_revisoes',
+    'matrix_preferencias',
   ] as const;
   const resultados = await Promise.all(tabelas.map((t) => supabase.from(t).select('*').limit(50_000)));
   if (resultados.some((r) => r.error)) return NextResponse.json({ erro: 'falhou' }, { status: 503 });

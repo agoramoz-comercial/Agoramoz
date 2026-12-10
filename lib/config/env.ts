@@ -409,6 +409,8 @@ const serverSchema = z
      * sai pela Resend, não pelo Supabase). `off` mostra «em breve». Ver docs/MATRIX.md.
      */
     MATRIX_CONTAS: z.enum(['off', 'on']).default('off').catch('off'),
+    /** Segredo que a Vercel Cron manda em `Authorization: Bearer` (lembretes do Made In Mindset). */
+    CRON_SECRET: z.string().min(32).optional().catch(undefined),
     // ── E-mail ao lead depois do diagnóstico (Resend) ───────────────────────
     /**
      * `off` — nada é enviado (o diagnóstico continua a gravar-se como sempre).
@@ -660,6 +662,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
       N8N_WEBHOOK_SECRET: process.env.N8N_WEBHOOK_SECRET,
       EMAIL_LEADS: process.env.EMAIL_LEADS,
       MATRIX_CONTAS: process.env.MATRIX_CONTAS,
+      CRON_SECRET: process.env.CRON_SECRET,
       ALERTA_LEADS: process.env.ALERTA_LEADS,
       ALERTA_EMAIL_PARA: process.env.ALERTA_EMAIL_PARA,
       WHATSAPP_CLOUD_TOKEN: process.env.WHATSAPP_CLOUD_TOKEN,
