@@ -102,6 +102,8 @@ export const RESERVED_TOP_LEVEL_SLUGS = [
   'civico',
   // Cursos AGORAMOZ (D-49).
   'cursos',
+  // Made In Mindset (MATRIX-01).
+  'matrix',
 ] as const;
 
 /**
