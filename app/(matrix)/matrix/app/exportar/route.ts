@@ -24,6 +24,8 @@ export async function GET() {
     'matrix_materiais',
     'matrix_sessoes_estudo',
     'matrix_cartoes',
+    'matrix_espiritual',
+    'matrix_diario_espiritual',
   ] as const;
   const resultados = await Promise.all(tabelas.map((t) => supabase.from(t).select('*').limit(50_000)));
   if (resultados.some((r) => r.error)) return NextResponse.json({ erro: 'falhou' }, { status: 503 });
