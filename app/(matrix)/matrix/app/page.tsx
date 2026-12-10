@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Check, Download, LogOut, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { Aviso, Campo, Casca, Escolha } from '@/components/matrix/app/Casca';
+import { DIMENSOES, tx } from '@/content/matrix';
+import { Aviso, Campo, Casca, Escolha, Texto } from '@/components/matrix/app/Casca';
+import { FormDescoberta } from '@/components/matrix/app/FormDescoberta';
 import { Botao } from '@/components/matrix/app/Botao';
 import { EmBreve, MensagemErro, SEM_INDICE, um, type Procura } from '@/components/matrix/app/comum';
 import { apagarConta, sair } from '@/lib/matrix/app/conta';
@@ -14,18 +16,36 @@ import {
   criarHabito,
   criarObjetivo,
   criarTarefa,
+  guardarRevisao,
   mudarEstadoObjetivo,
 } from '@/lib/matrix/app/dados';
-import { montarPainel, type Habito, type Objetivo, type Registo, type Tarefa } from '@/lib/matrix/app/painel';
+import { montarAgenda, montarPainel, resumoSemana, type Habito, type Objetivo, type Registo, type Tarefa } from '@/lib/matrix/app/painel';
 import { contasLigadas, idiomaDoVisitante, pessoaActual } from '@/lib/matrix/app/supabase';
 import { CATEGORIAS, ESTADOS, T, tt } from '@/lib/matrix/app/textos';
-import { diaNoFuso, somarDias } from '@/lib/matrix/app/validacao';
+import { diaNoFuso, inicioSemana, somarDias } from '@/lib/matrix/app/validacao';
+import { maisBaixas } from '@/lib/matrix/avaliacao';
 import { cn } from '@/lib/utils/cn';
 
 export const metadata: Metadata = { title: 'My Life Command Center · Made In Mindset', ...SEM_INDICE };
 export const dynamic = 'force-dynamic';
 
 const LIMITE_TAREFAS_FEITAS = 200;
+
+interface Avaliacao {
+  notas: Record<string, number>;
+  prioridades: string[];
+  criado_em: string;
+}
+interface Revisao {
+  semana: string;
+  correu_bem: string | null;
+  travou: string | null;
+  aprendi: string | null;
+  foco: string | null;
+  tarefas_feitas: number;
+  habitos_feitos: number;
+  habitos_meta: number;
+}
 
 export default async function Painel({ searchParams }: { searchParams: Procura }) {
   if (!contasLigadas()) return <EmBreve idioma={await idiomaDoVisitante()} />;
@@ -37,7 +57,7 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
   const hoje = diaNoFuso(new Date(), pessoa.fuso);
 
   // Tudo pela sessão da pessoa: a RLS da 0035 só devolve o que é dela.
-  const [o, tp, tf, h, r] = await Promise.all([
+  const [o, tp, tf, h, r, av, rv] = await Promise.all([
     supabase.from('matrix_objetivos').select('id,titulo,categoria,criterio,prioridade,data_alvo,estado,criado_em').limit(200),
     supabase.from('matrix_tarefas').select('id,objetivo_id,titulo,data,feita_em,criado_em').is('feita_em', null).limit(1000),
     supabase
@@ -48,8 +68,14 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
       .limit(LIMITE_TAREFAS_FEITAS),
     supabase.from('matrix_habitos').select('id,objetivo_id,nome,motivo,gatilho,vezes_semana,activo').eq('activo', true).limit(100),
     supabase.from('matrix_habitos_registos').select('habito_id,dia').gte('dia', somarDias(hoje, -6)).limit(1000),
+    supabase.from('matrix_avaliacoes').select('notas,prioridades,criado_em').order('criado_em', { ascending: false }).limit(1),
+    supabase
+      .from('matrix_revisoes')
+      .select('semana,correu_bem,travou,aprendi,foco,tarefas_feitas,habitos_feitos,habitos_meta')
+      .order('semana', { ascending: false })
+      .limit(6),
   ]);
-  const falhou = [o, tp, tf, h, r].some((q) => q.error);
+  const falhou = [o, tp, tf, h, r, av, rv].some((q) => q.error);
   const p = montarPainel(
     {
       objetivos: (o.data ?? []) as Objetivo[],
@@ -60,6 +86,28 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
     hoje,
     (iso) => diaNoFuso(new Date(iso), pessoa.fuso),
   );
+  const dataCurta = (d: string) =>
+    new Intl.DateTimeFormat(idioma === 'en' ? 'en-GB' : 'pt-PT', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+      new Date(`${d}T00:00:00Z`),
+    );
+  const diaDe = (iso: string) => diaNoFuso(new Date(iso), pessoa.fuso);
+  const avaliacao = ((av.data ?? [])[0] as Avaliacao | undefined) ?? null;
+  const agenda = montarAgenda((tp.data ?? []) as Tarefa[], hoje);
+  const segunda = inicioSemana(hoje);
+  const revisoes = (rv.data ?? []) as Revisao[];
+  const revisaoActual = revisoes.find((v) => v.semana === segunda) ?? null;
+  const anteriores = revisoes.filter((v) => v.semana !== segunda);
+  const semanaAgora = resumoSemana(
+    { tarefas: (tf.data ?? []) as Tarefa[], habitos: (h.data ?? []) as Habito[], registos: (r.data ?? []) as Registo[] },
+    segunda,
+    diaDe,
+  );
+  const idsDimensoes = DIMENSOES.map((d) => d.id);
+  const foco = avaliacao
+    ? avaliacao.prioridades.length > 0
+      ? avaliacao.prioridades
+      : maisBaixas({ notas: avaliacao.notas, prioridades: [] }, idsDimensoes)
+    : [];
   const sp = await searchParams;
   const dataLonga = new Intl.DateTimeFormat(idioma === 'en' ? 'en-GB' : 'pt-PT', {
     weekday: 'long',
@@ -98,6 +146,16 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
           <MensagemErro erro={um(sp.erro)} idioma={idioma} />
           {falhou && <Aviso tipo="erro">{x(T.erros.sistema)}</Aviso>}
         </div>
+
+        {!avaliacao && !falhou && (
+          <section id="descoberta" aria-labelledby="h-descoberta" className="mt-8 scroll-mt-24 border border-[color:var(--on-surface)] p-5 sm:p-8">
+            <h2 id="h-descoberta" className="font-display text-2xl font-semibold tracking-[-0.02em]">{x(T.descoberta)}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-[color:var(--muted)]">{x(T.descobertaLead)}</p>
+            <div className="mt-6 max-w-2xl">
+              <FormDescoberta idioma={idioma} inicial={null} />
+            </div>
+          </section>
+        )}
 
         {/* Progresso: só contagens reais */}
         <section aria-labelledby="h-progresso" className="mt-8">
@@ -169,22 +227,6 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
                 </Botao>
               </div>
             </form>
-
-            {p.proximas.length > 0 && (
-              <details className="mt-6">
-                <summary className="min-h-11 cursor-pointer py-2 text-sm text-[color:var(--muted)]">
-                  {x(T.proximas)} ({p.proximas.length})
-                </summary>
-                <ul className="mt-2 space-y-1 text-sm">
-                  {p.proximas.map((t) => (
-                    <li key={t.id} className="flex gap-3">
-                      <span className="w-24 shrink-0 text-[color:var(--muted)] tabular-nums">{t.data}</span>
-                      <span>{t.titulo}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
 
             {p.feitasHoje.length > 0 && (
               <details className="mt-6">
@@ -364,6 +406,141 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
             </form>
           </details>
         </section>
+
+
+        {/* Próximos 7 dias */}
+        <section id="agenda" aria-labelledby="h-agenda" className="mt-16 scroll-mt-24">
+          <h2 id="h-agenda" className="font-display text-2xl font-semibold tracking-[-0.02em]">{x(T.semana)}</h2>
+          <ol className="mt-6 grid gap-px border border-[color:var(--border)] bg-[color:var(--border)] sm:grid-cols-7">
+            {agenda.dias.map((d) => (
+              <li key={d.dia} className="bg-[color:var(--surface)] p-3 sm:min-h-32">
+                <p className="rule-label text-[color:var(--muted)]">{dataCurta(d.dia)}</p>
+                {d.tarefas.length === 0 ? (
+                  <p className="mt-2 text-xs text-[color:var(--muted)]">{x(T.semanaVazia)}</p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {d.tarefas.map((t) => (
+                      <li key={t.id} className="break-words">{t.titulo}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+          {agenda.depois > 0 && (
+            <p className="mt-3 text-xs text-[color:var(--muted)]">
+              {x(T.maisTarde)}: {agenda.depois}
+            </p>
+          )}
+        </section>
+
+        {/* Revisão semanal */}
+        <section id="revisao" aria-labelledby="h-revisao" className="mt-16 scroll-mt-24">
+          <h2 id="h-revisao" className="font-display text-2xl font-semibold tracking-[-0.02em]">{x(T.revisao)}</h2>
+          <p className="mt-2 max-w-2xl text-sm text-[color:var(--muted)]">{x(T.revisaoLead)}</p>
+          <p className="mt-4 text-sm">
+            <span className="font-semibold">
+              {x(T.semanaDe)} {dataCurta(segunda)}
+            </span>
+            <span className="text-[color:var(--muted)]">
+              {' · '}
+              {semanaAgora.tarefas_feitas} {x(T.tarefasFeitas)} · {semanaAgora.habitos_feitos}/{semanaAgora.habitos_meta} {x(T.diasHabito)}
+            </span>
+          </p>
+          {revisaoActual && <p className="mt-3 text-xs text-[color:var(--muted)]">{x(T.revisaoGuardada)}</p>}
+          <form action={guardarRevisao} className="mt-4 grid max-w-3xl gap-4 sm:grid-cols-2">
+            <Texto rotulo={x(T.correuBem)} name="correu_bem" maxLength={1000} defaultValue={revisaoActual?.correu_bem ?? ''} />
+            <Texto rotulo={x(T.travou)} name="travou" maxLength={1000} defaultValue={revisaoActual?.travou ?? ''} />
+            <Texto rotulo={x(T.aprendi)} name="aprendi" maxLength={1000} defaultValue={revisaoActual?.aprendi ?? ''} />
+            <Texto rotulo={x(T.foco)} name="foco" maxLength={300} defaultValue={revisaoActual?.foco ?? ''} />
+            <div className="sm:col-span-2">
+              <Botao>{x(T.guardarRevisao)}</Botao>
+            </div>
+          </form>
+          {anteriores.length > 0 && (
+            <details className="mt-6 max-w-3xl">
+              <summary className="min-h-11 cursor-pointer py-2 text-sm text-[color:var(--muted)]">
+                {x(T.revisoesAnteriores)} ({anteriores.length})
+              </summary>
+              <ul className="mt-2 space-y-4">
+                {anteriores.map((v) => (
+                  <li key={v.semana} className="border-t border-[color:var(--border)] pt-3 text-sm">
+                    <p className="font-semibold">
+                      {x(T.semanaDe)} {dataCurta(v.semana)}
+                      <span className="font-normal text-[color:var(--muted)]">
+                        {' · '}
+                        {v.tarefas_feitas} {x(T.tarefasFeitas)} · {v.habitos_feitos}/{v.habitos_meta} {x(T.diasHabito)}
+                      </span>
+                    </p>
+                    {(
+                      [
+                        [T.correuBem, v.correu_bem],
+                        [T.travou, v.travou],
+                        [T.aprendi, v.aprendi],
+                        [T.foco, v.foco],
+                      ] as const
+                    )
+                      .filter(([, valor]) => valor)
+                      .map(([rotulo, valor]) => (
+                        <p key={rotulo.pt} className="mt-1 whitespace-pre-line">
+                          <span className="text-[color:var(--muted)]">{x(rotulo)}:</span> {valor}
+                        </p>
+                      ))}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+
+        {/* Descoberta guardada */}
+        {avaliacao && (
+          <section id="descoberta" aria-labelledby="h-descoberta" className="mt-16 scroll-mt-24">
+            <h2 id="h-descoberta" className="font-display text-2xl font-semibold tracking-[-0.02em]">{x(T.descoberta)}</h2>
+            <p className="mt-2 text-xs text-[color:var(--muted)]">
+              {x(T.avaliadoEm)} {dataCurta(diaDe(avaliacao.criado_em))}
+              {avaliacao.prioridades.length === 0 && ` · ${x(T.semPrioridades)}`}
+            </p>
+            <ul
+              className={cn(
+                'mt-6 grid gap-px border border-[color:var(--border)] bg-[color:var(--border)]',
+                foco.length === 2 && 'md:grid-cols-2',
+                foco.length >= 3 && 'md:grid-cols-3',
+              )}
+            >
+              {foco.map((id) => {
+                const d = DIMENSOES.find((dim) => dim.id === id);
+                if (!d) return null;
+                const accao = tx(d.primeiraAccao, idioma);
+                return (
+                  <li key={id} className="flex flex-col gap-3 bg-[color:var(--surface)] p-5">
+                    <p className="rule-label flex justify-between gap-2 text-[color:var(--muted)]">
+                      <span>{tx(d.nome, idioma)}</span>
+                      <span className="tabular-nums">{avaliacao.notas[id]}/10</span>
+                    </p>
+                    <p className="text-sm">
+                      <span className="font-semibold">{x(T.primeiroPasso)}:</span> {accao}
+                    </p>
+                    <form action={criarTarefa} className="mt-auto pt-2">
+                      <input type="hidden" name="titulo" value={accao.slice(0, 200)} />
+                      <input type="hidden" name="data" value={hoje} />
+                      <Botao variante="linha">
+                        <Plus className="size-4" aria-hidden />
+                        {x(T.porNaMissao)}
+                      </Botao>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+            <details className="mt-6 max-w-2xl">
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">{x(T.refazer)}</summary>
+              <div className="mt-3">
+                <FormDescoberta idioma={idioma} inicial={{ notas: avaliacao.notas, prioridades: avaliacao.prioridades }} />
+              </div>
+            </details>
+          </section>
+        )}
 
         {/* Conta */}
         <section id="conta" aria-labelledby="h-conta" className="mt-20 scroll-mt-24 border-t border-[color:var(--border)] pt-8">

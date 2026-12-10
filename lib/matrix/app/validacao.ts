@@ -125,3 +125,46 @@ export function ultimosSeteDias(hoje: string): string[] {
 export function diaPermitido(dia: string, hoje: string): boolean {
   return ultimosSeteDias(hoje).includes(dia);
 }
+
+/** As 10 dimensões que a 0036 aceita (mesma lista de content/matrix.ts). */
+export const IDS_DIMENSOES = [
+  'financas', 'intelecto', 'carreira', 'educacao', 'relacoes',
+  'espiritualidade', 'disciplina', 'tempo', 'saude', 'satisfacao',
+] as const;
+
+/**
+ * Lê a autoavaliação de um formulário: `nota_<dimensão>` (1–10 ou vazio) e
+ * `prioridade` repetido (até 3, cada uma tem de ter nota). Devolve `null` se
+ * algo não bater certo ou se não houver nenhuma nota.
+ */
+export function lerAvaliacao(fd: FormData): { notas: Record<string, number>; prioridades: string[] } | null {
+  const notas: Record<string, number> = {};
+  for (const id of IDS_DIMENSOES) {
+    const bruto = fd.get(`nota_${id}`);
+    if (bruto === null || bruto === '') continue;
+    if (typeof bruto !== 'string' || !/^(10|[1-9])$/.test(bruto)) return null;
+    notas[id] = Number(bruto);
+  }
+  if (Object.keys(notas).length === 0) return null;
+  const prioridades = fd.getAll('prioridade');
+  if (prioridades.length > 3) return null;
+  const vistas = new Set<string>();
+  for (const p of prioridades) {
+    if (typeof p !== 'string' || !(p in notas) || vistas.has(p)) return null;
+    vistas.add(p);
+  }
+  return { notas, prioridades: [...vistas] };
+}
+
+export const esquemaRevisao = z.object({
+  correu_bem: opcional(1000),
+  travou: opcional(1000),
+  aprendi: opcional(1000),
+  foco: opcional(300),
+});
+
+/** A segunda-feira da semana de um dia AAAA-MM-DD. */
+export function inicioSemana(dia: string): string {
+  const semana = new Date(`${dia}T00:00:00Z`).getUTCDay(); // 0 = domingo
+  return somarDias(dia, -((semana + 6) % 7));
+}
