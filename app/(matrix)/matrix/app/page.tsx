@@ -8,7 +8,7 @@ import { Navegacao } from '@/components/matrix/app/Navegacao';
 import { Botao } from '@/components/matrix/app/Botao';
 import { EmBreve, MensagemErro, SEM_INDICE, um, type Procura } from '@/components/matrix/app/comum';
 import { apagarConta, sair } from '@/lib/matrix/app/conta';
-import { guardarPreferencias } from '@/lib/matrix/app/preferencias';
+import { guardarPerfil, guardarPreferencias } from '@/lib/matrix/app/preferencias';
 import {
   alternarRegisto,
   alternarTarefa,
@@ -27,6 +27,9 @@ import { CATEGORIAS, ESTADOS, T, tt } from '@/lib/matrix/app/textos';
 import { diaNoFuso, inicioSemana, somarDias } from '@/lib/matrix/app/validacao';
 import { maisBaixas } from '@/lib/matrix/avaliacao';
 import { cn } from '@/lib/utils/cn';
+
+/** Os fusos que o servidor conhece (MATRIX-65). */
+const FUSOS: readonly string[] = Intl.supportedValuesOf('timeZone');
 
 export const metadata: Metadata = { title: 'My Life Command Center · Made In Mindset', ...SEM_INDICE };
 export const dynamic = 'force-dynamic';
@@ -151,6 +154,7 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
           <MensagemErro erro={um(sp.erro)} idioma={idioma} />
           {falhou && <Aviso tipo="erro">{x(T.erros.sistema)}</Aviso>}
           {um(sp.aviso) === 'lembretes' && <Aviso tipo="ok">{x(T.lembretesGuardados)}</Aviso>}
+          {um(sp.aviso) === 'perfil' && <Aviso tipo="ok">{x(T.perfilGuardado)}</Aviso>}
         </div>
 
         {!avaliacao && !falhou && (
@@ -552,6 +556,16 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
         <section id="conta" aria-labelledby="h-conta" className="mt-20 scroll-mt-24 border-t border-[color:var(--border)] pt-8">
           <h2 id="h-conta" className="font-display text-xl font-semibold">{x(T.conta)}</h2>
           <p className="mt-2 text-sm text-[color:var(--muted)]">{pessoa.email}</p>
+          <form id="perfil" action={guardarPerfil} className="mt-8 grid max-w-xl scroll-mt-24 gap-4">
+            <h3 className="font-semibold">{x(T.perfil)}</h3>
+            <p className="-mt-2 text-sm text-[color:var(--muted)]">{x(T.perfilLead)}</p>
+            <Campo rotulo={x(T.nome)} name="nome" required maxLength={80} defaultValue={pessoa.nome} autoComplete="name" />
+            <Escolha rotulo={x(T.idiomaPreferido)} name="idioma" defaultValue={idioma} opcoes={[{ valor: 'pt', nome: 'Português' }, { valor: 'en', nome: 'English' }]} />
+            <Escolha rotulo={x(T.fuso)} name="fuso" defaultValue={pessoa.fuso} opcoes={(FUSOS.includes(pessoa.fuso) ? FUSOS : [pessoa.fuso, ...FUSOS]).map((f) => ({ valor: f, nome: f.replace(/_/g, ' ') }))} />
+            <div>
+              <Botao variante="linha">{x(T.guardar)}</Botao>
+            </div>
+          </form>
           <form id="lembretes" action={guardarPreferencias} className="mt-8 max-w-xl scroll-mt-24 space-y-3">
             <h3 className="font-semibold">{x(T.lembretes)}</h3>
             <p className="text-sm text-[color:var(--muted)]">{x(T.lembretesLead)}</p>

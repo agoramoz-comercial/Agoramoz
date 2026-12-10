@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  esquemaPerfil,
   diaNoFuso,
   diaPermitido,
   esquemaCriarConta,
@@ -56,5 +57,16 @@ describe('MATRIX-12 validação', () => {
     expect(diaPermitido('2026-03-02', '2026-03-02')).toBe(true);
     expect(diaPermitido('2026-03-03', '2026-03-02')).toBe(false);
     expect(diaPermitido('2026-02-23', '2026-03-02')).toBe(false);
+  });
+});
+
+describe('esquemaPerfil (MATRIX-65)', () => {
+  it('aceita nome, idioma e fuso válidos', () => {
+    expect(esquemaPerfil.safeParse({ nome: ' Ana ', idioma: 'en', fuso: 'Europe/Lisbon' })).toMatchObject({ success: true, data: { nome: 'Ana' } });
+  });
+  it('recusa fuso inventado, idioma fora da lista e nome vazio', () => {
+    expect(esquemaPerfil.safeParse({ nome: 'Ana', idioma: 'pt', fuso: 'Marte/Base' }).success).toBe(false);
+    expect(esquemaPerfil.safeParse({ nome: 'Ana', idioma: 'fr', fuso: 'Africa/Maputo' }).success).toBe(false);
+    expect(esquemaPerfil.safeParse({ nome: '  ', idioma: 'pt', fuso: 'Africa/Maputo' }).success).toBe(false);
   });
 });
