@@ -12,7 +12,7 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 - **Painel** (`app/(matrix)/matrix/app/page.tsx`, escritas em `lib/matrix/app/dados.ts`):
   missão de hoje, objetivos com estado e critério, tarefas ligadas a objetivos,
   hábitos com registo dos últimos 7 dias.
-- **Base** (`supabase/migrations/0034_matrix_vida.sql`): 4 tabelas `matrix_*`,
+- **Base** (`supabase/migrations/0035_matrix_vida.sql`): 4 tabelas `matrix_*`,
   RLS só para o dono (a equipa não vê), limites por pessoa, cascata ao apagar a conta.
 
 ## Segurança
@@ -27,7 +27,7 @@ Página pública em `/matrix` e `/en/matrix` (Fase 0) e contas com painel em
 
 ## Activar em produção
 
-1. Aplicar `supabase/migrations/0034_matrix_vida.sql` no projecto Supabase.
+1. Aplicar `supabase/migrations/0035_matrix_vida.sql` no projecto Supabase.
 2. Vercel → Environment Variables (Production): `MATRIX_CONTAS` = `on`.
    Já existem `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e a chave Resend.
 3. Publicar de novo e criar uma conta de teste com um e-mail próprio.
@@ -38,8 +38,8 @@ Desligar: `MATRIX_CONTAS=off` e publicar. As páginas mostram «em breve»; os d
 
 ```
 psql -f supabase/testes/stub-auth.sql
-psql -f supabase/migrations/0034_matrix_vida.sql
-psql -At -f supabase/testes/0034_matrix_rls.sql
+psql -f supabase/migrations/0035_matrix_vida.sql
+psql -At -f supabase/testes/0035_matrix_rls.sql
 ```
 
 ## Limitações conhecidas

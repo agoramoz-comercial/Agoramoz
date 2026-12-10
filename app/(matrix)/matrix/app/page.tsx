@@ -36,7 +36,7 @@ export default async function Painel({ searchParams }: { searchParams: Procura }
   const x = (b: { pt: string; en: string }) => tt(b, idioma);
   const hoje = diaNoFuso(new Date(), pessoa.fuso);
 
-  // Tudo pela sessão da pessoa: a RLS da 0034 só devolve o que é dela.
+  // Tudo pela sessão da pessoa: a RLS da 0035 só devolve o que é dela.
   const [o, tp, tf, h, r] = await Promise.all([
     supabase.from('matrix_objetivos').select('id,titulo,categoria,criterio,prioridade,data_alvo,estado,criado_em').limit(200),
     supabase.from('matrix_tarefas').select('id,objetivo_id,titulo,data,feita_em,criado_em').is('feita_em', null).limit(1000),

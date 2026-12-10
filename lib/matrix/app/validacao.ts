@@ -3,7 +3,7 @@ import { IDS_CATEGORIAS, IDS_ESTADOS, PAISES } from './textos';
 
 /**
  * MATRIX-12 — Validação de tudo o que entra pelas Server Actions do Made In
- * Mindset. A base volta a validar (checks da 0034); isto dá mensagens certas e
+ * Mindset. A base volta a validar (checks da 0035); isto dá mensagens certas e
  * recusa cedo. Puro, sem Next nem Supabase, para ser testado.
  */
 

@@ -1,5 +1,5 @@
--- Teste da RLS da 0034 num Postgres local (não no Supabase). Ver docs/MATRIX.md.
--- 1) psql -f supabase/testes/stub-auth.sql  2) aplicar 0034  3) psql -At -f supabase/testes/0034_matrix_rls.sql
+-- Teste da RLS da 0035 num Postgres local (não no Supabase). Ver docs/MATRIX.md.
+-- 1) psql -f supabase/testes/stub-auth.sql  2) aplicar 0035  3) psql -At -f supabase/testes/0035_matrix_rls.sql
 \set ON_ERROR_STOP 0
 \set A '00000000-0000-0000-0000-00000000000a'
 \set B '00000000-0000-0000-0000-00000000000b'

@@ -404,7 +404,7 @@ const serverSchema = z
     // ── Made In Mindset (/matrix): contas públicas (MATRIX-10) ──────────────
     /**
      * `on` abre a criação de contas, a entrada e o painel em /matrix/app.
-     * Exige a migração 0034, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+     * Exige a migração 0035, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
      * `SUPABASE_SERVICE_ROLE_KEY` e `RESEND_API_KEY` (o e-mail de confirmação
      * sai pela Resend, não pelo Supabase). `off` mostra «em breve». Ver docs/MATRIX.md.
      */
