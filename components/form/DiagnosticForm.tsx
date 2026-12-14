@@ -44,6 +44,7 @@ import { IMPROVEMENT_GOALS, SITE } from '@/content/site';
 import { track } from '@/lib/analytics/track';
 import { lerAtribuicao } from '@/lib/attribution/storage';
 import { cn } from '@/lib/utils/cn';
+import { BLOQUEIOS, DECISOES, SISTEMAS, doCampo, paraCampo } from '@/content/i18n/diagnostico-opcoes';
 import { urlWhatsapp } from '@/lib/email/whatsapp';
 
 const DRAFT_KEY = 'agoramoz:diagnostico:rascunho';
@@ -876,23 +877,17 @@ export function DiagnosticForm({
           {cartao === 'impacto' && (
             <div className="grid gap-6">
               <p className="text-sm text-[color:var(--muted)]">{t(FORM.impactoIntro, idioma)}</p>
-              <Field
-                label={t(FORM.impacto, idioma)}
+              <Escolhas
+                legenda={t(FORM.impacto, idioma)}
+                dica={t(FORM.impactoOpcionalDica, idioma)}
+                opcoes={BLOQUEIOS}
+                valor={impacto}
                 idioma={idioma}
-                hint={t(FORM.impactoOpcionalDica, idioma)}
-                error={errors.problemImpact?.message}
-              >
-                {({ id, describedBy, invalid }) => (
-                  <textarea
-                    id={id}
-                    aria-describedby={[describedBy, `${formId}-aviso-seg`].filter(Boolean).join(' ')}
-                    aria-invalid={invalid}
-                    rows={4}
-                    className={inputClass}
-                    {...form.register('problemImpact')}
-                  />
-                )}
-              </Field>
+                aoMudar={(v) => {
+                  form.setValue('problemImpact', v, { shouldValidate: true });
+                  markStarted();
+                }}
+              />
               <fieldset aria-describedby={`${formId}-cons-dica`} className="border-0 p-0">
                 <legend className="text-sm font-medium">{t(FORM.consequencia, idioma)}</legend>
                 <p id={`${formId}-cons-dica`} className="mt-1 text-sm text-[color:var(--muted)]">
@@ -930,42 +925,27 @@ export function DiagnosticForm({
                   })}
                 </div>
               </fieldset>
-              <div className="grid gap-6 sm:grid-cols-2">
-                <Field
-                  label={t(FORM.sistemas, idioma)}
-                  idioma={idioma}
-                  hint={t(FORM.sistemasDica, idioma)}
-                  error={errors.currentSystems?.message}
-                >
-                  {({ id, describedBy, invalid }) => (
-                    <input
-                      id={id}
-                      aria-describedby={[describedBy, `${formId}-aviso-seg`].filter(Boolean).join(' ')}
-                      aria-invalid={invalid}
-                      maxLength={300}
-                      className={inputClass}
-                      {...form.register('currentSystems')}
-                    />
-                  )}
-                </Field>
-                <Field
-                  label={t(FORM.decisao, idioma)}
-                  idioma={idioma}
-                  hint={t(FORM.decisaoDica, idioma)}
-                  error={errors.desiredDecision?.message}
-                >
-                  {({ id, describedBy, invalid }) => (
-                    <input
-                      id={id}
-                      aria-describedby={[describedBy, `${formId}-aviso-seg`].filter(Boolean).join(' ')}
-                      aria-invalid={invalid}
-                      maxLength={300}
-                      className={inputClass}
-                      {...form.register('desiredDecision')}
-                    />
-                  )}
-                </Field>
-              </div>
+              <Escolhas
+                legenda={t(FORM.sistemas, idioma)}
+                dica={t(FORM.sistemasDica, idioma)}
+                opcoes={SISTEMAS}
+                valor={sistemas}
+                idioma={idioma}
+                aoMudar={(v) => {
+                  form.setValue('currentSystems', v, { shouldValidate: true });
+                  markStarted();
+                }}
+              />
+              <ChipGroup
+                legend={t(FORM.decisaoDica, idioma)}
+                columns={2}
+                value={doCampo(DECISOES, decisao)[0] ?? null}
+                onChange={(id) => {
+                  form.setValue('desiredDecision', paraCampo(DECISOES, id ? [id] : []), { shouldValidate: true });
+                  markStarted();
+                }}
+                options={DECISOES.map((d) => ({ value: d.id, label: t(d.texto, idioma) }))}
+              />
               <p id={`${formId}-aviso-seg`} className="text-sm text-[color:var(--muted)]">
                 {t(FORM.avisoSeguranca, idioma)}
               </p>
@@ -1149,5 +1129,52 @@ export function DiagnosticForm({
         )}
       </div>
     </form>
+  );
+}
+
+/** Escolha múltipla em cartões: guarda o texto em português das opções marcadas. */
+function Escolhas({
+  legenda,
+  dica,
+  opcoes,
+  valor,
+  idioma,
+  aoMudar,
+}: {
+  legenda: string;
+  dica: string;
+  opcoes: typeof BLOQUEIOS;
+  valor: string;
+  idioma: Lingua;
+  aoMudar: (v: string) => void;
+}) {
+  const ids = doCampo(opcoes, valor);
+  return (
+    <fieldset className="border-0 p-0">
+      <legend className="text-sm font-medium">{legenda}</legend>
+      <p className="mt-1 text-sm text-[color:var(--muted)]">{dica}</p>
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+        {opcoes.map((op) => {
+          const marcado = ids.includes(op.id);
+          return (
+            <label
+              key={op.id}
+              className={cn(
+                'flex min-h-11 cursor-pointer items-center gap-3 rounded-[--radius-sm] border px-4 py-3 text-[0.9375rem]',
+                marcado ? 'border-[color:var(--accent)] bg-[color:var(--color-signal-600)] text-white' : 'border-[color:var(--border)]',
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={marcado}
+                onChange={(e) => aoMudar(paraCampo(opcoes, e.target.checked ? [...ids, op.id] : ids.filter((v) => v !== op.id)))}
+                className="size-4 shrink-0 accent-[color:var(--color-ink-900)]"
+              />
+              {t(op.texto, idioma)}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
