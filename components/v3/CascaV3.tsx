@@ -47,6 +47,11 @@ export function CascaV3({
     { rotulo: x.nav.como, ...p('/como-trabalhamos') },
     { rotulo: x.nav.projetos, ...p('/projetos') },
     { rotulo: x.nav.news, ...p('/news') },
+    {
+      rotulo:
+        lingua === 'pt' ? 'Loja' : lingua === 'fr' ? 'Boutique' : lingua === 'es' ? 'Tienda' : lingua === 'de' ? 'Shop' : lingua === 'ar' ? 'المتجر' : 'Store',
+      ...p('/loja'),
+    },
     { rotulo: x.nav.contactos, ...p('/contactos') },
   ];
   const ano = new Date().getFullYear();
@@ -73,11 +78,7 @@ export function CascaV3({
   })();
 
   return (
-    <div
-      lang={NOME_DA_LINGUA[lingua].hreflang}
-      dir={direcaoDe(lingua)}
-      className={`v3 ${arabe.variable} min-h-screen overflow-x-clip`}
-    >
+    <div lang={NOME_DA_LINGUA[lingua].hreflang} dir={direcaoDe(lingua)} className={`v3 ${arabe.variable} min-h-screen overflow-x-clip`}>
       <a
         href="#conteudo"
         className="fixed start-4 top-4 z-[300] -translate-y-24 rounded-full bg-[var(--v3-papel)] px-4 py-2 text-sm text-[var(--v3-noite)] focus:translate-y-0"

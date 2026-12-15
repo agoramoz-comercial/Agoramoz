@@ -1,3 +1,4 @@
+import { CATALOGO } from '@/content/loja/catalogo';
 import type { MetadataRoute } from 'next';
 import { COUNTRIES, COUNTRY_CODES, GLOBAL_CODES, SECTOR_PAGES, SOLUTIONS, mercadosDoSector } from '@/content/registry';
 import { PERFIL } from '@/content/landing/perfil';
@@ -34,6 +35,7 @@ const REVISTO_EM = {
   '/civico': '2026-11-12',
   '/marcar': '2026-11-22',
   '/matrix': '2026-12-10',
+  '/loja': '2026-12-15',
 } as const;
 
 const em = (rota: keyof typeof REVISTO_EM) => new Date(REVISTO_EM[rota]);
@@ -56,6 +58,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute('/civico'), lastModified: em('/civico'), priority: 0.7 },
     { url: absolute('/marcar'), lastModified: em('/marcar'), priority: 0.7 },
     { url: absolute('/matrix'), lastModified: em('/matrix'), priority: 0.6 },
+    { url: absolute('/loja'), lastModified: em('/loja'), priority: 0.7 },
+    ...CATALOGO.map((p) => ({ url: absolute(`/loja/${p.id}`), lastModified: em('/loja'), priority: 0.6 })),
     // Página inicial v3 nas línguas sem o resto do site (fr, es, de, ar).
     ...(['/fr', '/es', '/de', '/ar'] as const).map((url) => ({ url: absolute(url), lastModified: em('/'), priority: 0.6 })),
   ];
@@ -100,9 +104,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const ingles: MetadataRoute.Sitemap = ROTAS_BILINGUES.map((rota) => {
     const par = porUrl.get(absolute(rota));
     // As soluções inglesas têm data própria (foram escritas depois das portuguesas).
-    const solucaoEn = rota.startsWith('/solucoes/')
-      ? SOLUTIONS_EN[rota.slice('/solucoes/'.length) as keyof typeof SOLUTIONS_EN]
-      : undefined;
+    const solucaoEn = rota.startsWith('/solucoes/') ? SOLUTIONS_EN[rota.slice('/solucoes/'.length) as keyof typeof SOLUTIONS_EN] : undefined;
     return {
       url: absolute(caminhoNoIdioma(rota, 'en')),
       lastModified: solucaoEn ? new Date(solucaoEn.updatedAt) : (par?.lastModified ?? em('/')),

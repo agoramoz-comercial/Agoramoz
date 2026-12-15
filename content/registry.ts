@@ -1,7 +1,4 @@
-import type {
-  Country, CountryCode, GlobalCountryCode, GlobalMarket,
-  Idioma, SectorPage, SectorSlug, SolutionPage, SolutionSlug,
-} from './types';
+import type { Country, CountryCode, GlobalCountryCode, GlobalMarket, Idioma, SectorPage, SectorSlug, SolutionPage, SolutionSlug } from './types';
 import { mz } from './countries/mz';
 import { pt } from './countries/pt';
 import { br } from './countries/br';
@@ -54,7 +51,16 @@ export const COUNTRIES: Record<CountryCode, Country> = { mz, pt, br };
  * no índice de `/global`.
  */
 export const GLOBAL_MARKETS: Record<GlobalCountryCode, GlobalMarket> = {
-  ch, sg, us, uk, de, fr, ae, sa, za, ca,
+  ch,
+  sg,
+  us,
+  uk,
+  de,
+  fr,
+  ae,
+  sa,
+  za,
+  ca,
 };
 
 /**
@@ -64,9 +70,7 @@ export const GLOBAL_MARKETS: Record<GlobalCountryCode, GlobalMarket> = {
  *
  * A ordem é a do scorecard da pesquisa, e é a ordem do índice de `/global`.
  */
-export const GLOBAL_CODES = [
-  'ch', 'sg', 'us', 'uk', 'de', 'fr', 'ae', 'sa', 'za', 'ca',
-] as const satisfies readonly GlobalCountryCode[];
+export const GLOBAL_CODES = ['ch', 'sg', 'us', 'uk', 'de', 'fr', 'ae', 'sa', 'za', 'ca'] as const satisfies readonly GlobalCountryCode[];
 
 export function isGlobalCode(value: string): value is GlobalCountryCode {
   return (GLOBAL_CODES as readonly string[]).includes(value);
@@ -82,20 +86,36 @@ export const COUNTRY_CODES = ['mz', 'pt', 'br'] as const satisfies readonly Coun
  * destes — o segmento estático ganharia silenciosamente. Verificado em teste.
  */
 export const RESERVED_TOP_LEVEL_SLUGS = [
-  'solucoes', 'sobre', 'contactos', 'diagnostico', 'como-trabalhamos',
-  'privacidade', 'termos', 'obrigado', 'api', 'setores', 'perfil',
+  'solucoes',
+  'sobre',
+  'contactos',
+  'diagnostico',
+  'como-trabalhamos',
+  'privacidade',
+  'termos',
+  'obrigado',
+  'api',
+  'setores',
+  'perfil',
   // `en` é o prefixo de idioma e `global` o nível de expansão. Ambos são
   // segmentos de topo e, sem estarem aqui, um código de país futuro com o
   // mesmo nome ganharia em silêncio à rota estática.
-  'en', 'global',
+  'en',
+  'global',
   // Página inicial v3 em seis línguas (2026): prefixos de língua, não países.
-  'fr', 'es', 'de', 'ar',
+  'fr',
+  'es',
+  'de',
+  'ar',
   // Marcação de conversas (Cal.com dentro do site).
   'marcar',
   // AGORAMOZ Moz News (lote N).
   'news',
+  // AGORAMOZ Skills Store.
+  'loja',
   // Website Final 2026: páginas de confiança.
-  'faq', 'seguranca-qualidade',
+  'faq',
+  'seguranca-qualidade',
   // TerraBuild: projetos demonstrativos (D-41).
   'projetos',
   // AGORAMOZ Cívico (D-43).
