@@ -37,6 +37,10 @@ export interface Produto {
   readonly ficheiros: readonly string[];
   /** Cor de destaque do cartão (tons da marca). */
   readonly cor: 'azul' | 'verde' | 'amarelo' | 'tinta';
+  /** `false` tira o produto da loja, do admin e do sitemap, sem apagar nada na base. */
+  readonly activo?: boolean;
+  /** Urgência verdadeira (prazo ou capacidade que a equipa cumpre). */
+  readonly urgencia?: Texto;
 }
 
 const ENTREGA_DOWNLOAD: Texto = {
@@ -60,7 +64,124 @@ const BONUS_SKILL: readonly Texto[] = [
   { pt: 'Actualizações da versão durante 12 meses', en: 'Version updates for 12 months' },
 ];
 
-export const CATALOGO: readonly Produto[] = [
+// ── Diagnóstico produtizado (Grand Slam Offer) ─────────────────────────────
+// Resultado sonhado: saber exactamente o que trava o crescimento e o que fazer
+// nos próximos 90 dias, com números. Probabilidade: método ZABATAINA com
+// evidência etiquetada e garantia. Tempo: 10 dias úteis. Esforço: uma
+// entrevista; o resto é connosco. O diagnóstico online gratuito passa a bónus
+// (adianta a entrevista) e a urgência é real: o crédito tem prazo e a agenda
+// tem um número fixo de vagas por mês, que a equipa cumpre.
+
+const REQUISITOS_DIAGNOSTICO: Texto = {
+  pt: 'Uma pessoa com decisão na empresa disponível para a entrevista, e acesso aos números básicos (vendas, custos, clientes). Funciona em Moçambique e fora, em português ou inglês.',
+  en: 'One decision-maker available for the interview, and access to the basic numbers (sales, costs, customers). Works in Mozambique and abroad, in Portuguese or English.',
+};
+
+const ENTREGA_DIAGNOSTICO: Texto = {
+  pt: 'Logo após o pagamento recebe por e-mail o recibo e a ligação do Cal.com para marcar a videochamada. Na chamada respondemos juntos ao diagnóstico, sem formulários para preencher sozinho. O relatório completo chega em até 10 dias úteis, seguido da sessão de apresentação.',
+  en: 'Right after payment you receive the receipt and a Cal.com link to book the video call by email. On the call we answer the diagnosis together, with no forms to fill in alone. The full report arrives within 10 working days, followed by the walkthrough session.',
+};
+
+const DIAGNOSTICOS: readonly Produto[] = [
+  {
+    id: 'diagnostico-completo',
+    tipo: 'servico',
+    nome: 'Diagnóstico Completo ZABATAINA',
+    linha: { pt: 'O diagnóstico de negócio que prometemos, feito pela equipa', en: 'The business diagnosis we promised, done by our team' },
+    resultado: {
+      pt: 'Saiba em 10 dias úteis o que trava o crescimento da sua empresa e as 3 decisões que valem mais nos próximos 90 dias, com números.',
+      en: 'Find out in 10 working days what is holding your business back and the 3 decisions worth most in the next 90 days, with numbers.',
+    },
+    descricao: {
+      pt: 'Entrevista estruturada com a direcção, análise das oito áreas do método ZABATAINA (mercado, oferta, vendas, marketing, operações, finanças, tecnologia e equipa) e um relatório executivo em A4 onde cada número leva a sua fonte. Termina com um plano de 90 dias priorizado e uma sessão para o pôr em marcha.',
+      en: 'A structured interview with leadership, analysis of the eight ZABATAINA areas (market, offer, sales, marketing, operations, finance, technology and team) and an A4 executive report where every number carries its source. It ends with a prioritised 90-day plan and a session to get it moving.',
+    },
+    precoCents: 29700,
+    precoConfirmado: false,
+    recebe: [
+      { pt: 'Entrevista de diagnóstico com a direcção (90 min, online ou em Maputo)', en: 'Diagnostic interview with leadership (90 min, online or in Maputo)' },
+      { pt: 'Análise das 8 áreas com o gargalo principal identificado', en: 'Analysis of the 8 areas with the main bottleneck identified' },
+      { pt: 'Relatório executivo A4: conclusão numa página, evidência etiquetada E1–E4', en: 'A4 executive report: conclusion on one page, evidence tagged E1–E4' },
+      { pt: 'Plano de 90 dias com as 3 decisões prioritárias, responsáveis e metas', en: '90-day plan with the 3 priority decisions, owners and targets' },
+      { pt: 'Sessão de apresentação e perguntas (60 min)', en: 'Walkthrough and Q&A session (60 min)' },
+    ],
+    bonus: [
+      {
+        pt: 'Bónus 1: o diagnóstico online gratuito, ligado ao seu processo (responde antes e a entrevista vai directa ao que importa)',
+        en: 'Bonus 1: the free online diagnosis, linked to your case (answer it first and the interview goes straight to what matters)',
+      },
+      {
+        pt: 'Bónus 2: matemática de viabilidade (meta reversa, ponto de equilíbrio e cenários) para a sua meta de receita',
+        en: 'Bonus 2: feasibility maths (reverse target, break-even and scenarios) for your revenue goal',
+      },
+      {
+        pt: 'Bónus 3: o valor pago desconta por inteiro num projecto de implementação contratado em 30 dias',
+        en: 'Bonus 3: the full fee is credited against an implementation project signed within 30 days',
+      },
+      { pt: 'Bónus 4: 30 dias de dúvidas por e-mail depois da apresentação', en: 'Bonus 4: 30 days of email questions after the walkthrough' },
+    ],
+    garantia: {
+      pt: 'Se o relatório não lhe der pelo menos 3 acções concretas, com números e responsável, devolvemos o valor total. Basta pedir até 7 dias depois da apresentação. [Proposta]',
+      en: 'If the report does not give you at least 3 concrete actions, with numbers and an owner, we refund the full fee. Just ask within 7 days of the walkthrough. [Proposal]',
+    },
+    urgencia: {
+      pt: 'Fazemos um número limitado de diagnósticos por mês para cumprir os 10 dias úteis. O crédito do bónus 3 vale 30 dias a partir da apresentação.',
+      en: 'We take a limited number of diagnoses per month to keep the 10-working-day promise. The bonus 3 credit is valid for 30 days from the walkthrough.',
+    },
+    entrega: ENTREGA_DIAGNOSTICO,
+    requisitos: REQUISITOS_DIAGNOSTICO,
+    ficheiros: [],
+    cor: 'azul',
+  },
+  {
+    id: 'diagnostico-90-dias',
+    tipo: 'servico',
+    nome: 'Diagnóstico + 90 Dias',
+    linha: { pt: 'Diagnóstico completo e acompanhamento da execução', en: 'Full diagnosis plus execution follow-up' },
+    resultado: {
+      pt: 'O diagnóstico completo e a equipa AGORAMOZ ao seu lado durante 90 dias, para que as 3 decisões passem do papel para os números.',
+      en: 'The full diagnosis plus the AGORAMOZ team beside you for 90 days, so the 3 decisions move from paper into the numbers.',
+    },
+    descricao: {
+      pt: 'Tudo o que vem no Diagnóstico Completo, mais três sessões mensais de acompanhamento em que medimos os indicadores do plano, corrigimos o rumo e actualizamos as prioridades.',
+      en: 'Everything in the Full Diagnosis, plus three monthly follow-up sessions where we measure the plan’s indicators, correct course and update priorities.',
+    },
+    precoCents: 99700,
+    precoConfirmado: false,
+    recebe: [
+      { pt: 'Tudo o que vem no Diagnóstico Completo ZABATAINA', en: 'Everything in the Full ZABATAINA Diagnosis' },
+      { pt: '3 sessões mensais de acompanhamento (60 min cada)', en: '3 monthly follow-up sessions (60 min each)' },
+      { pt: 'Painel de indicadores do plano, actualizado a cada sessão', en: 'Plan indicator dashboard, updated at each session' },
+      { pt: 'Revisão do plano ao dia 45, com novas prioridades se for preciso', en: 'Plan review on day 45, with new priorities if needed' },
+    ],
+    bonus: [
+      {
+        pt: 'Bónus 1: o diagnóstico online gratuito, ligado ao seu processo',
+        en: 'Bonus 1: the free online diagnosis, linked to your case',
+      },
+      { pt: 'Bónus 2: matemática de viabilidade para a sua meta de receita', en: 'Bonus 2: feasibility maths for your revenue goal' },
+      { pt: 'Bónus 3: dúvidas por e-mail durante os 90 dias', en: 'Bonus 3: email questions throughout the 90 days' },
+      {
+        pt: 'Bónus 4: o valor pago desconta por inteiro num projecto de implementação contratado até ao fim dos 90 dias',
+        en: 'Bonus 4: the full fee is credited against an implementation project signed before the 90 days end',
+      },
+    ],
+    garantia: {
+      pt: 'Se depois da apresentação do diagnóstico não quiser continuar, devolvemos a parte do acompanhamento. [Proposta]',
+      en: 'If after the diagnosis walkthrough you do not want to continue, we refund the follow-up part. [Proposal]',
+    },
+    urgencia: {
+      pt: 'O acompanhamento tem vagas contadas por trimestre, porque cada empresa tem a mesma equipa do princípio ao fim.',
+      en: 'Follow-up places are counted per quarter, because each company keeps the same team from start to finish.',
+    },
+    entrega: ENTREGA_DIAGNOSTICO,
+    requisitos: REQUISITOS_DIAGNOSTICO,
+    ficheiros: [],
+    cor: 'tinta',
+  },
+];
+
+export const TODOS_PRODUTOS: readonly Produto[] = [
   {
     id: 'codeforge-3000',
     tipo: 'skill',
@@ -87,6 +208,7 @@ export const CATALOGO: readonly Produto[] = [
     requisitos: REQUISITOS_SKILL,
     ficheiros: ['codeforge-3000.zip'],
     cor: 'azul',
+    activo: false,
   },
   {
     id: 'wie-x',
@@ -114,6 +236,7 @@ export const CATALOGO: readonly Produto[] = [
     requisitos: REQUISITOS_SKILL,
     ficheiros: ['wie-x.zip'],
     cor: 'verde',
+    activo: false,
   },
   {
     id: 'zabataina-3000',
@@ -141,6 +264,7 @@ export const CATALOGO: readonly Produto[] = [
     requisitos: REQUISITOS_SKILL,
     ficheiros: ['zabataina-3000.zip'],
     cor: 'amarelo',
+    activo: false,
   },
   {
     id: 'pacote-zabataina',
@@ -167,6 +291,7 @@ export const CATALOGO: readonly Produto[] = [
     requisitos: REQUISITOS_SKILL,
     ficheiros: ['codeforge-3000.zip', 'wie-x.zip', 'zabataina-3000.zip'],
     cor: 'tinta',
+    activo: false,
   },
   {
     id: 'arranque-guiado',
@@ -203,8 +328,13 @@ export const CATALOGO: readonly Produto[] = [
     requisitos: REQUISITOS_SKILL,
     ficheiros: ['codeforge-3000.zip', 'wie-x.zip', 'zabataina-3000.zip'],
     cor: 'azul',
+    activo: false,
   },
+  ...DIAGNOSTICOS,
 ];
+
+/** Só o que está à venda. As skills estão desligadas (dez. 2026); as linhas na base ficam intactas. */
+export const CATALOGO: readonly Produto[] = TODOS_PRODUTOS.filter((p) => p.activo !== false);
 
 export function produto(id: string): Produto | undefined {
   return CATALOGO.find((p) => p.id === id);

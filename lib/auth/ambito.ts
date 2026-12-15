@@ -18,6 +18,8 @@ export const ROTAS_COMERCIAL = [
   '/admin/contactos',
   '/admin/organizacoes',
   '/admin/propostas',
+  '/admin/diagnosticos-completos',
+  '/admin/diagnostico-relatorio',
   '/admin/agenda',
   '/admin/linkedin',
   '/admin/conta',

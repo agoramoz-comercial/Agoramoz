@@ -81,6 +81,11 @@ export function PaginaProduto({
             <Acordeao titulo={t(LOJA.entrega, idioma)}>{t(p.entrega, idioma)}</Acordeao>
             <Acordeao titulo={t(LOJA.requisitos, idioma)}>{t(p.requisitos, idioma)}</Acordeao>
           </div>
+          {p.urgencia && (
+            <p className="mt-5 rounded-xl border border-[#FFD21F]/60 bg-black/30 px-4 py-3 text-sm">
+              <span className="font-semibold text-[#FFD21F]">{t(LOJA.urgencia, idioma)}</span> {t(p.urgencia, idioma)}
+            </p>
+          )}
           <p className="mt-6 text-3xl font-semibold">
             {preco} <span className="text-base font-normal text-white/70">{t(LOJA.porPeca, idioma)}</span>
           </p>

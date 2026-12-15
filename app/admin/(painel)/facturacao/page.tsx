@@ -1,6 +1,8 @@
 import { Feedback } from '@/components/admin/Feedback';
 import { AdminHeading } from '@/components/admin/primitives';
 import { FilaFacturacao } from '@/components/admin/facturacao/Fila';
+import { PainelFinanceiro } from '@/components/admin/facturacao/PainelFinanceiro';
+import { lerFinanceiro } from '@/lib/erp/financeiro';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
 import { PASSO_0019 } from '@/lib/crm/activacao';
@@ -22,14 +24,17 @@ const OK = {
 export default async function FacturacaoPage({ searchParams }: { searchParams: Promise<{ estado?: string; ok?: string; erro?: string }> }) {
   const sessao = await requireStaff();
   const sp = await searchParams;
-  const lido = await lerFacturacao(await createSessionClient());
+  const sb = await createSessionClient();
+  const [lido, financeiro] = await Promise.all([lerFacturacao(sb), lerFinanceiro(sb)]);
   return (
     <>
       <AdminHeading
         titulo="Facturação"
-        descricao="As oportunidades ganhas no Pipeline, até serem facturadas. Emita a factura no seu programa de facturação ou com o contabilista e registe-a aqui; a exportação em CSV leva tudo para o contabilista. Quando houver ERP, liga-se a esta mesma fila."
+        descricao="Recebimentos PayPal, propostas e as oportunidades ganhas até serem facturadas. Cada diagnóstico pago entra aqui sozinho. Emita a factura no seu programa de facturação ou com o contabilista e registe-a aqui; a exportação em CSV leva tudo para o contabilista. Quando houver ERP, liga-se a esta mesma fila."
       />
       <Feedback erro={sp.erro} ok={sp.ok} textos={OK} />
+      <PainelFinanceiro r={financeiro} />
+      <h2 className="mb-3 text-lg font-semibold">A facturar</h2>
       {lido.estado === 'ok' ? (
         <FilaFacturacao
           linhas={lido.linhas}

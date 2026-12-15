@@ -67,8 +67,8 @@ describe('PayPal', () => {
     expect(basePaypal('live')).toBe('https://api-m.paypal.com');
   });
   it('a ordem usa o preço do catálogo e a encomenda como custom_id', () => {
-    const c = corpoDaOrdem(produto('pacote-zabataina')!, ENC, 'https://agoramoz.com/api/loja/confirmar', 'https://agoramoz.com/loja', 'pt');
-    expect(c.purchase_units[0]!.amount).toEqual({ currency_code: 'USD', value: '247.00' });
+    const c = corpoDaOrdem(produto('diagnostico-completo')!, ENC, 'https://agoramoz.com/api/loja/confirmar', 'https://agoramoz.com/loja', 'pt');
+    expect(c.purchase_units[0]!.amount).toEqual({ currency_code: 'USD', value: '297.00' });
     expect(c.purchase_units[0]!.custom_id).toBe(ENC);
   });
   it('conferirCaptura aceita só o pagamento exacto da encomenda', () => {
@@ -88,7 +88,7 @@ describe('PayPal', () => {
     });
     const r = await criarOrdem(
       { ambiente: 'sandbox', clientId: 'id-de-teste', segredo: 'segredo-de-teste', fetcher: fetcher as unknown as typeof fetch },
-      produto('wie-x')!,
+      produto('diagnostico-90-dias')!,
       ENC,
       'https://a/v',
       'https://a/c',
@@ -154,5 +154,20 @@ describe('gestão da loja no admin (0042)', async () => {
     expect(sql).toMatch(/enable row level security/);
     expect(sql).toMatch(/revoke all on public\.loja_produtos from anon, authenticated/);
     expect(sql).toMatch(/'skills-entrega', 'skills-entrega', false/);
+  });
+});
+
+describe('skills desligadas da venda', () => {
+  it('só os diagnósticos estão no catálogo; as skills continuam definidas mas inactivas', async () => {
+    const { TODOS_PRODUTOS } = await import('@/content/loja/catalogo');
+    expect(CATALOGO.map((p) => p.id)).toEqual(['diagnostico-completo', 'diagnostico-90-dias']);
+    expect(produto('codeforge-3000')).toBeUndefined();
+    expect(TODOS_PRODUTOS.filter((p) => p.activo === false)).toHaveLength(5);
+  });
+  it('o diagnóstico traz o gratuito como bónus, garantia e urgência', () => {
+    const d = produto('diagnostico-completo')!;
+    expect(d.tipo).toBe('servico');
+    expect(d.bonus[0]!.pt).toMatch(/gratuito/);
+    expect(d.urgencia).toBeDefined();
   });
 });

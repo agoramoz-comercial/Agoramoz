@@ -21,7 +21,7 @@ export default function ProdutoPage({ params, searchParams }: Props) {
           idioma="en"
           items={[
             { name: 'Home', path: '/en' },
-            { name: 'Skills Store', path: '/en/loja' },
+            { name: 'Full Diagnosis', path: '/en/loja' },
             { name: nome, path: `/en/loja/${id}` },
           ]}
           className="mb-6"

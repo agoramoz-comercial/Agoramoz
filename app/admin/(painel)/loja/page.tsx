@@ -62,7 +62,7 @@ export default async function LojaAdminPage({ searchParams }: { searchParams: Pr
     <>
       <AdminHeading
         titulo="Loja"
-        descricao="Preços, ficheiros e vendas da AGORAMOZ Skills Store (PayPal). Cada venda paga cria o contacto e uma oportunidade «ganho», e a skill segue logo para o e-mail do cliente."
+        descricao="Preços e vendas dos diagnósticos pagos (PayPal). Cada venda paga cria o contacto e uma oportunidade «ganho», que entra logo na fila de Facturação. As skills estão desligadas da venda."
       />
       <Feedback erro={q.erro} ok={q.ok} textos={OK} />
 
