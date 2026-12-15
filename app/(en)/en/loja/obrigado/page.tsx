@@ -14,7 +14,7 @@ export default function ObrigadoPage({ searchParams }: { searchParams: Promise<R
           idioma="en"
           items={[
             { name: 'Home', path: '/en' },
-            { name: 'Skills Store', path: '/en/loja' },
+            { name: 'Full Diagnosis', path: '/en/loja' },
             { name: 'Thank you', path: '/en/loja/obrigado' },
           ]}
           className="mb-6"

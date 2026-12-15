@@ -211,6 +211,7 @@ async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
         `Thank you for buying ${p.nome} (${precoUsd(enc.valor_cents)}).`,
         p.ficheiros.length ? `Your private download link (valid ${VALIDADE_DOWNLOAD_DIAS} days, up to ${LIMITE_DOWNLOADS} downloads): ${link}` : '',
         p.tipo === 'servico' ? `Book your first session here: ${marcar}` : '',
+        p.id.startsWith('diagnostico') ? `Bonus: answer the free online diagnosis before the interview: ${SITE_URL}/en/diagnostico` : '',
         'Any questions, just reply to this email.',
         '— AGORAMOZ',
       ]
@@ -219,6 +220,7 @@ async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
         `Obrigado pela compra de ${p.nome} (${precoUsd(enc.valor_cents)}).`,
         p.ficheiros.length ? `A sua ligação privada de download (válida ${VALIDADE_DOWNLOAD_DIAS} dias, até ${LIMITE_DOWNLOADS} transferências): ${link}` : '',
         p.tipo === 'servico' ? `Marque aqui a primeira sessão: ${marcar}` : '',
+        p.id.startsWith('diagnostico') ? `Bónus: responda ao diagnóstico online gratuito antes da entrevista: ${SITE_URL}/diagnostico` : '',
         'Qualquer dúvida, responda a este e-mail.',
         '— AGORAMOZ',
       ];
