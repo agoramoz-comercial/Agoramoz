@@ -124,3 +124,35 @@ describe('migração 0041', () => {
     expect(corpo).toContain("'ganho'");
   });
 });
+
+describe('gestão da loja no admin (0042)', async () => {
+  const { lerPrecoUsd, extensaoPermitida, caminhoDoFicheiro } = await import('./admin-regras');
+  const { readFileSync } = await import('node:fs');
+
+  it('lê preços em USD e recusa valores estranhos', () => {
+    expect(lerPrecoUsd('97')).toBe(9700);
+    expect(lerPrecoUsd('97,50')).toBe(9750);
+    expect(lerPrecoUsd('US$ 1247')).toBe(124700);
+    expect(lerPrecoUsd('0.5')).toBeNull();
+    expect(lerPrecoUsd('-10')).toBeNull();
+    expect(lerPrecoUsd('abc')).toBeNull();
+    expect(lerPrecoUsd('97.123')).toBeNull();
+  });
+
+  it('só aceita formatos de entrega e mantém o ficheiro na pasta do produto', () => {
+    expect(extensaoPermitida('codeforge.zip')).toBe(true);
+    expect(extensaoPermitida('guia.PDF')).toBe(true);
+    expect(extensaoPermitida('virus.exe')).toBe(false);
+    const c = caminhoDoFicheiro('wie-x', '../../etc/passwd é.zip', 1);
+    expect(c.startsWith('wie-x/1-')).toBe(true);
+    expect(c.slice('wie-x/'.length)).not.toContain('/');
+    expect(c).not.toContain('..');
+  });
+
+  it('a migração 0042 fecha a tabela e cria o bucket privado', () => {
+    const sql = readFileSync('supabase/migrations/0042_loja_produtos.sql', 'utf8');
+    expect(sql).toMatch(/enable row level security/);
+    expect(sql).toMatch(/revoke all on public\.loja_produtos from anon, authenticated/);
+    expect(sql).toMatch(/'skills-entrega', 'skills-entrega', false/);
+  });
+});

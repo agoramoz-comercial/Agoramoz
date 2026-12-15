@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Grid2x2, Info, MessageCircle, Package, Wrench } from 'lucide-react';
-import { CATALOGO, CATEGORIAS, precoUsd, type TipoProduto } from '@/content/loja/catalogo';
+import { CATEGORIAS, precoUsd, type Produto, type TipoProduto } from '@/content/loja/catalogo';
 import { LOJA } from '@/content/i18n/loja';
 import { t } from '@/lib/i18n/texto';
 import { cn } from '@/lib/utils/cn';
@@ -12,9 +12,9 @@ import { Visual } from './Visual';
 type Filtro = 'todas' | TipoProduto;
 
 /** Grelha do catálogo em painel de vidro fosco (referência «Get inspired»). */
-export function GrelhaLoja({ idioma, base, whatsapp }: { idioma: 'pt' | 'en'; base: string; whatsapp: string }) {
+export function GrelhaLoja({ idioma, base, whatsapp, produtos }: { idioma: 'pt' | 'en'; base: string; whatsapp: string; produtos: readonly Produto[] }) {
   const [filtro, setFiltro] = useState<Filtro>('todas');
-  const lista = CATALOGO.filter((p) => filtro === 'todas' || p.tipo === filtro);
+  const lista = produtos.filter((p) => filtro === 'todas' || p.tipo === filtro);
   const lateral: { icone: typeof Grid2x2; rotulo: string; f?: Filtro; href?: string }[] = [
     { icone: Grid2x2, rotulo: t(LOJA.navCatalogo, idioma), f: 'todas' },
     { icone: Package, rotulo: t(LOJA.navPacotes, idioma), f: 'pacote' },
@@ -101,7 +101,7 @@ export function GrelhaLoja({ idioma, base, whatsapp }: { idioma: 'pt' | 'en'; ba
             </li>
           ))}
         </ul>
-        {CATALOGO.some((p) => !p.precoConfirmado) && (
+        {produtos.some((p) => !p.precoConfirmado) && (
           <p className="mt-6 flex items-center gap-2 text-xs text-white/70">
             <Info className="size-3.5" aria-hidden /> {t(LOJA.proposta, idioma)}
           </p>

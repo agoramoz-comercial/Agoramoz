@@ -31,13 +31,13 @@ export default async function DescarregarPage({ params }: { params: Promise<{ to
             <h1 className="text-3xl font-semibold tracking-tight">{r.produto.nome}</h1>
             <ul className="mt-6 grid gap-3">
               {r.lista.map((f) => (
-                <li key={f}>
+                <li key={f.path}>
                   <a
-                    href={`/api/loja/descarregar?t=${token}&f=${encodeURIComponent(f)}`}
+                    href={`/api/loja/descarregar?t=${token}&f=${encodeURIComponent(f.path)}`}
                     rel="nofollow"
                     className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#FFD21F] px-6 font-semibold text-[#0b0b0c]"
                   >
-                    <Download className="size-4" aria-hidden /> {f}
+                    <Download className="size-4" aria-hidden /> {f.nome}
                   </a>
                 </li>
               ))}
