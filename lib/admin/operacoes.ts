@@ -83,6 +83,17 @@ export const MISSOES: readonly Missao[] = [
     accao: 'Abrir Criador',
   },
   {
+    id: 'memoria',
+    titulo: 'Ensinar um agente',
+    pedido: '«Lembra-te: não propomos descontos sem a direcção aprovar.»',
+    agente: 'AG-01, AG-07 e AG-15 (nível 3)',
+    entrega: 'relatorio',
+    resultado: 'Nota fixa que o agente lê antes de cada pedido, junto com as decisões e os pedidos recentes.',
+    aprovacao: 'Só administradores fixam ou arquivam notas; fica na Auditoria.',
+    href: '/admin/agentes/memoria',
+    accao: 'Abrir Memória',
+  },
+  {
     id: 'aeos',
     titulo: 'Ver quem responde por cada área da empresa',
     pedido: '«Que agente trata de finanças? O que está pendente de aprovação?»',

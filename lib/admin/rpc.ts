@@ -11,6 +11,9 @@ export const RPC = {
   // 0024 — Agentes ZABATAINA no Mapa AEOS.
   propor_accao_agente: ['p_agente', 'p_tipo', 'p_titulo', 'p_descricao', 'p_alvo'],
   decidir_accao_agente: ['p_id', 'p_decisao', 'p_nota'],
+  // 0043 — Memória fixa dos agentes.
+  memoria_agente_guardar: ['p_agente', 'p_nota'],
+  memoria_agente_arquivar: ['p_id'],
   enviar_para_revisao: ['p_id', 'p_revision'],
   aprovar_diagnostico: ['p_id', 'p_revision'],
   rejeitar_diagnostico: ['p_id', 'p_revision', 'p_motivo'],
