@@ -13,6 +13,7 @@ export const INICIO = '/admin/inicio';
 
 export const ROTAS_COMERCIAL = [
   INICIO,
+  '/admin/guia',
   '/admin/oportunidades',
   '/admin/contactos',
   '/admin/organizacoes',
@@ -30,7 +31,5 @@ export function rotaPermitida(papel: Papel | string, caminho: string): boolean {
 
 /** Filtra as entradas da navegação pelo mesmo critério. */
 export function filtrarPorPapel<G extends { entradas: readonly { href: string }[] }>(papel: Papel | string, grupos: readonly G[]): G[] {
-  return grupos
-    .map((g) => ({ ...g, entradas: g.entradas.filter((e) => rotaPermitida(papel, e.href)) }))
-    .filter((g) => g.entradas.length > 0);
+  return grupos.map((g) => ({ ...g, entradas: g.entradas.filter((e) => rotaPermitida(papel, e.href)) })).filter((g) => g.entradas.length > 0);
 }

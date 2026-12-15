@@ -2,14 +2,12 @@ import type { ReactNode } from 'react';
 import type { Produto } from '@/content/loja/catalogo';
 import { Check } from 'lucide-react';
 import { LOJA } from '@/content/i18n/loja';
-import { SITE } from '@/content/site';
 import { t } from '@/lib/i18n/texto';
 import { Fundo } from './Fundo';
 import { GrelhaLoja } from './GrelhaLoja';
 
 export function Loja({ idioma, trilho, aviso, produtos }: { idioma: 'pt' | 'en'; trilho: ReactNode; aviso?: string; produtos: readonly Produto[] }) {
   const base = idioma === 'en' ? '/en/loja' : '/loja';
-  const whatsapp = `https://wa.me/${SITE.whatsapp.e164}`;
   return (
     <div className="relative isolate min-h-screen px-4 pb-24 pt-28 text-white sm:px-6">
       <Fundo />
@@ -32,7 +30,7 @@ export function Loja({ idioma, trilho, aviso, produtos }: { idioma: 'pt' | 'en';
         )}
       </div>
       <div className="mt-10">
-        <GrelhaLoja idioma={idioma} base={base} whatsapp={whatsapp} produtos={produtos} />
+        <GrelhaLoja idioma={idioma} base={base} produtos={produtos} />
       </div>
     </div>
   );

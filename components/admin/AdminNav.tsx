@@ -30,6 +30,9 @@ import {
   Zap,
   type LucideIcon,
   Compass,
+  BookOpen,
+  Workflow,
+  Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
@@ -43,6 +46,9 @@ import { cn } from '@/lib/utils/cn';
 
 const ICONES = {
   inicio: Compass,
+  guia: BookOpen,
+  operacoes: Workflow,
+  skills: Sparkles,
   hoje: Sun,
   painel: LayoutDashboard,
   aeos: Network,

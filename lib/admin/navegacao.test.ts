@@ -18,6 +18,9 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
         '/admin/inicio',
         '/admin',
         '/admin/agentes',
+        '/admin/guia',
+        '/admin/operacoes',
+        '/admin/skills',
         '/admin/painel',
         '/admin/aeos',
         '/admin/oportunidades',
@@ -78,7 +81,7 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
   });
 
   it('o trabalho abre pelo Hoje; o painel analítico e o mapa AEOS passam para Medir', () => {
-    expect(gruposVisiveis(nada)[0]!.entradas.map((e) => e.href)).toEqual(['/admin/inicio', '/admin', '/admin/agentes']);
+    expect(gruposVisiveis(nada)[0]!.entradas.map((e) => e.href)).toEqual(['/admin/inicio', '/admin/guia', '/admin', '/admin/agentes', '/admin/operacoes']);
     expect(
       gruposVisiveis(nada)
         .find((g) => g.titulo === 'Medir')!
