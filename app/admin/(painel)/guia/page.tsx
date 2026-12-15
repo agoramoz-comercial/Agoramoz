@@ -218,6 +218,11 @@ export default async function GuiaPage() {
             <b>Orquestra</b> (dentro de Agentes): rotinas n8n criadas sempre inactivas e com um passo de aprovação humana antes de enviar, publicar ou mexer em
             dinheiro.
           </li>
+          <li>
+            <b>Agentes de nível 3</b> (piloto: AG-01 Orquestrador, AG-07 Finanças, AG-15 Vendas): antes de responder, escolhem as suas ferramentas (pipeline,
+            facturação, loja, calculadoras financeiras, pesquisa) e lêem só as secções do seu módulo ZABATAINA de que precisam. Na resposta, abra «Nível 3» para
+            ver o que chamaram e leram. Nenhuma ferramenta escreve ou envia.
+          </li>
         </ul>
       </section>
 

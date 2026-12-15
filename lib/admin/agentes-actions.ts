@@ -14,6 +14,8 @@ import type { Fonte } from './agentes-studio';
 import { AREAS, ROTA_DA_AREA } from './agentes-areas';
 import { dbAdmin } from '@/lib/db/client';
 import { correrFerramentas } from './ferramentas-agente';
+import { prepararNivel3 } from '@/lib/agentes/nivel3';
+import type { Passo } from '@/lib/agentes/ciclo';
 import { enviarFollowUpAprovado } from '@/lib/orquestra/enviar-follow-up';
 
 /**
@@ -40,6 +42,8 @@ export type RespostaPergunta =
       fontes?: Fonte[];
       motor?: Motor;
       relatorioId?: string;
+      /** Nível 3: o que o agente chamou e leu antes de responder. */
+      passos?: Passo[];
     }
   | { ok: false; erro: string };
 
@@ -91,13 +95,15 @@ async function executar(
   const agente = agentePorId(idAgente);
   if (!agente) return { ok: false, erro: 'Agente desconhecido.' };
   const sb = await createSessionClient();
-  const ferramentas = await correrFerramentas(sb, pergunta, contexto);
+  // Pilotos de nível 3 escolhem as próprias ferramentas; os outros recebem as de sempre.
+  const n3 = await prepararNivel3(sb, sessao.papel, agente.id, pergunta, contexto);
+  const ferramentas = n3 ? { contexto: n3.contexto, fontes: n3.fontes } : await correrFerramentas(sb, pergunta, contexto);
   const resMotor = await perguntarMotor(agente, `${ferramentas.contexto}\n\n${contexto}`, pergunta);
   if (!resMotor.ok) return resMotor;
   // As fontes das ferramentas (só https) juntam-se às do motor.
   const res = { ...resMotor, fontes: [...resMotor.fontes, ...ferramentas.fontes.filter((f) => f.url.startsWith('https://'))] };
   const relatorioId = await guardarRelatorio(sessao, agente.id, alvo, pergunta, res);
-  const extra = { fontes: res.fontes, motor: res.motor, ...(relatorioId ? { relatorioId } : {}) };
+  const extra = { fontes: res.fontes, motor: res.motor, ...(relatorioId ? { relatorioId } : {}), ...(n3 ? { passos: [...n3.passos] } : {}) };
   const propostas: PropostaGuardada[] = [];
   let aviso: string | undefined = res.aviso;
   if (!guardaPropostas(agente)) {
