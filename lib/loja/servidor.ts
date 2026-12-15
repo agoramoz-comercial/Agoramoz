@@ -1,10 +1,11 @@
 import 'server-only';
-import { produto as produtoDoCatalogo, precoUsd, type Produto } from '@/content/loja/catalogo';
+import { precoUsd, type Produto } from '@/content/loja/catalogo';
 import { serverEnv } from '@/lib/config/env';
 import { dbAdmin, payloadCifrado } from '@/lib/db/client';
 import { log } from '@/lib/log/logger';
 import { SITE_URL } from '@/lib/seo/site';
 import { LIMITE_DOWNLOADS, VALIDADE_DOWNLOAD_DIAS, expiraEm, novoToken, type PedidoCompra } from './compra';
+import { produtoEmVigor, type ProdutoEmVigor } from './produtos';
 import { capturarOrdem, conferirCaptura, criarOrdem, type ConfigPaypal } from './paypal';
 
 /**
@@ -22,15 +23,20 @@ export function configPaypal(): ConfigPaypal | null {
   return { ambiente: env.PAYPAL_ENV, clientId: env.PAYPAL_CLIENT_ID, segredo: env.PAYPAL_CLIENT_SECRET };
 }
 
-/** O botão de compra só aparece com tudo ligado e o preço confirmado. */
+/**
+ * O botão de compra só aparece com tudo ligado, o preço confirmado no admin e,
+ * para skills e pacotes, pelo menos um ficheiro carregado: não se vende o que
+ * não se pode entregar.
+ */
 export function compraDisponivel(p: Produto): boolean {
-  return serverEnv().LOJA === 'on' && configPaypal() !== null && dbAdmin() !== null && p.precoConfirmado;
+  const entregavel = p.tipo === 'servico' || p.ficheiros.length > 0;
+  return serverEnv().LOJA === 'on' && configPaypal() !== null && dbAdmin() !== null && p.precoConfirmado && entregavel;
 }
 
 export type ResultadoInicio = { ok: true; aprovar: string } | { ok: false; motivo: 'indisponivel' | 'produto' | 'falhou' };
 
 export async function iniciarCompra(pedido: PedidoCompra): Promise<ResultadoInicio> {
-  const p = produtoDoCatalogo(pedido.produtoId);
+  const p = await produtoEmVigor(pedido.produtoId);
   if (!p) return { ok: false, motivo: 'produto' };
   const db = dbAdmin();
   const paypal = configPaypal();
@@ -161,22 +167,23 @@ export async function tratarEventoWebhook(evento: { event_type?: string; resourc
 export async function urlDeDownload(
   hash: string,
   ficheiro: string | null,
-): Promise<{ ok: true; url: string } | { ok: true; lista: readonly string[]; produto: Produto } | { ok: false }> {
+): Promise<{ ok: true; url: string } | { ok: true; lista: readonly { path: string; nome: string }[]; produto: ProdutoEmVigor } | { ok: false }> {
   const db = dbAdmin();
   if (!db) return { ok: false };
   const env = serverEnv();
   if (!ficheiro) {
     const { data } = await db.from('loja_encomendas').select('produto_id, estado, token_expira_em, downloads').eq('token_hash', hash).maybeSingle();
     const e = data as { produto_id: string; estado: string; token_expira_em: string; downloads: number } | null;
-    const p = e ? produtoDoCatalogo(e.produto_id) : undefined;
+    const p = e ? await produtoEmVigor(e.produto_id) : undefined;
     if (!e || !p || e.estado !== 'paga' || new Date(e.token_expira_em) <= new Date() || e.downloads >= LIMITE_DOWNLOADS) return { ok: false };
-    return { ok: true, lista: p.ficheiros, produto: p };
+    return { ok: true, lista: p.ficheirosLoja, produto: p };
   }
   const { data } = await db.rpc('usar_token_loja', { p_token_hash: hash, p_limite: LIMITE_DOWNLOADS });
   const r = data as { ok?: boolean; produto_id?: string } | null;
-  const p = r?.ok && r.produto_id ? produtoDoCatalogo(r.produto_id) : undefined;
+  const p = r?.ok && r.produto_id ? await produtoEmVigor(r.produto_id) : undefined;
   if (!p || !p.ficheiros.includes(ficheiro)) return { ok: false };
-  const { data: assinado, error } = await db.storage.from(env.LOJA_BUCKET).createSignedUrl(ficheiro, 60, { download: true });
+  const nome = p.ficheirosLoja.find((f) => f.path === ficheiro)?.nome ?? true;
+  const { data: assinado, error } = await db.storage.from(env.LOJA_BUCKET).createSignedUrl(ficheiro, 60, { download: nome });
   if (error || !assinado?.signedUrl) {
     log.error('loja.download', { errorCode: 'storage', outcome: 'failed' });
     return { ok: false };
@@ -188,7 +195,7 @@ export async function urlDeDownload(
 
 async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
   const env = serverEnv();
-  const p = produtoDoCatalogo(enc.produto_id);
+  const p = await produtoEmVigor(enc.produto_id);
   if (!p || !env.RESEND_API_KEY) {
     log.warn('loja.email', { entityId: enc.id, reason: 'sem RESEND_API_KEY', outcome: 'skipped' });
     return;
@@ -201,7 +208,7 @@ async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
   const linhas = en
     ? [
         `Hello ${nome},`,
-        `Thank you for buying ${p.nome} (${precoUsd(p.precoCents)}).`,
+        `Thank you for buying ${p.nome} (${precoUsd(enc.valor_cents)}).`,
         p.ficheiros.length ? `Your private download link (valid ${VALIDADE_DOWNLOAD_DIAS} days, up to ${LIMITE_DOWNLOADS} downloads): ${link}` : '',
         p.tipo === 'servico' ? `Book your first session here: ${marcar}` : '',
         'Any questions, just reply to this email.',
@@ -209,12 +216,14 @@ async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
       ]
     : [
         `Olá ${nome},`,
-        `Obrigado pela compra de ${p.nome} (${precoUsd(p.precoCents)}).`,
+        `Obrigado pela compra de ${p.nome} (${precoUsd(enc.valor_cents)}).`,
         p.ficheiros.length ? `A sua ligação privada de download (válida ${VALIDADE_DOWNLOAD_DIAS} dias, até ${LIMITE_DOWNLOADS} transferências): ${link}` : '',
         p.tipo === 'servico' ? `Marque aqui a primeira sessão: ${marcar}` : '',
         'Qualquer dúvida, responda a este e-mail.',
         '— AGORAMOZ',
       ];
+  const anexos = await anexosDaSkill(p);
+  if (anexos.length) linhas.splice(2, 0, en ? 'The skill files are attached to this email.' : 'Os ficheiros da skill seguem em anexo neste e-mail.');
   const texto = linhas.filter(Boolean).join('\n\n');
   const envios = [];
   if (email) {
@@ -225,6 +234,7 @@ async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
         reply_to: env.EMAIL_REPLY_TO,
         subject: en ? `Your ${p.nome} purchase — AGORAMOZ` : `A sua compra: ${p.nome} — AGORAMOZ`,
         text: texto,
+        ...(anexos.length ? { attachments: anexos } : {}),
       }),
     );
   }
@@ -232,11 +242,35 @@ async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
     resend(env.RESEND_API_KEY, `loja-equipa/${enc.id}`, {
       from: env.EMAIL_FROM,
       to: [env.ALERTA_EMAIL_PARA],
-      subject: `Nova venda na loja: ${p.nome} (${precoUsd(p.precoCents)})`,
+      subject: `Nova venda na loja: ${p.nome} (${precoUsd(enc.valor_cents)})`,
       text: `Venda paga e registada no CRM (contacto + oportunidade «ganho»).\n\nProduto: ${p.nome}\nEncomenda: ${enc.id}\nVer em ${SITE_URL}/admin/loja`,
     }),
   );
   await Promise.all(envios);
+}
+
+/** Limite total dos anexos (o Resend aceita 40 MB; fica margem para a base64). */
+export const LIMITE_ANEXOS_BYTES = 15 * 1024 * 1024;
+
+/**
+ * Os ficheiros vão em anexo quando cabem no e-mail; acima do limite segue só
+ * a ligação privada (que vai sempre, como segunda via).
+ */
+async function anexosDaSkill(p: ProdutoEmVigor): Promise<{ filename: string; content: string }[]> {
+  const total = p.ficheirosLoja.reduce((s, f) => s + (f.bytes || 0), 0);
+  const db = dbAdmin();
+  if (!db || !p.ficheirosLoja.length || total > LIMITE_ANEXOS_BYTES) return [];
+  const bucket = serverEnv().LOJA_BUCKET;
+  const anexos: { filename: string; content: string }[] = [];
+  for (const f of p.ficheirosLoja) {
+    const { data, error } = await db.storage.from(bucket).download(f.path);
+    if (error || !data) {
+      log.error('loja.anexo', { errorCode: 'storage', outcome: 'failed' });
+      return [];
+    }
+    anexos.push({ filename: f.nome, content: Buffer.from(await data.arrayBuffer()).toString('base64') });
+  }
+  return anexos;
 }
 
 async function resend(chave: string, idempotencia: string, corpo: Record<string, unknown>): Promise<void> {

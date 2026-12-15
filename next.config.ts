@@ -16,6 +16,16 @@ import type { NextConfig } from 'next';
  * pagar em tempo de carregamento — que é o que o utilizador sente — para
  * ganhar em rigor num vetor que o `'self'` já limita muito.
  */
+// Upload das skills no /admin/loja: o browser envia directamente ao Storage
+// do Supabase com um URL assinado de uso único.
+const supabaseOrigem = (() => {
+  try {
+    return process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).origin : '';
+  } catch {
+    return '';
+  }
+})();
+
 const csp = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -35,7 +45,7 @@ const csp = [
   "frame-src 'self' https://app.cal.com https://cal.com https://agent-department-studio.lovable.app",
   // `blob:` só cobre objectos criados pela própria página: o GLTFLoader do three
   // lê as texturas embutidas nos GLB do TerraBuild com fetch() de um URL blob:.
-  "connect-src 'self' blob: https://app.cal.com",
+  `connect-src 'self' blob: https://app.cal.com${supabaseOrigem ? ` ${supabaseOrigem}` : ''}`,
   "worker-src 'self' blob:",
   'upgrade-insecure-requests',
   'report-uri /api/csp-report',

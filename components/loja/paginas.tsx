@@ -9,6 +9,7 @@ import { caminhoNoIdioma, t } from '@/lib/i18n/texto';
 import { ligacao } from '@/lib/i18n/rotas';
 import { buildMetadata } from '@/lib/seo/site';
 import { compraDisponivel } from '@/lib/loja/servidor';
+import { produtoEmVigor, produtosEmVigor } from '@/lib/loja/produtos';
 import { Fundo } from './Fundo';
 import { Loja } from './Loja';
 import { PaginaProduto } from './PaginaProduto';
@@ -23,7 +24,8 @@ export function metadataLoja(idioma: Idioma): Metadata {
 
 export async function PaginaLoja({ idioma, searchParams, trilho }: { idioma: Idioma; searchParams: Procura; trilho: React.ReactNode }) {
   const q = await searchParams;
-  return <Loja idioma={idioma} aviso={um(q.erro) === 'pagamento' ? t(LOJA.erroPagamento, idioma) : undefined} trilho={trilho} />;
+  const produtos = await produtosEmVigor();
+  return <Loja idioma={idioma} produtos={produtos} aviso={um(q.erro) === 'pagamento' ? t(LOJA.erroPagamento, idioma) : undefined} trilho={trilho} />;
 }
 
 export const paramsProdutos = () => CATALOGO.map((p) => ({ produto: p.id }));
@@ -45,7 +47,7 @@ export async function PaginaDoProduto({
   searchParams: Procura;
   trilho: (nome: string, id: string) => React.ReactNode;
 }) {
-  const p: Produto | undefined = produto((await params).produto);
+  const p: Produto | undefined = await produtoEmVigor((await params).produto);
   if (!p) notFound();
   const q = await searchParams;
   return <PaginaProduto p={p} idioma={idioma} disponivel={compraDisponivel(p)} cancelado={um(q.cancelado) === '1'} trilho={trilho(p.nome, p.id)} />;
@@ -54,7 +56,7 @@ export async function PaginaDoProduto({
 /** Agradecimento. O token chega na URL só na primeira volta do PayPal. */
 export async function PaginaObrigado({ idioma, searchParams, trilho }: { idioma: Idioma; searchParams: Procura; trilho: React.ReactNode }) {
   const q = await searchParams;
-  const p = produto(um(q.p));
+  const p = await produtoEmVigor(um(q.p));
   const token = um(q.t);
   return (
     <div className="relative isolate min-h-screen px-4 pb-24 pt-28 text-white sm:px-6">
