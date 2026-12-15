@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { serverEnv } from '@/lib/config/env';
 import { criarMotorNvidia } from '@/lib/propostas/ia/motor';
 import { correrCiclo, SCHEMA_PLANO, type ResultadoCiclo } from './ciclo';
+import { resumoMemoria, textoMemoria } from './memoria';
+import { carregarMemoria } from './memoria-servidor';
 import { ferramentaPorId } from './ferramentas';
 import { indiceReferencias, lerSeccao, pacoteDe } from './pilotos';
 
@@ -27,10 +29,18 @@ export async function prepararNivel3(sb: SupabaseClient, papel: string, agenteId
     const f = ferramentaPorId(id)!;
     return { id: f.id, descricao: f.descricao, argumentos: f.argumentos, esquema: f.esquema, correr: (a: never) => f.correr(ctx, a) };
   });
-  return correrCiclo(pacote, pergunta, contexto, {
+  // Fase B: a memória entra no planeamento e na resposta.
+  const memoria = await carregarMemoria(sb, agenteId);
+  const comMemoria = `${textoMemoria(memoria)}\n\n${contexto}`;
+  const r = await correrCiclo(pacote, pergunta, comMemoria, {
     planear: (prompt) => motor({ tarefa: 'agente_plano', prompt, schema: SCHEMA_PLANO }),
     ferramentas,
     indice: indiceReferencias(pacote),
     lerSeccao: (id) => lerSeccao(pacote, id),
   });
+  return {
+    ...r,
+    contexto: `${textoMemoria(memoria)}\n\n${r.contexto}`,
+    passos: [{ ronda: 0, tipo: 'referencia', id: `memória (${resumoMemoria(memoria)})`, ok: true }, ...r.passos],
+  };
 }
