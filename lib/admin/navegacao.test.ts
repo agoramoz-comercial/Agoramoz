@@ -29,6 +29,7 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
         '/admin/propostas',
         '/admin/agenda',
         '/admin/site',
+        '/admin/casos',
         '/admin/facturacao',
         '/admin/loja',
         '/admin/contactos',

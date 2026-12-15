@@ -5,13 +5,14 @@ import { notFound } from 'next/navigation';
 import { CheckCircle2, Download } from 'lucide-react';
 import { CATALOGO, produto, type Produto } from '@/content/loja/catalogo';
 import { LOJA } from '@/content/i18n/loja';
-import { caminhoNoIdioma, t } from '@/lib/i18n/texto';
+import { t } from '@/lib/i18n/texto';
 import { ligacao } from '@/lib/i18n/rotas';
 import { buildMetadata } from '@/lib/seo/site';
 import { compraDisponivel } from '@/lib/loja/servidor';
+import { caminhoPagos } from '@/lib/loja/rotas';
 import { produtoEmVigor, produtosEmVigor } from '@/lib/loja/produtos';
 import { Fundo } from './Fundo';
-import { Loja } from './Loja';
+import { DiagnosticosPagos } from './DiagnosticosPagos';
 import { PaginaProduto } from './PaginaProduto';
 
 type Idioma = 'pt' | 'en';
@@ -19,13 +20,13 @@ type Procura = Promise<Record<string, string | string[] | undefined>>;
 const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 
 export function metadataLoja(idioma: Idioma): Metadata {
-  return buildMetadata({ title: t(LOJA.metaTitulo, idioma), description: t(LOJA.metaDescricao, idioma), path: caminhoNoIdioma('/loja', idioma) });
+  return buildMetadata({ title: t(LOJA.metaTitulo, idioma), description: t(LOJA.metaDescricao, idioma), path: caminhoPagos(idioma) });
 }
 
 export async function PaginaLoja({ idioma, searchParams, trilho }: { idioma: Idioma; searchParams: Procura; trilho: React.ReactNode }) {
   const q = await searchParams;
   const produtos = await produtosEmVigor();
-  return <Loja idioma={idioma} produtos={produtos} aviso={um(q.erro) === 'pagamento' ? t(LOJA.erroPagamento, idioma) : undefined} trilho={trilho} />;
+  return <DiagnosticosPagos idioma={idioma} produtos={produtos} aviso={um(q.erro) === 'pagamento'} trilho={trilho} />;
 }
 
 export const paramsProdutos = () => CATALOGO.map((p) => ({ produto: p.id }));
@@ -33,7 +34,7 @@ export const paramsProdutos = () => CATALOGO.map((p) => ({ produto: p.id }));
 export async function metadataProduto(idioma: Idioma, params: Promise<{ produto: string }>): Promise<Metadata> {
   const p = produto((await params).produto);
   if (!p) return {};
-  return buildMetadata({ title: `${p.nome} — ${t(LOJA.trilho, idioma)}`, description: t(p.resultado, idioma), path: caminhoNoIdioma(`/loja/${p.id}`, idioma) });
+  return buildMetadata({ title: `${p.nome} — ${t(LOJA.trilho, idioma)}`, description: t(p.resultado, idioma), path: caminhoPagos(idioma, p.id) });
 }
 
 export async function PaginaDoProduto({

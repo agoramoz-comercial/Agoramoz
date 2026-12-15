@@ -32,8 +32,10 @@ export const ROTAS_COM_INGLES: ReadonlySet<string> = new Set([
   '/contactos',
   '/sobre',
   '/faq',
-  '/loja',
-  '/loja/diagnostico-completo',
-  '/loja/diagnostico-90-dias',
+  '/diagnostico/pagos',
+  '/diagnostico/pagos/diagnostico-express',
+  '/diagnostico/pagos/diagnostico-completo',
+  '/diagnostico/pagos/diagnostico-90-dias',
+  '/casos',
   '/matrix',
 ]);

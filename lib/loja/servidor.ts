@@ -1,5 +1,6 @@
 import 'server-only';
 import { precoUsd, type Produto } from '@/content/loja/catalogo';
+import { caminhoPagos } from '@/lib/loja/rotas';
 import { serverEnv } from '@/lib/config/env';
 import { dbAdmin, payloadCifrado } from '@/lib/db/client';
 import { log } from '@/lib/log/logger';
@@ -66,8 +67,9 @@ export async function iniciarCompra(pedido: PedidoCompra): Promise<ResultadoInic
       p,
       id,
       `${SITE_URL}/api/loja/confirmar`,
-      `${SITE_URL}${pedido.idioma === 'en' ? '/en' : ''}/loja/${p.id}?cancelado=1`,
+      `${SITE_URL}${caminhoPagos(pedido.idioma, p.id)}?cancelado=1`,
       pedido.idioma,
+      pedido.metodo,
     );
     await db.from('loja_encomendas').update({ paypal_order_id: ordem.id, updated_at: new Date().toISOString() }).eq('id', id);
     log.info('loja.encomenda', { entityId: id, produto: p.id, outcome: 'created' });

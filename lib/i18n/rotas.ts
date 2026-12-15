@@ -33,9 +33,11 @@ export const ROTAS_BILINGUES: readonly string[] = [
   '/contactos',
   '/sobre',
   '/faq',
-  // AGORAMOZ Skills Store.
-  '/loja',
-  ...CATALOGO.map((p) => `/loja/${p.id}`),
+  // Diagnósticos pagos (oferta de entrada e escada).
+  '/diagnostico/pagos',
+  ...CATALOGO.map((p) => `/diagnostico/pagos/${p.id}`),
+  // Casos: sectores e clientes (carrossel de logótipos).
+  '/casos',
   // Made In Mindset (MATRIX-01).
   '/matrix',
 ];

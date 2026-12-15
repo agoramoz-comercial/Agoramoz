@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { PaginaDoProduto, metadataProduto, paramsProdutos } from '@/components/loja/paginas';
+import { caminhoPagos } from '@/lib/loja/rotas';
 
 type Props = { params: Promise<{ produto: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -7,22 +8,22 @@ export const dynamicParams = false;
 export const generateStaticParams = paramsProdutos;
 
 export function generateMetadata({ params }: Props) {
-  return metadataProduto('en', params);
+  return metadataProduto('pt', params);
 }
 
 export default function ProdutoPage({ params, searchParams }: Props) {
   return (
     <PaginaDoProduto
-      idioma="en"
+      idioma="pt"
       params={params}
       searchParams={searchParams}
       trilho={(nome, id) => (
         <Breadcrumbs
-          idioma="en"
+          idioma="pt"
           items={[
-            { name: 'Home', path: '/en' },
-            { name: 'Full Diagnosis', path: '/en/loja' },
-            { name: nome, path: `/en/loja/${id}` },
+            { name: 'Início', path: '/' },
+            { name: 'Diagnósticos pagos', path: caminhoPagos('pt') },
+            { name: nome, path: caminhoPagos('pt', id) },
           ]}
           className="mb-6"
         />

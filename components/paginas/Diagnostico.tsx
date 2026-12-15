@@ -1,5 +1,6 @@
-import { Suspense } from 'react';
 import Link from 'next/link';
+import { ofertaActiva, precoEfectivoCents, precoUsd, produto } from '@/content/loja/catalogo';
+import { Suspense } from 'react';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { SplitHeading } from '@/components/motion/SplitHeading';
@@ -23,6 +24,9 @@ import { caminhoNoIdioma, t } from '@/lib/i18n/texto';
  */
 export function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: React.ReactNode }) {
   const faq = DIAGNOSTICO.faq.map((f) => ({ q: t(f.q, idioma), a: t(f.a, idioma) }));
+  const express = produto('diagnostico-express')!;
+  const oferta = ofertaActiva(express);
+  const preco = precoUsd(precoEfectivoCents(express));
 
   return (
     <>
@@ -60,31 +64,26 @@ export function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: React.
         </div>
       </Section>
 
-      <Section surface="light" aria-labelledby="h-diag-completo">
+      <Section surface="light" aria-labelledby="h-diag-pagos">
         <div className="grid gap-8 border border-[color:var(--border)] p-6 sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
           <div>
             <p className="rule-label text-[color:var(--accent)]">{idioma === 'en' ? 'Next step' : 'Passo seguinte'}</p>
-            <h2 id="h-diag-completo" className="mt-4 max-w-[24ch] text-[length:var(--text-h2)] font-bold leading-tight tracking-tight">
-              {idioma === 'en'
-                ? 'This free diagnosis is the bonus. The Full Diagnosis is the answer.'
-                : 'Este diagnóstico gratuito é o bónus. O Diagnóstico Completo é a resposta.'}
+            <h2 id="h-diag-pagos" className="mt-4 max-w-[24ch] text-[length:var(--text-h2)] font-bold leading-tight tracking-tight">
+              {idioma === 'en' ? `Talk it through with our team for ${preco}.` : `Fale sobre as suas respostas com a nossa equipa por ${preco}.`}
             </h2>
             <p className="mt-5 max-w-[56ch] text-[color:var(--muted)]">
               {idioma === 'en'
-                ? 'Our team interviews leadership, analyses the 8 areas of your business and delivers a report with numbers and a 90-day plan. Your answers here go straight into it. If the report does not give you 3 concrete actions, we refund you.'
-                : 'A nossa equipa entrevista a direcção, analisa as 8 áreas do negócio e entrega um relatório com números e um plano de 90 dias. As respostas que der aqui entram directamente nele. Se o relatório não lhe der 3 acções concretas, devolvemos o valor.'}
+                ? `Diagnóstico Express: a 30-minute video call to read your answers and set the 3 priorities.${oferta ? ` Normal price ${precoUsd(express.precoNormalCents!)}; launch offer ${preco}.` : ''} Pay by card or PayPal.`
+                : `Diagnóstico Express: 30 minutos em videochamada para ler as suas respostas e definir as 3 prioridades.${oferta ? ` Preço normal ${precoUsd(express.precoNormalCents!)}; oferta de lançamento ${preco}.` : ''} Pague com cartão ou PayPal.`}
             </p>
           </div>
           <div className="grid gap-3">
             <Link
-              href={caminhoNoIdioma('/loja/diagnostico-completo', idioma)}
+              href={caminhoNoIdioma('/diagnostico/pagos', idioma)}
               className="inline-flex min-h-12 items-center justify-center bg-[#FFD21F] px-6 font-semibold text-[#0b0b0c] hover:bg-[#ffdb4d]"
             >
-              {idioma === 'en' ? 'See the Full Diagnosis' : 'Ver o Diagnóstico Completo'}
+              {idioma === 'en' ? 'See the paid diagnoses' : 'Ver os diagnósticos pagos'}
             </Link>
-            <p className="text-xs text-[color:var(--muted)]">
-              {idioma === 'en' ? 'Limited places each month. Secure payment with PayPal.' : 'Vagas limitadas por mês. Pagamento seguro com PayPal.'}
-            </p>
           </div>
         </div>
       </Section>

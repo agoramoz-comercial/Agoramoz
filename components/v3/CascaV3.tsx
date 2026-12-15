@@ -48,9 +48,8 @@ export function CascaV3({
     { rotulo: x.nav.projetos, ...p('/projetos') },
     { rotulo: x.nav.news, ...p('/news') },
     {
-      rotulo:
-        lingua === 'pt' ? 'Loja' : lingua === 'fr' ? 'Boutique' : lingua === 'es' ? 'Tienda' : lingua === 'de' ? 'Shop' : lingua === 'ar' ? 'المتجر' : 'Store',
-      ...p('/loja'),
+      rotulo: lingua === 'pt' ? 'Casos' : lingua === 'fr' ? 'Cas clients' : lingua === 'es' ? 'Casos' : lingua === 'de' ? 'Referenzen' : lingua === 'ar' ? 'الحالات' : 'Cases',
+      ...p('/casos'),
     },
     { rotulo: x.nav.contactos, ...p('/contactos') },
   ];

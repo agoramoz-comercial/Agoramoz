@@ -22,6 +22,7 @@ export const ROTAS_COMERCIAL = [
   '/admin/diagnostico-relatorio',
   '/admin/agenda',
   '/admin/linkedin',
+  '/admin/casos',
   '/admin/conta',
 ] as const;
 

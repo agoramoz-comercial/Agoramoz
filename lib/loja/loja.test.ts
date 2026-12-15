@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { CATALOGO, precoUsd, produto, valorPaypal } from '@/content/loja/catalogo';
+import { CATALOGO, ofertaActiva, precoEfectivoCents, precoUsd, produto, valorPaypal } from '@/content/loja/catalogo';
 import { expiraEm, hashToken, novoToken, pedidoCompraSchema, tokenComForma } from './compra';
 import { basePaypal, conferirCaptura, corpoDaOrdem, criarOrdem, webhookValido } from './paypal';
 
@@ -160,7 +160,7 @@ describe('gestão da loja no admin (0042)', async () => {
 describe('skills desligadas da venda', () => {
   it('só os diagnósticos estão no catálogo; as skills continuam definidas mas inactivas', async () => {
     const { TODOS_PRODUTOS } = await import('@/content/loja/catalogo');
-    expect(CATALOGO.map((p) => p.id)).toEqual(['diagnostico-completo', 'diagnostico-90-dias']);
+    expect(CATALOGO.map((p) => p.id)).toEqual(['diagnostico-express', 'diagnostico-completo', 'diagnostico-90-dias']);
     expect(produto('codeforge-3000')).toBeUndefined();
     expect(TODOS_PRODUTOS.filter((p) => p.activo === false)).toHaveLength(5);
   });
@@ -169,5 +169,37 @@ describe('skills desligadas da venda', () => {
     expect(d.tipo).toBe('servico');
     expect(d.bonus[0]!.pt).toMatch(/gratuito/);
     expect(d.urgencia).toBeDefined();
+  });
+});
+
+describe('Diagnóstico Express: oferta de US$ 1 com preço normal verdadeiro', () => {
+  const e = () => produto('diagnostico-express')!;
+  it('custa US$ 1 até ao fim do prazo e o preço normal é US$ 99', () => {
+    expect(e().precoCents).toBe(100);
+    expect(e().precoNormalCents).toBe(9900);
+    expect(precoEfectivoCents(e(), new Date('2027-01-31T21:00:00Z'))).toBe(100);
+  });
+  it('depois do prazo cobra o preço normal sozinho', () => {
+    expect(ofertaActiva(e(), new Date('2027-01-31T22:00:01Z'))).toBe(false);
+    expect(precoEfectivoCents(e(), new Date('2027-02-01T10:00:00Z'))).toBe(9900);
+  });
+  it('produtos sem oferta não mudam', () => {
+    expect(precoEfectivoCents(produto('diagnostico-completo')!, new Date('2030-01-01'))).toBe(29700);
+  });
+});
+
+describe('pagamento por cartão', () => {
+  it('«cartao» abre o PayPal como convidado; «paypal» abre o login', () => {
+    const p = produto('diagnostico-express')!;
+    const cartao = corpoDaOrdem(p, ENC, 'https://a/v', 'https://a/c', 'pt', 'cartao');
+    expect(cartao.payment_source.paypal.experience_context.landing_page).toBe('GUEST_CHECKOUT');
+    expect(cartao.purchase_units[0]!.amount.value).toBe('1.00');
+    expect(corpoDaOrdem(p, ENC, 'https://a/v', 'https://a/c', 'pt').payment_source.paypal.experience_context.landing_page).toBe('LOGIN');
+  });
+  it('o pedido aceita o método e recusa outros', () => {
+    const base = { produtoId: 'diagnostico-express', nome: 'Ana Teste', email: 'ana@exemplo.co.mz', aceito: true };
+    expect(pedidoCompraSchema.parse(base).metodo).toBe('paypal');
+    expect(pedidoCompraSchema.parse({ ...base, metodo: 'cartao' }).metodo).toBe('cartao');
+    expect(pedidoCompraSchema.safeParse({ ...base, metodo: 'bitcoin' }).success).toBe(false);
   });
 });

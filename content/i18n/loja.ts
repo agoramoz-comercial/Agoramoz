@@ -6,13 +6,13 @@ import type { Texto } from '@/content/types';
  * que não temos).
  */
 export const LOJA = {
-  metaTitulo: { pt: 'Diagnóstico Completo de negócio — AGORAMOZ', en: 'Full business diagnosis — AGORAMOZ' },
+  metaTitulo: { pt: 'Diagnósticos pagos: comece por US$ 1', en: 'Paid diagnoses: start at US$ 1' },
   metaDescricao: {
     pt: 'O diagnóstico completo da sua empresa pela equipa AGORAMOZ: as 8 áreas do método ZABATAINA, relatório executivo e plano de 90 dias. Pagamento seguro com PayPal.',
     en: 'A full diagnosis of your business by the AGORAMOZ team: the 8 ZABATAINA areas, an executive report and a 90-day plan. Secure PayPal payment.',
   },
   inicio: { pt: 'Início', en: 'Home' },
-  trilho: { pt: 'Diagnóstico Completo', en: 'Full Diagnosis' },
+  trilho: { pt: 'Diagnósticos pagos', en: 'Paid diagnoses' },
   etiqueta: { pt: 'AGORAMOZ · Diagnóstico Completo', en: 'AGORAMOZ · Full Diagnosis' },
   titulo: {
     pt: 'Saiba o que trava o crescimento da sua empresa em 10 dias úteis.',
@@ -43,6 +43,13 @@ export const LOJA = {
   requisitos: { pt: 'Requisitos', en: 'Requirements' },
   comprar: { pt: 'Comprar', en: 'Buy' },
   comprarCom: { pt: 'Pagar com PayPal', en: 'Pay with PayPal' },
+  comprarCartao: { pt: 'Pagar com cartão', en: 'Pay by card' },
+  metodo: { pt: 'Como quer pagar?', en: 'How would you like to pay?' },
+  metodoCartao: { pt: 'Cartão de crédito ou débito', en: 'Credit or debit card' },
+  metodoCartaoNota: { pt: 'Visa, Mastercard, American Express. Não precisa de conta PayPal.', en: 'Visa, Mastercard, American Express. No PayPal account needed.' },
+  metodoPaypal: { pt: 'Conta PayPal', en: 'PayPal account' },
+  metodoPaypalNota: { pt: 'Entre na sua conta e pague com o saldo ou o cartão guardado.', en: 'Log in and pay with your balance or saved card.' },
+  precoNormal: { pt: 'Preço normal', en: 'Normal price' },
   nome: { pt: 'Nome', en: 'Name' },
   email: { pt: 'E-mail', en: 'Email' },
   empresa: { pt: 'Empresa (opcional)', en: 'Company (optional)' },
@@ -52,8 +59,8 @@ export const LOJA = {
     en: 'I accept the terms of sale and the privacy policy.',
   },
   seguro: {
-    pt: 'Paga no site do PayPal; nunca vemos os dados do seu cartão. A compra fica registada em seu nome.',
-    en: 'You pay on PayPal’s site; we never see your card details. The purchase is registered in your name.',
+    pt: 'O pagamento é processado pelo PayPal, com ou sem conta: nunca vemos os dados do seu cartão. A compra fica registada em seu nome.',
+    en: 'Payment is processed by PayPal, with or without an account: we never see your card details. The purchase is registered in your name.',
   },
   aEnviar: { pt: 'A abrir o PayPal…', en: 'Opening PayPal…' },
   erroDados: { pt: 'Verifique o nome, o e-mail e a caixa dos termos.', en: 'Check your name, email and the terms box.' },
