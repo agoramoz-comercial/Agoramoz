@@ -41,6 +41,29 @@ export interface Produto {
   readonly activo?: boolean;
   /** Urgência verdadeira (prazo ou capacidade que a equipa cumpre). */
   readonly urgencia?: Texto;
+  /**
+   * Preço normal (âncora) em cêntimos. Só existe com `ofertaAte`: até essa data
+   * vale `precoCents` (oferta de lançamento); depois o servidor cobra este
+   * preço sozinho. Assim o «preço normal» é verdadeiro, não decorativo.
+   */
+  readonly precoNormalCents?: number;
+  /** Último dia da oferta (AAAA-MM-DD, fim do dia em Maputo). */
+  readonly ofertaAte?: string;
+}
+
+/** Fim da oferta de lançamento do Diagnóstico Express. [ASSUMPTION] a direcção confirma a data. */
+export const OFERTA_EXPRESS_ATE = '2027-01-31';
+
+/** A oferta ainda está em vigor? (fim do dia em Maputo, UTC+2). */
+export function ofertaActiva(p: Pick<Produto, 'ofertaAte'>, agora: Date = new Date()): boolean {
+  if (!p.ofertaAte) return false;
+  return agora.getTime() <= Date.parse(`${p.ofertaAte}T23:59:59+02:00`);
+}
+
+/** O preço a cobrar agora: o da oferta até ao fim do prazo, o normal depois. */
+export function precoEfectivoCents(p: Pick<Produto, 'precoCents' | 'precoNormalCents' | 'ofertaAte'>, agora: Date = new Date()): number {
+  if (!p.ofertaAte || !p.precoNormalCents || ofertaActiva(p, agora)) return p.precoCents;
+  return Math.max(p.precoCents, p.precoNormalCents);
 }
 
 const ENTREGA_DOWNLOAD: Texto = {
@@ -83,6 +106,52 @@ const ENTREGA_DIAGNOSTICO: Texto = {
 };
 
 const DIAGNOSTICOS: readonly Produto[] = [
+  {
+    id: 'diagnostico-express',
+    tipo: 'servico',
+    nome: 'Diagnóstico Express',
+    linha: { pt: 'Chamada de 30 minutos com a equipa AGORAMOZ', en: 'A 30-minute call with the AGORAMOZ team' },
+    resultado: {
+      pt: 'Em 30 minutos, a leitura das suas respostas ao diagnóstico online e as 3 prioridades por onde começar, ditas por quem faz isto todos os dias.',
+      en: 'In 30 minutes, a reading of your online diagnosis answers and the 3 priorities to start with, from people who do this every day.',
+    },
+    descricao: {
+      pt: 'Responde ao diagnóstico online (gratuito), paga a oferta de lançamento e marca a chamada de vídeo. Na chamada lemos consigo as respostas, apontamos o gargalo mais provável e dizemos o que faríamos primeiro. Se quiser ir mais fundo, o valor pago desconta no Diagnóstico Completo.',
+      en: 'Answer the free online diagnosis, pay the launch offer and book the video call. On the call we go through your answers with you, point to the most likely bottleneck and tell you what we would do first. If you want to go deeper, what you paid is credited towards the Full Diagnosis.',
+    },
+    precoCents: 100,
+    precoNormalCents: 9900,
+    ofertaAte: OFERTA_EXPRESS_ATE,
+    precoConfirmado: false,
+    recebe: [
+      { pt: 'Chamada de vídeo de 30 minutos com a equipa (marcação pelo Cal.com)', en: '30-minute video call with the team (booked through Cal.com)' },
+      { pt: 'Leitura das suas respostas ao diagnóstico online', en: 'A reading of your online diagnosis answers' },
+      { pt: 'As 3 prioridades por onde começar, com o gargalo mais provável', en: 'The 3 priorities to start with, and the most likely bottleneck' },
+      { pt: 'Resumo por e-mail no próprio dia', en: 'Email summary on the same day' },
+    ],
+    bonus: [
+      { pt: 'Bónus 1: o diagnóstico online gratuito, ligado ao seu processo', en: 'Bonus 1: the free online diagnosis, linked to your case' },
+      { pt: 'Bónus 2: o valor pago desconta por inteiro no Diagnóstico Completo', en: 'Bonus 2: the full amount is credited towards the Full Diagnosis' },
+    ],
+    garantia: {
+      pt: 'Se a chamada não lhe der pelo menos uma prioridade clara, devolvemos o valor. Sem perguntas. [Proposta]',
+      en: 'If the call does not give you at least one clear priority, we refund you. No questions asked. [Proposal]',
+    },
+    urgencia: {
+      pt: 'Oferta de lançamento: US$ 1 até 31 de Janeiro de 2027. Depois passa ao preço normal de US$ 99.',
+      en: 'Launch offer: US$ 1 until 31 January 2027. After that it returns to the normal price of US$ 99.',
+    },
+    entrega: {
+      pt: 'Logo após o pagamento recebe por e-mail a ligação para marcar a chamada de vídeo (Cal.com) e o diagnóstico online para responder antes.',
+      en: 'Right after payment you get an email with the link to book the video call (Cal.com) and the online diagnosis to answer beforehand.',
+    },
+    requisitos: {
+      pt: 'Uma pessoa com decisão na empresa, 30 minutos e uma ligação à internet para a videochamada.',
+      en: 'One decision-maker, 30 minutes and an internet connection for the video call.',
+    },
+    ficheiros: [],
+    cor: 'amarelo',
+  },
   {
     id: 'diagnostico-completo',
     tipo: 'servico',

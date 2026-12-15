@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { ofertaActiva, precoEfectivoCents, precoUsd, produto } from '@/content/loja/catalogo';
 import { Suspense } from 'react';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -22,6 +24,9 @@ import { caminhoNoIdioma, t } from '@/lib/i18n/texto';
  */
 export function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: React.ReactNode }) {
   const faq = DIAGNOSTICO.faq.map((f) => ({ q: t(f.q, idioma), a: t(f.a, idioma) }));
+  const express = produto('diagnostico-express')!;
+  const oferta = ofertaActiva(express);
+  const preco = precoUsd(precoEfectivoCents(express));
 
   return (
     <>
@@ -56,6 +61,30 @@ export function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: React.
           <Suspense fallback={<div className="min-h-[32rem]  border border-[color:var(--border)]" />}>
             <DiagnosticForm idioma={idioma} />
           </Suspense>
+        </div>
+      </Section>
+
+      <Section surface="light" aria-labelledby="h-diag-pagos">
+        <div className="grid gap-8 border border-[color:var(--border)] p-6 sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
+          <div>
+            <p className="rule-label text-[color:var(--accent)]">{idioma === 'en' ? 'Next step' : 'Passo seguinte'}</p>
+            <h2 id="h-diag-pagos" className="mt-4 max-w-[24ch] text-[length:var(--text-h2)] font-bold leading-tight tracking-tight">
+              {idioma === 'en' ? `Talk it through with our team for ${preco}.` : `Fale sobre as suas respostas com a nossa equipa por ${preco}.`}
+            </h2>
+            <p className="mt-5 max-w-[56ch] text-[color:var(--muted)]">
+              {idioma === 'en'
+                ? `Diagnóstico Express: a 30-minute video call to read your answers and set the 3 priorities.${oferta ? ` Normal price ${precoUsd(express.precoNormalCents!)}; launch offer ${preco}.` : ''} Pay by card or PayPal.`
+                : `Diagnóstico Express: 30 minutos em videochamada para ler as suas respostas e definir as 3 prioridades.${oferta ? ` Preço normal ${precoUsd(express.precoNormalCents!)}; oferta de lançamento ${preco}.` : ''} Pague com cartão ou PayPal.`}
+            </p>
+          </div>
+          <div className="grid gap-3">
+            <Link
+              href={caminhoNoIdioma('/diagnostico/pagos', idioma)}
+              className="inline-flex min-h-12 items-center justify-center bg-[#FFD21F] px-6 font-semibold text-[#0b0b0c] hover:bg-[#ffdb4d]"
+            >
+              {idioma === 'en' ? 'See the paid diagnoses' : 'Ver os diagnósticos pagos'}
+            </Link>
+          </div>
         </div>
       </Section>
 

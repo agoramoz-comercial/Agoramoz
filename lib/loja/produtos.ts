@@ -1,5 +1,5 @@
 import 'server-only';
-import { CATALOGO, type Produto } from '@/content/loja/catalogo';
+import { CATALOGO, precoEfectivoCents, type Produto } from '@/content/loja/catalogo';
 import { dbAdmin } from '@/lib/db/client';
 import { log } from '@/lib/log/logger';
 
@@ -28,7 +28,16 @@ export interface ProdutoEmVigor extends Produto {
   readonly actualizadoEm: string | null;
 }
 
-export function fundir(p: Produto, l: Linha | undefined): ProdutoEmVigor {
+/**
+ * Junta o catálogo, a linha do admin e o prazo da oferta: depois de `ofertaAte`
+ * o preço passa ao normal sozinho, mesmo que ninguém mexa no admin.
+ */
+export function fundir(p: Produto, l: Linha | undefined, agora: Date = new Date()): ProdutoEmVigor {
+  const r = fundirLinha(p, l);
+  return { ...r, precoCents: precoEfectivoCents(r, agora) };
+}
+
+function fundirLinha(p: Produto, l: Linha | undefined): ProdutoEmVigor {
   if (!l) return { ...p, ficheirosLoja: [], ficheiros: [], actualizadoEm: null };
   const ficheiros = Array.isArray(l.ficheiros) ? l.ficheiros.filter((f) => f && typeof f.path === 'string') : [];
   return {

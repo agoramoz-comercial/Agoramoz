@@ -95,8 +95,10 @@ const nextConfig: NextConfig = {
     // A loja saiu do site: quem tiver a ligação antiga vai para os Casos.
     return [
       { source: '/loja', destination: '/casos', permanent: false },
+      { source: '/loja/:produto(diagnostico-[a-z0-9-]+)', destination: '/diagnostico/pagos/:produto', permanent: false },
       { source: '/loja/:path*', destination: '/casos', permanent: false },
       { source: '/en/loja', destination: '/en/casos', permanent: false },
+      { source: '/en/loja/:produto(diagnostico-[a-z0-9-]+)', destination: '/en/diagnostico/pagos/:produto', permanent: false },
       { source: '/en/loja/:path*', destination: '/en/casos', permanent: false },
     ];
   },

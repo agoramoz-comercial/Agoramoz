@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { CATALOGO } from '@/content/loja/catalogo';
 import { COUNTRIES, COUNTRY_CODES, GLOBAL_CODES, SECTOR_PAGES, SOLUTIONS, mercadosDoSector } from '@/content/registry';
 import { PERFIL } from '@/content/landing/perfil';
 import { SOLUTIONS_EN } from '@/content/en/solutions';
@@ -58,6 +59,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute('/marcar'), lastModified: em('/marcar'), priority: 0.7 },
     { url: absolute('/matrix'), lastModified: em('/matrix'), priority: 0.6 },
     { url: absolute('/casos'), lastModified: em('/casos'), priority: 0.7 },
+    { url: absolute('/diagnostico/pagos'), lastModified: em('/casos'), priority: 0.8 },
+    ...CATALOGO.map((p) => ({ url: absolute(`/diagnostico/pagos/${p.id}`), lastModified: em('/casos'), priority: 0.7 })),
     // Página inicial v3 nas línguas sem o resto do site (fr, es, de, ar).
     ...(['/fr', '/es', '/de', '/ar'] as const).map((url) => ({ url: absolute(url), lastModified: em('/'), priority: 0.6 })),
   ];

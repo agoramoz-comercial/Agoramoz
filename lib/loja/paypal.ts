@@ -5,7 +5,7 @@ import { valorPaypal, type Produto } from '@/content/loja/catalogo';
  *
  * Fluxo por redirecção, sem o SDK JavaScript do PayPal no browser: a CSP do
  * site continua sem scripts de terceiros. O servidor cria a ordem com o preço
- * do catálogo, o comprador aprova no PayPal e volta a `/loja/confirmar`, onde o
+ * do catálogo, o comprador aprova no PayPal e volta a `/api/loja/confirmar`, onde o
  * servidor captura e confere valor, moeda e encomenda.
  */
 
@@ -68,7 +68,9 @@ export interface OrdemCriada {
   readonly aprovar: string;
 }
 
-export function corpoDaOrdem(p: Produto, encomendaId: string, voltar: string, cancelar: string, idioma: 'pt' | 'en') {
+export type MetodoPagamento = 'paypal' | 'cartao';
+
+export function corpoDaOrdem(p: Produto, encomendaId: string, voltar: string, cancelar: string, idioma: 'pt' | 'en', metodo: MetodoPagamento = 'paypal') {
   return {
     intent: 'CAPTURE',
     purchase_units: [
@@ -86,6 +88,8 @@ export function corpoDaOrdem(p: Produto, encomendaId: string, voltar: string, ca
           locale: idioma === 'en' ? 'en-US' : 'pt-PT',
           shipping_preference: 'NO_SHIPPING',
           user_action: 'PAY_NOW',
+          // Cartão: o PayPal abre directamente o pagamento como convidado (crédito ou débito, sem conta).
+          landing_page: metodo === 'cartao' ? 'GUEST_CHECKOUT' : 'LOGIN',
           return_url: voltar,
           cancel_url: cancelar,
         },
@@ -101,8 +105,9 @@ export async function criarOrdem(
   voltar: string,
   cancelar: string,
   idioma: 'pt' | 'en',
+  metodo: MetodoPagamento = 'paypal',
 ): Promise<OrdemCriada> {
-  const j = (await chamar(c, 'criar', '/v2/checkout/orders', corpoDaOrdem(p, encomendaId, voltar, cancelar, idioma), `criar-${encomendaId}`)) as {
+  const j = (await chamar(c, 'criar', '/v2/checkout/orders', corpoDaOrdem(p, encomendaId, voltar, cancelar, idioma, metodo), `criar-${encomendaId}`)) as {
     id?: string;
     links?: { rel: string; href: string }[];
   };

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { confirmarCompra } from '@/lib/loja/servidor';
+import { caminhoPagos } from '@/lib/loja/rotas';
 import { SITE_URL } from '@/lib/seo/site';
 
 /**
@@ -8,11 +9,11 @@ import { SITE_URL } from '@/lib/seo/site';
  */
 export async function GET(request: Request) {
   const ordem = new URL(request.url).searchParams.get('token') ?? '';
-  if (!/^[A-Z0-9]{5,64}$/.test(ordem)) return NextResponse.redirect(`${SITE_URL}/loja?erro=pagamento`, 303);
+  if (!/^[A-Z0-9]{5,64}$/.test(ordem)) return NextResponse.redirect(`${SITE_URL}${caminhoPagos('pt')}?erro=pagamento`, 303);
 
   const r = await confirmarCompra(ordem);
-  if (!r.ok) return NextResponse.redirect(`${SITE_URL}/loja?erro=pagamento`, 303);
-  const base = `${SITE_URL}${r.idioma === 'en' ? '/en' : ''}/loja/obrigado`;
+  if (!r.ok) return NextResponse.redirect(`${SITE_URL}${caminhoPagos('pt')}?erro=pagamento`, 303);
+  const base = `${SITE_URL}${caminhoPagos(r.idioma, 'obrigado')}`;
   const q = new URLSearchParams({ p: r.produto });
   if (r.token) q.set('t', r.token);
   return NextResponse.redirect(`${base}?${q}`, 303);

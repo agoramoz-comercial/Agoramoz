@@ -14,6 +14,8 @@ export const pedidoCompraSchema = z.object({
     .optional()
     .default(''),
   idioma: z.enum(['pt', 'en']).default('pt'),
+  /** «cartao» abre o PayPal já no formulário de cartão (sem conta PayPal). */
+  metodo: z.enum(['paypal', 'cartao']).default('paypal'),
   aceito: z.literal(true),
   /** Campo-armadilha: um humano nunca o preenche. */
   fax: z.string().max(0).optional().default(''),
