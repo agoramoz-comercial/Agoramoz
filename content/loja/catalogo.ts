@@ -78,8 +78,8 @@ const REQUISITOS_DIAGNOSTICO: Texto = {
 };
 
 const ENTREGA_DIAGNOSTICO: Texto = {
-  pt: 'Logo após o pagamento recebe por e-mail o recibo e a ligação para marcar a entrevista. O relatório chega em até 10 dias úteis depois da entrevista, seguido da sessão de apresentação.',
-  en: 'Right after payment you receive the receipt and a link to book the interview by email. The report arrives within 10 working days of the interview, followed by the walkthrough session.',
+  pt: 'Logo após o pagamento recebe por e-mail o recibo e a ligação do Cal.com para marcar a videochamada. Na chamada respondemos juntos ao diagnóstico, sem formulários para preencher sozinho. O relatório completo chega em até 10 dias úteis, seguido da sessão de apresentação.',
+  en: 'Right after payment you receive the receipt and a Cal.com link to book the video call by email. On the call we answer the diagnosis together, with no forms to fill in alone. The full report arrives within 10 working days, followed by the walkthrough session.',
 };
 
 const DIAGNOSTICOS: readonly Produto[] = [

@@ -25,6 +25,7 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
         '/admin/aeos',
         '/admin/oportunidades',
         '/admin/diagnosticos',
+        '/admin/diagnosticos-completos',
         '/admin/propostas',
         '/admin/agenda',
         '/admin/site',
@@ -49,7 +50,7 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
 
   it('Vender junta o funil comercial pela ordem do trabalho', () => {
     const vender = gruposVisiveis(nada).find((g) => g.titulo === 'Vender')!;
-    expect(vender.entradas.map((e) => e.texto)).toEqual(['Pipeline', 'Diagnósticos', 'Propostas', 'Agenda', 'Facturação', 'Loja', 'Contactos', 'Organizações']);
+    expect(vender.entradas.map((e) => e.texto)).toEqual(['Pipeline', 'Diagnósticos', 'Diagnósticos pagos', 'Propostas', 'Agenda', 'Facturação', 'Loja', 'Contactos', 'Organizações']);
   });
 
   it('sem módulos nem papel admin: Publicar só com o LinkedIn, nada de Configurar', () => {
