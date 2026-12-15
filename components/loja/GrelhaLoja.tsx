@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Grid2x2, Info, MessageCircle, Package, Wrench } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { CATEGORIAS, precoUsd, type Produto, type TipoProduto } from '@/content/loja/catalogo';
 import { LOJA } from '@/content/i18n/loja';
 import { t } from '@/lib/i18n/texto';
@@ -12,51 +12,12 @@ import { Visual } from './Visual';
 type Filtro = 'todas' | TipoProduto;
 
 /** Grelha do catálogo em painel de vidro fosco (referência «Get inspired»). */
-export function GrelhaLoja({ idioma, base, whatsapp, produtos }: { idioma: 'pt' | 'en'; base: string; whatsapp: string; produtos: readonly Produto[] }) {
+export function GrelhaLoja({ idioma, base, produtos }: { idioma: 'pt' | 'en'; base: string; produtos: readonly Produto[] }) {
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const lista = produtos.filter((p) => filtro === 'todas' || p.tipo === filtro);
-  const lateral: { icone: typeof Grid2x2; rotulo: string; f?: Filtro; href?: string }[] = [
-    { icone: Grid2x2, rotulo: t(LOJA.navCatalogo, idioma), f: 'todas' },
-    { icone: Package, rotulo: t(LOJA.navPacotes, idioma), f: 'pacote' },
-    { icone: Wrench, rotulo: t(LOJA.navServicos, idioma), f: 'servico' },
-    { icone: MessageCircle, rotulo: t(LOJA.navAjuda, idioma), href: whatsapp },
-  ];
 
   return (
-    <div className="relative mx-auto flex max-w-6xl gap-4">
-      <nav
-        aria-label={t(LOJA.navCatalogo, idioma)}
-        className="sticky top-24 hidden h-fit flex-col gap-2 rounded-full border border-white/25 bg-white/15 p-2 backdrop-blur-xl md:flex"
-      >
-        {lateral.map(({ icone: Icone, rotulo, f, href }) =>
-          href ? (
-            <a
-              key={rotulo}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={rotulo}
-              title={rotulo}
-              className="grid size-10 place-items-center rounded-full text-white/85 hover:bg-white/20"
-            >
-              <Icone className="size-[18px]" aria-hidden />
-            </a>
-          ) : (
-            <button
-              key={rotulo}
-              type="button"
-              aria-label={rotulo}
-              title={rotulo}
-              aria-pressed={filtro === f}
-              onClick={() => setFiltro(f!)}
-              className={cn('grid size-10 place-items-center rounded-full text-white/85 hover:bg-white/20', filtro === f && 'bg-white/25 text-white')}
-            >
-              <Icone className="size-[18px]" aria-hidden />
-            </button>
-          ),
-        )}
-      </nav>
-
+    <div className="relative mx-auto max-w-6xl">
       <section className="min-w-0 flex-1 rounded-[28px] border border-white/25 bg-[rgba(120,112,100,0.38)] p-5 text-white shadow-2xl backdrop-blur-2xl sm:p-8">
         <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t(LOJA.inspirar, idioma)}</h2>
         <div role="group" aria-label={t(LOJA.navCatalogo, idioma)} className="mt-4 flex flex-wrap gap-2">

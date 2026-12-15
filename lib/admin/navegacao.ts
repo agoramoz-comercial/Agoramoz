@@ -18,8 +18,10 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
     titulo: 'Hoje',
     entradas: [
       { href: '/admin/inicio', texto: 'Início', icone: 'inicio' },
+      { href: '/admin/guia', texto: 'Guia', icone: 'guia' },
       { href: '/admin', texto: 'Hoje', icone: 'hoje' },
       { href: '/admin/agentes', texto: 'Agentes', icone: 'agentes' },
+      { href: '/admin/operacoes', texto: 'Operações', icone: 'operacoes' },
     ],
   },
   {
@@ -46,7 +48,10 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
   },
   {
     titulo: 'Ensinar',
-    entradas: [{ href: '/admin/cursos', texto: 'Cursos', icone: 'cursos' }],
+    entradas: [
+      { href: '/admin/cursos', texto: 'Cursos', icone: 'cursos' },
+      { href: '/admin/skills', texto: 'Skills', icone: 'skills' },
+    ],
   },
   {
     titulo: 'Medir',
