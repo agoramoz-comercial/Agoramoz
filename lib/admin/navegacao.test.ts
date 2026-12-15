@@ -10,35 +10,64 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
   });
 
   it('não perde nem ganha entradas: as 19 de antes, a Central de agentes, a Agenda e os Textos do site', () => {
-    const hrefs = gruposVisiveis(tudo).flatMap((g) => g.entradas.map((e) => e.href)).sort();
+    const hrefs = gruposVisiveis(tudo)
+      .flatMap((g) => g.entradas.map((e) => e.href))
+      .sort();
     expect(hrefs).toEqual(
       [
-        '/admin/inicio', '/admin', '/admin/agentes', '/admin/painel', '/admin/aeos',
-        '/admin/oportunidades', '/admin/diagnosticos', '/admin/propostas', '/admin/agenda', '/admin/site', '/admin/facturacao', '/admin/contactos', '/admin/organizacoes',
-        '/admin/trafego', '/admin/aquisicao', '/admin/inqueritos', '/admin/news', '/admin/linkedin',
+        '/admin/inicio',
+        '/admin',
+        '/admin/agentes',
+        '/admin/painel',
+        '/admin/aeos',
+        '/admin/oportunidades',
+        '/admin/diagnosticos',
+        '/admin/propostas',
+        '/admin/agenda',
+        '/admin/site',
+        '/admin/facturacao',
+        '/admin/loja',
+        '/admin/contactos',
+        '/admin/organizacoes',
+        '/admin/trafego',
+        '/admin/aquisicao',
+        '/admin/inqueritos',
+        '/admin/news',
+        '/admin/linkedin',
         '/admin/cursos',
-        '/admin/gabinete', '/admin/energia',
-        '/admin/fila', '/admin/equipa', '/admin/auditoria',
+        '/admin/gabinete',
+        '/admin/energia',
+        '/admin/fila',
+        '/admin/equipa',
+        '/admin/auditoria',
       ].sort(),
     );
   });
 
   it('Vender junta o funil comercial pela ordem do trabalho', () => {
     const vender = gruposVisiveis(nada).find((g) => g.titulo === 'Vender')!;
-    expect(vender.entradas.map((e) => e.texto)).toEqual(['Pipeline', 'Diagnósticos', 'Propostas', 'Agenda', 'Facturação', 'Contactos', 'Organizações']);
+    expect(vender.entradas.map((e) => e.texto)).toEqual(['Pipeline', 'Diagnósticos', 'Propostas', 'Agenda', 'Facturação', 'Loja', 'Contactos', 'Organizações']);
   });
 
   it('sem módulos nem papel admin: Publicar só com o LinkedIn, nada de Configurar', () => {
     const grupos = gruposVisiveis(nada);
     expect(grupos.map((g) => g.titulo)).toEqual(['Hoje', 'Vender', 'Publicar', 'Ensinar', 'Medir']);
     const hrefs = grupos.flatMap((g) => g.entradas.map((e) => e.href));
-    for (const h of ['/admin/inqueritos', '/admin/news', '/admin/site', '/admin/fila', '/admin/equipa', '/admin/auditoria', '/admin/gabinete', '/admin/energia'])
+    for (const h of [
+      '/admin/inqueritos',
+      '/admin/news',
+      '/admin/site',
+      '/admin/fila',
+      '/admin/equipa',
+      '/admin/auditoria',
+      '/admin/gabinete',
+      '/admin/energia',
+    ])
       expect(hrefs).not.toContain(h);
   });
 
   it('as permissões não mudam: cada entrada restrita continua com a mesma regra', () => {
-    const so = (p: Partial<typeof nada>) =>
-      gruposVisiveis({ ...nada, ...p }).flatMap((g) => g.entradas.map((e) => e.href));
+    const so = (p: Partial<typeof nada>) => gruposVisiveis({ ...nada, ...p }).flatMap((g) => g.entradas.map((e) => e.href));
     expect(so({ direcao: true })).toContain('/admin/gabinete');
     expect(so({ direcao: true })).not.toContain('/admin/energia');
     expect(so({ energia: true })).toContain('/admin/energia');
@@ -50,12 +79,11 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
 
   it('o trabalho abre pelo Hoje; o painel analítico e o mapa AEOS passam para Medir', () => {
     expect(gruposVisiveis(nada)[0]!.entradas.map((e) => e.href)).toEqual(['/admin/inicio', '/admin', '/admin/agentes']);
-    expect(gruposVisiveis(nada).find((g) => g.titulo === 'Medir')!.entradas.map((e) => e.href)).toEqual([
-      '/admin/painel',
-      '/admin/trafego',
-      '/admin/aquisicao',
-      '/admin/aeos',
-    ]);
+    expect(
+      gruposVisiveis(nada)
+        .find((g) => g.titulo === 'Medir')!
+        .entradas.map((e) => e.href),
+    ).toEqual(['/admin/painel', '/admin/trafego', '/admin/aquisicao', '/admin/aeos']);
   });
 
   it('não deixa passar a regra interna para o cliente', () => {
@@ -66,9 +94,7 @@ describe('NAV-TAR-01 navegação por tarefa', () => {
 describe('voltar à lista', () => {
   const lista = '/admin/oportunidades';
   it('aceita a própria lista com filtros', () => {
-    expect(destinoSeguro('/admin/oportunidades?fase=proposta&pagina=2', lista)).toBe(
-      '/admin/oportunidades?fase=proposta&pagina=2',
-    );
+    expect(destinoSeguro('/admin/oportunidades?fase=proposta&pagina=2', lista)).toBe('/admin/oportunidades?fase=proposta&pagina=2');
   });
   it('recusa outra lista, outro sítio ou nada', () => {
     expect(destinoSeguro('/admin/contactos?q=a', lista)).toBe(lista);

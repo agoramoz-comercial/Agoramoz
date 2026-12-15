@@ -30,6 +30,7 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
       { href: '/admin/propostas', texto: 'Propostas', icone: 'propostas' },
       { href: '/admin/agenda', texto: 'Agenda', icone: 'agenda' },
       { href: '/admin/facturacao', texto: 'Facturação', icone: 'facturacao' },
+      { href: '/admin/loja', texto: 'Loja', icone: 'loja' },
       { href: '/admin/contactos', texto: 'Contactos', icone: 'contactos' },
       { href: '/admin/organizacoes', texto: 'Organizações', icone: 'organizacoes' },
     ],
@@ -73,9 +74,7 @@ export type { Permissoes };
 export function gruposVisiveis(permite: Permissoes): GrupoNav[] {
   return GRUPOS.map((g) => ({
     titulo: g.titulo,
-    entradas: g.entradas
-      .filter((e) => !e.so || permite[e.so])
-      .map(({ href, texto, icone }) => ({ href, texto, icone })),
+    entradas: g.entradas.filter((e) => !e.so || permite[e.so]).map(({ href, texto, icone }) => ({ href, texto, icone })),
   })).filter((g) => g.entradas.length > 0);
 }
 

@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { CATALOGO, precoUsd, produto, valorPaypal } from '@/content/loja/catalogo';
+import { expiraEm, hashToken, novoToken, pedidoCompraSchema, tokenComForma } from './compra';
+import { basePaypal, conferirCaptura, corpoDaOrdem, criarOrdem, webhookValido } from './paypal';
+
+const ENC = '0b5d0c4e-3b1a-4c1e-9f3a-2d6b8a1c7e90';
+const captura = (o: { custom?: string; valor?: string; moeda?: string; status?: string } = {}) => ({
+  status: o.status ?? 'COMPLETED',
+  purchase_units: [
+    {
+      payments: {
+        captures: [
+          { id: 'CAP123456', status: 'COMPLETED', custom_id: o.custom ?? ENC, amount: { currency_code: o.moeda ?? 'USD', value: o.valor ?? '97.00' } },
+        ],
+      },
+    },
+  ],
+});
+
+describe('catálogo da loja', () => {
+  it('ids únicos, preços positivos e inglês em todos os textos', () => {
+    expect(new Set(CATALOGO.map((p) => p.id)).size).toBe(CATALOGO.length);
+    for (const p of CATALOGO) {
+      expect(p.precoCents).toBeGreaterThan(0);
+      for (const x of [p.linha, p.resultado, p.descricao, p.garantia, p.entrega, ...p.recebe, ...p.bonus]) expect(x.en && x.pt).toBeTruthy();
+      for (const f of p.ficheiros) expect(f).toMatch(/^[a-z0-9-]+\.zip$/);
+    }
+  });
+  it('preços por confirmar mantêm a compra desligada até decisão humana', () => {
+    expect(CATALOGO.every((p) => p.precoConfirmado === false)).toBe(true);
+  });
+  it('formata valores', () => {
+    expect(precoUsd(9700)).toBe('US$ 97');
+    expect(precoUsd(124750)).toBe('US$ 1 247,50');
+    expect(valorPaypal(24700)).toBe('247.00');
+  });
+});
+
+describe('pedido de compra', () => {
+  const base = { produtoId: 'wie-x', nome: 'Ana', email: 'Ana@Exemplo.co.mz ', aceito: true };
+  it('aceita e normaliza o e-mail', () => {
+    const r = pedidoCompraSchema.parse(base);
+    expect(r.email).toBe('ana@exemplo.co.mz');
+  });
+  it('recusa sem termos, com armadilha preenchida ou com preço injectado a ser ignorado', () => {
+    expect(pedidoCompraSchema.safeParse({ ...base, aceito: false }).success).toBe(false);
+    expect(pedidoCompraSchema.safeParse({ ...base, fax: 'x' }).success).toBe(false);
+    expect('precoCents' in pedidoCompraSchema.parse({ ...base, precoCents: 1 })).toBe(false);
+  });
+});
+
+describe('token de download', () => {
+  it('256 bits, hash sha-256 e validade de 7 dias', () => {
+    const { token, hash } = novoToken();
+    expect(tokenComForma(token)).toBe(true);
+    expect(hash).toBe(hashToken(token));
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(expiraEm(new Date('2026-01-01T00:00:00Z')).toISOString()).toBe('2026-01-08T00:00:00.000Z');
+    expect(tokenComForma('../../etc')).toBe(false);
+  });
+});
+
+describe('PayPal', () => {
+  it('sandbox por omissão de ambiente', () => {
+    expect(basePaypal('sandbox')).toContain('sandbox');
+    expect(basePaypal('live')).toBe('https://api-m.paypal.com');
+  });
+  it('a ordem usa o preço do catálogo e a encomenda como custom_id', () => {
+    const c = corpoDaOrdem(produto('pacote-zabataina')!, ENC, 'https://agoramoz.com/api/loja/confirmar', 'https://agoramoz.com/loja', 'pt');
+    expect(c.purchase_units[0]!.amount).toEqual({ currency_code: 'USD', value: '247.00' });
+    expect(c.purchase_units[0]!.custom_id).toBe(ENC);
+  });
+  it('conferirCaptura aceita só o pagamento exacto da encomenda', () => {
+    const esperado = { encomendaId: ENC, valorCents: 9700, moeda: 'USD' };
+    expect(conferirCaptura(captura(), esperado)).toEqual({ ok: true, captureId: 'CAP123456' });
+    expect(conferirCaptura(captura({ valor: '1.00' }), esperado)).toEqual({ ok: false, motivo: 'valor' });
+    expect(conferirCaptura(captura({ moeda: 'EUR' }), esperado)).toEqual({ ok: false, motivo: 'moeda' });
+    expect(conferirCaptura(captura({ custom: 'outra' }), esperado)).toEqual({ ok: false, motivo: 'encomenda' });
+    expect(conferirCaptura(captura({ status: 'PENDING' }), esperado)).toEqual({ ok: false, motivo: 'estado' });
+    expect(conferirCaptura(null, esperado).ok).toBe(false);
+  });
+  it('criarOrdem devolve a ligação de aprovação e manda idempotência', async () => {
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/oauth2/token')) return Response.json({ access_token: 'tok' });
+      expect((init?.headers as Record<string, string>)['paypal-request-id']).toBe(`criar-${ENC}`);
+      return Response.json({ id: 'ORDER123', links: [{ rel: 'payer-action', href: 'https://www.sandbox.paypal.com/checkoutnow?token=ORDER123' }] });
+    });
+    const r = await criarOrdem(
+      { ambiente: 'sandbox', clientId: 'id-de-teste', segredo: 'segredo-de-teste', fetcher: fetcher as unknown as typeof fetch },
+      produto('wie-x')!,
+      ENC,
+      'https://a/v',
+      'https://a/c',
+      'pt',
+    );
+    expect(r).toEqual({ id: 'ORDER123', aprovar: 'https://www.sandbox.paypal.com/checkoutnow?token=ORDER123' });
+  });
+  it('webhook sem cabeçalhos de assinatura é recusado sem chamar o PayPal', async () => {
+    const fetcher = vi.fn();
+    const ok = await webhookValido(
+      { ambiente: 'sandbox', clientId: 'id-de-teste', segredo: 'segredo-de-teste', fetcher: fetcher as unknown as typeof fetch },
+      'WH-1',
+      new Headers(),
+      {},
+    );
+    expect(ok).toBe(false);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe('migração 0041', () => {
+  const sql = readFileSync('supabase/migrations/0041_loja.sql', 'utf-8');
+  it('RLS ligado, sem acesso anónimo e funções fechadas ao público', () => {
+    expect(sql).toContain('alter table public.loja_encomendas enable row level security');
+    expect(sql).toContain('revoke all on public.loja_encomendas from anon, authenticated');
+    expect(sql).toMatch(/revoke all on function public\.registar_compra_loja\(uuid, text, text, timestamptz\) from public, anon, authenticated/);
+    expect(sql).toMatch(/revoke all on function public\.usar_token_loja\(text, integer\) from public, anon, authenticated/);
+  });
+  it('registo idempotente: encomenda já paga não cria segunda oportunidade', () => {
+    const corpo = sql.slice(sql.indexOf('function public.registar_compra_loja'));
+    expect(corpo.indexOf("if v_enc.estado = 'paga'")).toBeLessThan(corpo.indexOf('insert into public.deals'));
+    expect(corpo).toContain('for update');
+    expect(corpo).toContain("'ganho'");
+  });
+});

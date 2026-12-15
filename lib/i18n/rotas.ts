@@ -1,5 +1,6 @@
 import { GLOBAL_CODES, getAllSolutionParams } from '@/content/registry';
 import type { Idioma } from '@/content/types';
+import { CATALOGO } from '@/content/loja/catalogo';
 import { caminhoBase, caminhoNoIdioma } from './texto';
 
 /**
@@ -32,9 +33,12 @@ export const ROTAS_BILINGUES: readonly string[] = [
   '/contactos',
   '/sobre',
   '/faq',
+  // AGORAMOZ Skills Store.
+  '/loja',
+  ...CATALOGO.map((p) => `/loja/${p.id}`),
   // Made In Mindset (MATRIX-01).
   '/matrix',
-]
+];
 
 /** A rota existe nos dois idiomas. Aceita o caminho de qualquer lado. */
 export function temPar(caminho: string): boolean {
@@ -78,7 +82,10 @@ export function inicioDoIdioma(idioma: Idioma): string {
  * é desenhado com o chrome português da raiz, e deduzir «inglês» do URL faria
  * o botão «EN» levar à home portuguesa.
  */
-export function destinoNoOutroIdioma(caminho: string, atual: Idioma = idiomaDoCaminho(caminho)): {
+export function destinoNoOutroIdioma(
+  caminho: string,
+  atual: Idioma = idiomaDoCaminho(caminho),
+): {
   idioma: Idioma;
   href: string;
 } {

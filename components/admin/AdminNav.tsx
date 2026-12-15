@@ -22,12 +22,15 @@ import {
   Newspaper,
   Radar,
   Receipt,
+  ShoppingBag,
   GraduationCap,
   Sun,
   UserCog,
   Users,
   Zap,
-  type LucideIcon, Compass } from 'lucide-react';
+  type LucideIcon,
+  Compass,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -48,6 +51,7 @@ const ICONES = {
   site: PencilRuler,
   propostas: FileText,
   facturacao: Receipt,
+  loja: ShoppingBag,
   cursos: GraduationCap,
   diagnosticos: ClipboardCheck,
   oportunidades: Briefcase,
@@ -100,10 +104,7 @@ export function AdminNav({ grupos }: { grupos: readonly GrupoNav[] }) {
 
   return (
     <nav aria-label="Secções da administração" className="grid min-w-0 gap-3">
-      <ul
-        role="list"
-        className="admin-pilula flex min-w-0 items-center gap-1 overflow-x-auto rounded-full bg-[#0b0a09] p-1 [scrollbar-width:none]"
-      >
+      <ul role="list" className="admin-pilula flex min-w-0 items-center gap-1 overflow-x-auto rounded-full bg-[#0b0a09] p-1 [scrollbar-width:none]">
         {grupos.map((g) => {
           const eActivo = g === activo;
           const destino = g.entradas[0]!.href;

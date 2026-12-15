@@ -480,6 +480,18 @@ const serverSchema = z
       .string()
       .regex(/^[A-Za-z0-9+/]{43}=$/, 'deve ser 32 bytes em base64 (openssl rand -base64 32)')
       .optional(),
+    // ── Loja (Skills Store) ─────────────────────────────────────────────────
+    /** `off` esconde o botão de compra; o catálogo continua visível. */
+    LOJA: z.enum(['off', 'on']).default('off').catch('off'),
+    /** `sandbox` até haver aprovação explícita para `live`. */
+    PAYPAL_ENV: z.enum(['sandbox', 'live']).default('sandbox').catch('sandbox'),
+    PAYPAL_CLIENT_ID: z.string().min(10).optional().catch(undefined),
+    /** Sensível: só na Vercel, nunca no Git nem no chat. */
+    PAYPAL_CLIENT_SECRET: z.string().min(32).optional().catch(undefined),
+    /** ID do webhook criado no painel do PayPal (verificação da assinatura). */
+    PAYPAL_WEBHOOK_ID: z.string().min(5).optional().catch(undefined),
+    /** Bucket privado do Supabase Storage com os ficheiros das skills. */
+    LOJA_BUCKET: z.string().min(3).default('skills-entrega').catch('skills-entrega'),
   })
   .superRefine((env, ctx) => {
     if (env.DIAGNOSTIC_PERSISTENCE !== 'required') return;

@@ -1,0 +1,32 @@
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
+import { PaginaDoProduto, metadataProduto, paramsProdutos } from '@/components/loja/paginas';
+
+type Props = { params: Promise<{ produto: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export const dynamicParams = false;
+export const generateStaticParams = paramsProdutos;
+
+export function generateMetadata({ params }: Props) {
+  return metadataProduto('en', params);
+}
+
+export default function ProdutoPage({ params, searchParams }: Props) {
+  return (
+    <PaginaDoProduto
+      idioma="en"
+      params={params}
+      searchParams={searchParams}
+      trilho={(nome, id) => (
+        <Breadcrumbs
+          idioma="en"
+          items={[
+            { name: 'Home', path: '/en' },
+            { name: 'Skills Store', path: '/en/loja' },
+            { name: nome, path: `/en/loja/${id}` },
+          ]}
+          className="mb-6"
+        />
+      )}
+    />
+  );
+}
