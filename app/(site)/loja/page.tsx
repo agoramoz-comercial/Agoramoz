@@ -13,7 +13,7 @@ export default function LojaPage({ searchParams }: { searchParams: Promise<Recor
           idioma="pt"
           items={[
             { name: 'Início', path: '/' },
-            { name: 'Skills Store', path: '/loja' },
+            { name: 'Diagnóstico Completo', path: '/loja' },
           ]}
           className="mb-8"
         />

@@ -29,6 +29,7 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
     entradas: [
       { href: '/admin/oportunidades', texto: 'Pipeline', icone: 'oportunidades' },
       { href: '/admin/diagnosticos', texto: 'Diagnósticos', icone: 'diagnosticos' },
+      { href: '/admin/diagnosticos-completos', texto: 'Diagnósticos pagos', icone: 'entrevista' },
       { href: '/admin/propostas', texto: 'Propostas', icone: 'propostas' },
       { href: '/admin/agenda', texto: 'Agenda', icone: 'agenda' },
       { href: '/admin/facturacao', texto: 'Facturação', icone: 'facturacao' },

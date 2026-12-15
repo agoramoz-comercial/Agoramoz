@@ -209,6 +209,8 @@ export const RPC = {
   guardar_pessoa: ['p_id', 'p_revisao', 'p_nome', 'p_funcao', 'p_area', 'p_horas_semana', 'p_activa'],
   guardar_alocacao: ['p_pessoa', 'p_projeto', 'p_horas_semana', 'p_ate'],
   remover_alocacao: ['p_pessoa', 'p_projeto'],
+  diagnostico_completo_abrir: ['p_encomenda', 'p_empresa'],
+  diagnostico_completo_guardar: ['p_id', 'p_empresa', 'p_respostas', 'p_concluir'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type NomeRpc = keyof typeof RPC;

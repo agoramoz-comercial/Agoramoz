@@ -6,6 +6,8 @@ import { log } from '@/lib/log/logger';
 import { SITE_URL } from '@/lib/seo/site';
 import { LIMITE_DOWNLOADS, VALIDADE_DOWNLOAD_DIAS, expiraEm, novoToken, type PedidoCompra } from './compra';
 import { produtoEmVigor, type ProdutoEmVigor } from './produtos';
+import { urlDeMarcacaoNoSite } from '@/lib/agendamento/cal';
+import { criarIntencao } from '@/lib/agendamento/servidor';
 import { capturarOrdem, conferirCaptura, criarOrdem, type ConfigPaypal } from './paypal';
 
 /**
@@ -106,9 +108,10 @@ async function registar(enc: Encomenda, captureId: string): Promise<ResultadoCon
     log.error('loja.registo', { entityId: enc.id, errorCode: error.code ?? 'erro', outcome: 'failed' });
     return { ok: false, motivo: 'falhou' };
   }
-  const nova = (data as { estado?: string })?.estado === 'paga';
+  const r = data as { estado?: string; deal_id?: string } | null;
+  const nova = r?.estado === 'paga';
   log.info('loja.registo', { entityId: enc.id, produto: enc.produto_id, outcome: nova ? 'paid' : 'already-paid' });
-  if (nova) await enviarEmails(enc, token);
+  if (nova) await enviarEmails(enc, token, r?.deal_id ?? null);
   return { ok: true, encomenda: enc.id, produto: enc.produto_id, idioma: enc.idioma, token: nova ? token : null };
 }
 
@@ -193,7 +196,7 @@ export async function urlDeDownload(
 
 // ── E-mails (Resend) ────────────────────────────────────────────────────────
 
-async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
+async function enviarEmails(enc: Encomenda, token: string, dealId: string | null): Promise<void> {
   const env = serverEnv();
   const p = await produtoEmVigor(enc.produto_id);
   if (!p || !env.RESEND_API_KEY) {
@@ -204,13 +207,18 @@ async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
   const nome = enc.contacto.name ?? '';
   const en = enc.idioma === 'en';
   const link = `${SITE_URL}/loja/descarregar/${token}`;
-  const marcar = `${SITE_URL}${en ? '/en' : ''}/marcar`;
+  const marcar = await ligacaoDeMarcacao(dealId, enc.idioma);
   const linhas = en
     ? [
         `Hello ${nome},`,
         `Thank you for buying ${p.nome} (${precoUsd(enc.valor_cents)}).`,
         p.ficheiros.length ? `Your private download link (valid ${VALIDADE_DOWNLOAD_DIAS} days, up to ${LIMITE_DOWNLOADS} downloads): ${link}` : '',
-        p.tipo === 'servico' ? `Book your first session here: ${marcar}` : '',
+        p.tipo === 'servico'
+          ? p.id.startsWith('diagnostico')
+            ? `Book your diagnostic video call here (we fill in the diagnosis together during the call): ${marcar}`
+            : `Book your first session here: ${marcar}`
+          : '',
+        p.id.startsWith('diagnostico') ? `Bonus: answer the free online diagnosis before the interview: ${SITE_URL}/en/diagnostico` : '',
         'Any questions, just reply to this email.',
         '— AGORAMOZ',
       ]
@@ -218,7 +226,12 @@ async function enviarEmails(enc: Encomenda, token: string): Promise<void> {
         `Olá ${nome},`,
         `Obrigado pela compra de ${p.nome} (${precoUsd(enc.valor_cents)}).`,
         p.ficheiros.length ? `A sua ligação privada de download (válida ${VALIDADE_DOWNLOAD_DIAS} dias, até ${LIMITE_DOWNLOADS} transferências): ${link}` : '',
-        p.tipo === 'servico' ? `Marque aqui a primeira sessão: ${marcar}` : '',
+        p.tipo === 'servico'
+          ? p.id.startsWith('diagnostico')
+            ? `Marque aqui a videochamada do diagnóstico (respondemos juntos durante a chamada): ${marcar}`
+            : `Marque aqui a primeira sessão: ${marcar}`
+          : '',
+        p.id.startsWith('diagnostico') ? `Bónus: responda ao diagnóstico online gratuito antes da entrevista: ${SITE_URL}/diagnostico` : '',
         'Qualquer dúvida, responda a este e-mail.',
         '— AGORAMOZ',
       ];
@@ -284,5 +297,22 @@ async function resend(chave: string, idempotencia: string, corpo: Record<string,
     log.info('loja.email', { status: r.status, outcome: r.ok ? 'sent' : 'failed' });
   } catch {
     log.error('loja.email', { errorCode: 'erro', outcome: 'failed' });
+  }
+}
+
+/**
+ * A ligação de marcação (Cal.com) que liga a chamada à oportunidade da compra:
+ * o `ref` vai no fragmento e o webhook do Cal associa a reunião ao negócio.
+ * Sem oportunidade ou se falhar, fica a página de marcação simples.
+ */
+async function ligacaoDeMarcacao(dealId: string | null, idioma: 'pt' | 'en'): Promise<string> {
+  const simples = `${SITE_URL}${idioma === 'en' ? '/en' : ''}/marcar`;
+  const db = dbAdmin();
+  if (!dealId || !db) return simples;
+  try {
+    return urlDeMarcacaoNoSite(SITE_URL, idioma, await criarIntencao(db, dealId));
+  } catch (e) {
+    log.warn('loja.marcacao', { errorCode: (e as { code?: string }).code ?? 'erro', outcome: 'fallback' });
+    return simples;
   }
 }

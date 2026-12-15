@@ -33,10 +33,7 @@ export const ROTAS_COM_INGLES: ReadonlySet<string> = new Set([
   '/sobre',
   '/faq',
   '/loja',
-  '/loja/codeforge-3000',
-  '/loja/wie-x',
-  '/loja/zabataina-3000',
-  '/loja/pacote-zabataina',
-  '/loja/arranque-guiado',
+  '/loja/diagnostico-completo',
+  '/loja/diagnostico-90-dias',
   '/matrix',
 ]);

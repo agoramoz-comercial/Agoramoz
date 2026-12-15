@@ -6,29 +6,30 @@ import type { Texto } from '@/content/types';
  * que não temos).
  */
 export const LOJA = {
-  metaTitulo: { pt: 'Skills Store — skills de IA para empresas', en: 'Skills Store — AI skills for businesses' },
+  metaTitulo: { pt: 'Diagnóstico Completo de negócio — AGORAMOZ', en: 'Full business diagnosis — AGORAMOZ' },
   metaDescricao: {
-    pt: 'Skills CODEFORGE 3000, WIE-X e ZABATAINA 3000 para o Claude, e pacotes com instalação pela equipa AGORAMOZ. Pagamento seguro com PayPal e entrega imediata.',
-    en: 'CODEFORGE 3000, WIE-X and ZABATAINA 3000 skills for Claude, plus bundles with setup by the AGORAMOZ team. Secure PayPal payment and instant delivery.',
+    pt: 'O diagnóstico completo da sua empresa pela equipa AGORAMOZ: as 8 áreas do método ZABATAINA, relatório executivo e plano de 90 dias. Pagamento seguro com PayPal.',
+    en: 'A full diagnosis of your business by the AGORAMOZ team: the 8 ZABATAINA areas, an executive report and a 90-day plan. Secure PayPal payment.',
   },
   inicio: { pt: 'Início', en: 'Home' },
-  trilho: { pt: 'Skills Store', en: 'Skills Store' },
-  etiqueta: { pt: 'AGORAMOZ Skills Store', en: 'AGORAMOZ Skills Store' },
+  trilho: { pt: 'Diagnóstico Completo', en: 'Full Diagnosis' },
+  etiqueta: { pt: 'AGORAMOZ · Diagnóstico Completo', en: 'AGORAMOZ · Full Diagnosis' },
   titulo: {
-    pt: 'Ponha o Claude a trabalhar como uma equipa sénior.',
-    en: 'Put Claude to work like a senior team.',
+    pt: 'Saiba o que trava o crescimento da sua empresa em 10 dias úteis.',
+    en: 'Find out what is holding your business back in 10 working days.',
   },
   lead: {
-    pt: 'As mesmas skills com que construímos e operamos o agoramoz.com: negócio, planeamento técnico e engenharia, prontas a instalar no seu projecto.',
-    en: 'The same skills we use to build and run agoramoz.com: business, technical planning and engineering, ready to install in your project.',
+    pt: 'O diagnóstico que prometemos, feito pela nossa equipa: uma entrevista, as 8 áreas do negócio analisadas, um relatório com números e um plano de 90 dias com as 3 decisões que valem mais. O diagnóstico online gratuito vem incluído como bónus.',
+    en: 'The diagnosis we promised, done by our team: one interview, the 8 business areas analysed, a report with numbers and a 90-day plan with the 3 decisions worth most. The free online diagnosis comes included as a bonus.',
   },
   provas: [
-    { pt: 'Usadas em produção no agoramoz.com', en: 'Used in production on agoramoz.com' },
+    { pt: 'Método ZABATAINA, com fonte para cada número', en: 'ZABATAINA method, with a source for every number' },
     { pt: 'Pagamento seguro com PayPal', en: 'Secure payment with PayPal' },
-    { pt: 'Download imediato após o pagamento', en: 'Instant download after payment' },
+    { pt: 'Garantia: 3 acções concretas ou devolvemos', en: 'Guarantee: 3 concrete actions or your money back' },
   ] as readonly Texto[],
-  inspirar: { pt: 'Escolha a sua skill', en: 'Choose your skill' },
-  porPeca: { pt: '/ licença', en: '/ licence' },
+  inspirar: { pt: 'Escolha o seu diagnóstico', en: 'Choose your diagnosis' },
+  porPeca: { pt: '/ empresa', en: '/ company' },
+  urgencia: { pt: 'Vagas e prazo:', en: 'Places and deadline:' },
   ver: { pt: 'Ver detalhes', en: 'View details' },
   voltar: { pt: 'Voltar à loja', en: 'Back to the store' },
   navCatalogo: { pt: 'Catálogo', en: 'Catalogue' },
@@ -47,8 +48,8 @@ export const LOJA = {
   empresa: { pt: 'Empresa (opcional)', en: 'Company (optional)' },
   telefone: { pt: 'Telefone (opcional)', en: 'Phone (optional)' },
   aceito: {
-    pt: 'Aceito os termos de venda e a política de privacidade. A licença é para uso na minha organização.',
-    en: 'I accept the terms of sale and the privacy policy. The licence is for use within my organisation.',
+    pt: 'Aceito os termos de venda e a política de privacidade.',
+    en: 'I accept the terms of sale and the privacy policy.',
   },
   seguro: {
     pt: 'Paga no site do PayPal; nunca vemos os dados do seu cartão. A compra fica registada em seu nome.',
@@ -69,8 +70,8 @@ export const LOJA = {
   },
   obrigadoTitulo: { pt: 'Compra confirmada.', en: 'Purchase confirmed.' },
   obrigadoTexto: {
-    pt: 'Enviámos também um e-mail com a ligação de download e o recibo.',
-    en: 'We have also sent you an email with the download link and the receipt.',
+    pt: 'Enviámos também um e-mail com o recibo e os próximos passos.',
+    en: 'We have also sent you an email with the receipt and next steps.',
   },
   descarregar: { pt: 'Descarregar', en: 'Download' },
   marcarSessao: { pt: 'Marcar a primeira sessão', en: 'Book the first session' },
