@@ -52,7 +52,10 @@ export function PerguntarAgente({
     e.preventDefault();
     if (pedido.trim().length < 3 || !efectivo) return;
     iniciar(async () => {
-      const ctx = [contexto, extra].filter((t) => t.trim()).join('\n\n').slice(0, 8000);
+      const ctx = [contexto, extra]
+        .filter((t) => t.trim())
+        .join('\n\n')
+        .slice(0, 8000);
       setRes(await perguntar({ area, alvo, agente: efectivo, pergunta: pedido.trim(), contexto: ctx }));
     });
   }
@@ -69,7 +72,9 @@ export function PerguntarAgente({
             </p>
           ) : (
             <div className="grid gap-1">
-              <label htmlFor={`${id}-agente`} className="text-sm font-medium">Agente</label>
+              <label htmlFor={`${id}-agente`} className="text-sm font-medium">
+                Agente
+              </label>
               <select
                 id={`${id}-agente`}
                 value={agente}
@@ -86,7 +91,9 @@ export function PerguntarAgente({
             </div>
           )}
           <div className="grid gap-1">
-            <label htmlFor={`${id}-pedido`} className="text-sm font-medium">O que precisa de resolver?</label>
+            <label htmlFor={`${id}-pedido`} className="text-sm font-medium">
+              O que precisa de resolver?
+            </label>
             <textarea
               id={`${id}-pedido`}
               value={pedido}
@@ -126,16 +133,38 @@ export function PerguntarAgente({
         </form>
       )}
       <div aria-live="polite">
-        {res && !res.ok ? <p role="alert" className="text-sm text-[#b3261e]">{res.erro}</p> : null}
+        {res && !res.ok ? (
+          <p role="alert" className="text-sm text-[#b3261e]">
+            {res.erro}
+          </p>
+        ) : null}
         {res && res.ok ? (
           <div className="grid gap-3 rounded-[18px] border border-[color:var(--border)] bg-[color:var(--surface-raised)] p-4">
             <p className="text-xs text-[color:var(--muted)]">
               Respondeu {res.motor === 'nvidia' ? 'a NVIDIA' : res.motor === 'mesa' ? 'a Mesa de especialistas' : 'o Kimi'}
               {res.retiradas ? ` · ${res.retiradas} proposta(s) inválida(s) retirada(s)` : ''}
             </p>
+            {res.passos?.length ? (
+              <details className="text-xs">
+                <summary className="cursor-pointer text-[color:var(--muted)]">
+                  Nível 3: {res.passos.filter((p) => p.ok).length} passo(s) antes de responder
+                </summary>
+                <ul role="list" className="mt-1 grid gap-0.5">
+                  {res.passos.map((p, i) => (
+                    <li key={i} className={p.ok ? '' : 'text-[#b3261e]'}>
+                      {p.ok ? '✓' : '✕'} {p.tipo === 'referencia' ? 'Leu' : 'Chamou'} {p.id}
+                      {p.nota ? ` — ${p.nota}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
             <p className="text-sm whitespace-pre-line">{res.resposta}</p>
             {res.relatorioId ? (
-              <a href={`/admin/agentes/relatorios/${res.relatorioId}`} className="min-h-11 w-fit content-center border border-[color:var(--border)] px-4 text-sm underline">
+              <a
+                href={`/admin/agentes/relatorios/${res.relatorioId}`}
+                className="min-h-11 w-fit content-center border border-[color:var(--border)] px-4 text-sm underline"
+              >
                 Abrir relatório com gráficos e mapa
               </a>
             ) : null}
