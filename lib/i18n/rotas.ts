@@ -1,6 +1,5 @@
 import { GLOBAL_CODES, getAllSolutionParams } from '@/content/registry';
 import type { Idioma } from '@/content/types';
-import { CATALOGO } from '@/content/loja/catalogo';
 import { caminhoBase, caminhoNoIdioma } from './texto';
 
 /**
@@ -33,9 +32,8 @@ export const ROTAS_BILINGUES: readonly string[] = [
   '/contactos',
   '/sobre',
   '/faq',
-  // AGORAMOZ Skills Store.
-  '/loja',
-  ...CATALOGO.map((p) => `/loja/${p.id}`),
+  // Casos: sectores e clientes (carrossel de logótipos).
+  '/casos',
   // Made In Mindset (MATRIX-01).
   '/matrix',
 ];

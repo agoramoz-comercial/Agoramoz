@@ -113,6 +113,7 @@ export const RESERVED_TOP_LEVEL_SLUGS = [
   'news',
   // AGORAMOZ Skills Store.
   'loja',
+  'casos',
   // Website Final 2026: páginas de confiança.
   'faq',
   'seguranca-qualidade',

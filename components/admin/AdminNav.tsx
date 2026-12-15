@@ -34,6 +34,7 @@ import {
   BookOpen,
   Workflow,
   Sparkles,
+  GalleryHorizontal,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
@@ -59,6 +60,7 @@ const ICONES = {
   propostas: FileText,
   facturacao: Receipt,
   loja: ShoppingBag,
+  casos: GalleryHorizontal,
   cursos: GraduationCap,
   diagnosticos: ClipboardCheck,
   entrevista: Video,

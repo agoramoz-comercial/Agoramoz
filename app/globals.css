@@ -2191,3 +2191,28 @@
 @media (prefers-reduced-transparency: reduce) {
   .civico-vidro, .civico-balao-resposta, .civico-atalho { background: #151311; backdrop-filter: none; }
 }
+
+/* Casos: carrossel automático de logótipos (duas cópias, desliza metade). */
+@keyframes casos-carrossel {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.casos-carrossel {
+  --casos-duracao: 30s;
+}
+.casos-faixa {
+  animation: casos-carrossel var(--casos-duracao) linear infinite;
+}
+.casos-carrossel:hover .casos-faixa,
+.casos-carrossel:focus-within .casos-faixa {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .casos-faixa {
+    animation: none;
+  }
+}

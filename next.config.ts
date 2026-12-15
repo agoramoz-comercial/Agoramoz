@@ -66,6 +66,7 @@ const nextConfig: NextConfig = {
      */
     remotePatterns: [
       { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/news-imagens/**' },
+      { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/casos-logos/**' },
       ...(process.env.NEWS_QA_LOCAL === '1'
         ? [{ protocol: 'http' as const, hostname: '127.0.0.1', pathname: '/storage/v1/object/public/news-imagens/**' }]
         : []),
@@ -89,6 +90,15 @@ const nextConfig: NextConfig = {
     // A revista do News (PDF) embute a Newsreader (lib/news/fontes) e o Inter (lib/email/fontes), ambas OFL.
     '/news/revista.pdf': ['./lib/news/fontes/**', './lib/email/fontes/**'],
     '/en/news/revista.pdf': ['./lib/news/fontes/**', './lib/email/fontes/**'],
+  },
+  async redirects() {
+    // A loja saiu do site: quem tiver a ligação antiga vai para os Casos.
+    return [
+      { source: '/loja', destination: '/casos', permanent: false },
+      { source: '/loja/:path*', destination: '/casos', permanent: false },
+      { source: '/en/loja', destination: '/en/casos', permanent: false },
+      { source: '/en/loja/:path*', destination: '/en/casos', permanent: false },
+    ];
   },
   async headers() {
     return [
