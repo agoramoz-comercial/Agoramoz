@@ -111,3 +111,28 @@ describe('voltar à lista', () => {
     expect(destinoSeguro('/admin/oportunidades?x="><script>', lista)).toBe(lista);
   });
 });
+
+describe('OMX-NAV Modo avançado', () => {
+  it('só administradores têm a segunda aba', async () => {
+    const { gruposOmega } = await import('./navegacao');
+    expect(gruposOmega(false)).toEqual([]);
+    expect(gruposOmega(true).map((g) => g.titulo)).toEqual(['Comando', 'Agentes', 'Sistema']);
+  });
+
+  it('o modo escolhe-se pela rota', async () => {
+    const { emModoAvancado } = await import('./navegacao');
+    const { gruposDoModo } = await import('@/components/admin/AdminNav');
+    expect(emModoAvancado('/admin/omega/execucoes')).toBe(true);
+    expect(emModoAvancado('/admin/omegax')).toBe(false);
+    const op = [{ titulo: 'Hoje', entradas: [{ href: '/admin', texto: 'Hoje', icone: 'hoje' as const }] }];
+    const om = [{ titulo: 'Comando', entradas: [{ href: '/admin/omega', texto: 'Visão geral', icone: 'omega' as const }] }];
+    expect(gruposDoModo('/admin/omega', op, om)).toBe(om);
+    expect(gruposDoModo('/admin/omega', op, [])).toBe(op);
+    expect(gruposDoModo('/admin/casos', op, om)).toBe(op);
+  });
+
+  it('a rota omega fica fora do âmbito comercial', async () => {
+    const { rotaPermitida } = await import('@/lib/auth/ambito');
+    expect(rotaPermitida('comercial', '/admin/omega')).toBe(false);
+  });
+});

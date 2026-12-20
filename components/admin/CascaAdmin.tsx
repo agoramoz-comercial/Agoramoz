@@ -3,7 +3,7 @@ import { AdminNav, AdminSubNav } from '@/components/admin/AdminNav';
 import { Paleta } from '@/components/admin/Paleta';
 import { comandosDe } from '@/lib/admin/comandos';
 import { pesquisarGlobal } from '@/lib/admin/pesquisa-actions';
-import { gruposVisiveis } from '@/lib/admin/navegacao';
+import { gruposOmega, gruposVisiveis } from '@/lib/admin/navegacao';
 import { filtrarPorPapel } from '@/lib/auth/ambito';
 import { LimparRascunhos } from '@/components/admin/espaco/LimparRascunhos';
 import { StateBadge } from '@/components/admin/primitives';
@@ -57,6 +57,7 @@ export function CascaAdmin({
     direcao,
     admin: sessao.papel === 'admin',
   }));
+  const omega = gruposOmega(sessao.papel === 'admin');
   const iniciais = sessao.nome
     .split(/\s+/)
     .filter(Boolean)
@@ -74,10 +75,10 @@ export function CascaAdmin({
               <Logo variant="mark" className="h-7 w-auto" href={null} />
             </Link>
             <div className="order-3 w-full min-w-0 lg:order-none lg:w-auto">
-              <AdminNav grupos={grupos} />
+              <AdminNav grupos={grupos} omega={omega} />
             </div>
             <div className="ms-auto flex min-w-0 flex-1 items-center justify-end gap-2 lg:max-w-md">
-              <Paleta comandos={comandosDe(grupos, { escreve: podeEscrever(sessao.papel as Papel) })} pesquisa={pesquisa} />
+              <Paleta comandos={comandosDe([...grupos, ...omega], { escreve: podeEscrever(sessao.papel as Papel) })} pesquisa={pesquisa} />
               <details className="relative shrink-0">
                 <summary
                   aria-label={`Conta de ${sessao.nome}`}
@@ -112,7 +113,7 @@ export function CascaAdmin({
               </details>
             </div>
           </div>
-          <AdminSubNav grupos={grupos} />
+          <AdminSubNav grupos={grupos} omega={omega} />
         </div>
       </header>
 
