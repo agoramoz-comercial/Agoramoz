@@ -78,6 +78,49 @@ const GRUPOS: readonly { titulo: string; entradas: readonly EntradaComRegra[] }[
 
 export type { Permissoes };
 
+/**
+ * OMX-NAV — Segunda aba, «Modo avançado» (ZABATAINA OMEGA X). Só para
+ * administradores. O modo escolhe-se pela rota (`/admin/omega/*`): nada de
+ * estado no browser. Memória, CRM e auditoria apontam para as secções que já
+ * existem em vez de as refazer.
+ */
+export const BASE_OMEGA = '/admin/omega';
+
+const GRUPOS_OMEGA: readonly GrupoNav[] = [
+  {
+    titulo: 'Comando',
+    entradas: [
+      { href: '/admin/omega', texto: 'Visão geral', icone: 'omega' },
+      { href: '/admin/omega/comando', texto: 'Centro de Comando IA', icone: 'comando' },
+    ],
+  },
+  {
+    titulo: 'Agentes',
+    entradas: [
+      { href: '/admin/omega/agentes', texto: 'Registo de agentes', icone: 'agentes' },
+      { href: '/admin/omega/execucoes', texto: 'Execuções', icone: 'execucoes' },
+      { href: '/admin/omega/aprovacoes', texto: 'Aprovações', icone: 'aprovacoes' },
+      { href: '/admin/agentes/memoria', texto: 'Memória', icone: 'memoria' },
+    ],
+  },
+  {
+    titulo: 'Sistema',
+    entradas: [
+      { href: '/admin/omega/integracoes', texto: 'Integrações', icone: 'integracoes' },
+      { href: '/admin/omega/estado', texto: 'Estado da implementação', icone: 'estado' },
+      { href: '/admin/auditoria', texto: 'Auditoria', icone: 'auditoria' },
+    ],
+  },
+];
+
+export function gruposOmega(admin: boolean): GrupoNav[] {
+  return admin ? GRUPOS_OMEGA.map((g) => ({ titulo: g.titulo, entradas: [...g.entradas] })) : [];
+}
+
+export function emModoAvancado(caminho: string): boolean {
+  return caminho === BASE_OMEGA || caminho.startsWith(`${BASE_OMEGA}/`);
+}
+
 export function gruposVisiveis(permite: Permissoes): GrupoNav[] {
   return GRUPOS.map((g) => ({
     titulo: g.titulo,

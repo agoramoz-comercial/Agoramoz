@@ -15,6 +15,7 @@ const SQL23 = readFileSync('supabase/migrations/0023_news_pais_imagem_profunda.s
 const SQL24 = readFileSync('supabase/migrations/0024_agentes_accoes.sql', 'utf-8');
 const SQL43 = readFileSync('supabase/migrations/0043_agentes_memoria.sql', 'utf-8');
 const SQL44 = readFileSync('supabase/migrations/0044_diagnostico_completo.sql', 'utf-8');
+const SQL46 = readFileSync('supabase/migrations/0046_omega.sql', 'utf-8');
 /**
  * Onde as funções do mapa `RPC` podem estar declaradas. A 0019 vem primeiro:
  * redefine funções da 0006 (mesma assinatura, corpo novo) e é a versão que
@@ -32,7 +33,8 @@ ${SQL18}
 ${SQL20}
 ${SQL21}
 ${SQL22}
-${SQL44}`;
+${SQL44}
+${SQL46}`;
 
 /** Lê os parâmetros declarados na migração para cada função (numa ou em várias linhas). */
 function parametrosDe(nome: string): string[] {

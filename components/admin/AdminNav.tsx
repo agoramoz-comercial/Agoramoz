@@ -35,8 +35,23 @@ import {
   Workflow,
   Sparkles,
   GalleryHorizontal,
+  Orbit,
+  Terminal,
+  ListTree,
+  ShieldCheck,
+  Plug,
+  ClipboardList,
+  Brain,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+
+const BASE_OMEGA = '/admin/omega';
+const emOmega = (c: string) => c === BASE_OMEGA || c.startsWith(`${BASE_OMEGA}/`);
+
+/** Os grupos do modo em que a rota está: Operação ou Modo avançado (OMX-NAV). */
+export function gruposDoModo(caminho: string, grupos: readonly GrupoNav[], omega: readonly GrupoNav[] | undefined): readonly GrupoNav[] {
+  return omega?.length && emOmega(caminho) ? omega : grupos;
+}
 
 /**
  * A navegação é um componente de cliente porque `aria-current` precisa de
@@ -78,6 +93,13 @@ const ICONES = {
   energia: Zap,
   gabinete: Landmark,
   conta: KeyRound,
+  omega: Orbit,
+  comando: Terminal,
+  execucoes: ListTree,
+  aprovacoes: ShieldCheck,
+  integracoes: Plug,
+  estado: ClipboardList,
+  memoria: Brain,
 } satisfies Record<string, LucideIcon>;
 
 export interface Entrada {
@@ -108,12 +130,35 @@ export function grupoActivo(grupos: readonly GrupoNav[], caminho: string): Grupo
  * (o activo em âmbar) e, por baixo, as secções do grupo activo em pílulas.
  * No telemóvel a pílula desliza na horizontal: são seis palavras curtas.
  */
-export function AdminNav({ grupos }: { grupos: readonly GrupoNav[] }) {
+export function AdminNav({ grupos: operacao, omega }: { grupos: readonly GrupoNav[]; omega?: readonly GrupoNav[] }) {
   const caminho = usePathname();
+  const avancado = Boolean(omega?.length) && emOmega(caminho);
+  const grupos = gruposDoModo(caminho, operacao, omega);
   const activo = grupoActivo(grupos, caminho);
 
   return (
-    <nav aria-label="Secções da administração" className="grid min-w-0 gap-3">
+    <nav aria-label="Secções da administração" className={cn('grid min-w-0 items-center gap-2', omega?.length ? 'grid-cols-[auto_minmax(0,1fr)]' : '')}>
+      {omega?.length ? (
+        <ul role="list" aria-label="Modo" className="flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--border)] p-1">
+          {[
+            { href: '/admin', texto: 'Operação', on: !avancado },
+            { href: BASE_OMEGA, texto: 'Modo avançado', on: avancado },
+          ].map((m) => (
+            <li key={m.href}>
+              <Link
+                href={m.href}
+                aria-current={m.on ? 'true' : undefined}
+                className={cn(
+                  'flex min-h-10 items-center rounded-full px-3 text-sm whitespace-nowrap',
+                  m.on ? 'bg-[#0b0a09] font-medium text-[#efe8da]' : 'text-[color:var(--muted)] hover:text-[color:var(--on-surface)]',
+                )}
+              >
+                {m.texto}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <ul role="list" className="admin-pilula flex min-w-0 items-center gap-1 overflow-x-auto rounded-full bg-[#0b0a09] p-1 [scrollbar-width:none]">
         {grupos.map((g) => {
           const eActivo = g === activo;
@@ -139,8 +184,9 @@ export function AdminNav({ grupos }: { grupos: readonly GrupoNav[] }) {
 }
 
 /** As secções do grupo activo, em pílulas claras (só quando o grupo tem mais de uma). */
-export function AdminSubNav({ grupos }: { grupos: readonly GrupoNav[] }) {
+export function AdminSubNav({ grupos: operacao, omega }: { grupos: readonly GrupoNav[]; omega?: readonly GrupoNav[] }) {
   const caminho = usePathname();
+  const grupos = gruposDoModo(caminho, operacao, omega);
   const activo = grupoActivo(grupos, caminho);
   if (!activo || activo.entradas.length < 2) return null;
   return (

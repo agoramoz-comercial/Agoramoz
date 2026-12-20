@@ -14,6 +14,14 @@ export const RPC = {
   // 0043 — Memória fixa dos agentes.
   memoria_agente_guardar: ['p_agente', 'p_nota'],
   memoria_agente_arquivar: ['p_id'],
+  // 0046 — ZABATAINA OMEGA X (Modo avançado).
+  omega_sincronizar_agentes: ['p_agentes'],
+  omega_criar_execucao: ['p_agente', 'p_objectivo', 'p_entrada', 'p_idempotency_key', 'p_pai'],
+  omega_transitar_execucao: ['p_id', 'p_estado', 'p_saida', 'p_erro', 'p_modelo', 'p_uso'],
+  omega_pedir_aprovacao: ['p_execucao', 'p_categoria', 'p_titulo', 'p_parametros', 'p_horas'],
+  omega_decidir_aprovacao: ['p_id', 'p_decisao', 'p_motivo', 'p_hash'],
+  omega_registar_integracao: ['p_id', 'p_estado', 'p_diagnostico'],
+  omega_sincronizar_registo: ['p_tarefas'],
   enviar_para_revisao: ['p_id', 'p_revision'],
   aprovar_diagnostico: ['p_id', 'p_revision'],
   rejeitar_diagnostico: ['p_id', 'p_revision', 'p_motivo'],
