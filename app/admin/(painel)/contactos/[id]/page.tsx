@@ -11,7 +11,7 @@ import { ROTULO_PAPEL, type Papel } from '@/lib/crm/organizacoes-importar';
 import { crmOperacional } from '@/lib/crm/activacao';
 import { estadoConsentimento, linhaTemporal, type RegistoConsentimento } from '@/lib/crm/ficha360';
 import { lerEquipa } from '@/lib/crm/leitura';
-import { ApagarContacto } from '@/components/admin/contactos/ApagarContacto';
+import { GestaoFicha } from '@/components/admin/crm/VistasCrm';
 import { lerFontes, lerOportunidadesDe } from '@/lib/crm/leitura360';
 
 export const metadata = { title: 'Contacto' };
@@ -60,6 +60,7 @@ export default async function ContactoPage({ params }: { params: Promise<{ id: s
     role: string | null;
     source: string | null;
     created_at: string;
+    arquivado_em?: string | null;
     organisations: { id: string; name: string; domain: string | null } | null;
   };
   const registos = (consentimentos.data ?? []) as RegistoConsentimento[];
@@ -76,11 +77,12 @@ export default async function ContactoPage({ params }: { params: Promise<{ id: s
       </div>
       <AdminHeading titulo={c.name} descricao={[c.role, c.organisations?.name].filter(Boolean).join(' · ') || c.email || undefined} />
 
+      <GestaoFicha tipo="contacts" id={c.id} arquivadoEm={c.arquivado_em} papel={sessao.papel} />
+
       <Resumo360 oportunidades={oportunidades} ultima={ultima} activo={activo} />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <aside aria-label="Propriedades" className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
-          {sessao.papel === 'admin' ? <ApagarContacto id={c.id} oportunidades={oportunidades?.length ?? 0} /> : null}
           <section aria-labelledby="dados" className="border border-[color:var(--border)] p-4">
             <h2 id="dados" className="mb-3 text-sm font-medium">
               Dados

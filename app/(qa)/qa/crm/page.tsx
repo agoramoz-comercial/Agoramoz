@@ -16,6 +16,7 @@ import { FASE_OPORTUNIDADE } from '@/lib/admin/labels';
 import { resumoHoje, triagem } from '@/lib/crm/hoje';
 import type { PorRever, ReuniaoProxima } from '@/lib/crm/leitura';
 import { filaDeHoje } from '@/lib/crm/modelo';
+import { accoesCrm } from '@/lib/admin/crm-gestao';
 import { aplicarVista, filtrarDono, lerFiltros, ordenar, VISTAS, type OportunidadePipeline, type Vista } from '@/lib/crm/pipeline';
 
 /**
@@ -314,6 +315,7 @@ export default async function PreVisualizacaoCrm({
           truncado={false}
           activo={activo}
           escreve
+          accoes={accoesCrm(filtros.vista === 'arquivadas' ? 'arquivados' : 'activos', 'admin')}
           eu={EU}
           nomes={new Map(EQUIPA.map((e) => [e.id, e.nome]))}
           agora={AGORA}

@@ -12,7 +12,7 @@ import { chavesCrm } from '@/lib/seguranca/chaves-crm';
 import { cifrar, indiceEmail } from '@/lib/seguranca/cifra';
 
 /**
- * CONT-02 — Criar, importar e apagar contactos na consola.
+ * CONT-02 — Criar, importar e editar contactos na consola.
  *
  * A tabela `contacts` só deixa a equipa ler (RLS). As escritas passam por aqui:
  * papel verificado, dados cifrados com AES-256-GCM quando há `CRM_CIFRA_CHAVE`,
@@ -64,7 +64,7 @@ export async function criarContacto(_: EstadoContactos, form: FormData): Promise
     .insert(await linhaParaBase(sb, r.data, 'manual'))
     .select('id')
     .single();
-  if (error?.code === '23505') return { ok: false, mensagem: 'Já existe um contacto com este e-mail.' };
+  if (error?.code === '23505') return { ok: false, mensagem: 'Já existe um contacto com este e-mail. Se não o vê na lista, procure em «Arquivados» ou na «Reciclagem».' };
   if (error || !data) {
     log.warn('crm.contacto.criar', { outcome: 'failed', reason: error?.code ?? 'desconhecido' });
     return { ok: false, mensagem: 'Não foi possível criar o contacto.' };
@@ -98,34 +98,9 @@ export async function importarContactos(_: EstadoContactos, form: FormData): Pro
   revalidatePath('/admin/contactos');
   return {
     ok: true,
-    mensagem: `${criados} contactos importados. ${existentes} já existiam e ficaram como estavam. ${leitura.erros.length} linhas com erro.`,
+    mensagem: `${criados} contactos importados. ${existentes} já existiam (na lista, em «Arquivados» ou na «Reciclagem») e ficaram como estavam. ${leitura.erros.length} linhas com erro.`,
     erros: leitura.erros.slice(0, 20),
   };
-}
-
-const pedidoApagar = z.object({ id: z.string().uuid(), confirmacao: z.literal('APAGAR') });
-
-/**
- * Apagar é definitivo e só a administração pode: leva consigo as oportunidades,
- * as actividades, as respostas e os consentimentos do contacto (direito ao
- * apagamento). A auditoria guarda quem apagou e quantos registos foram.
- */
-export async function apagarContacto(_: EstadoContactos, form: FormData): Promise<EstadoContactos> {
-  const sessao = await requireRole(['admin']);
-  const r = pedidoApagar.safeParse({ id: form.get('id'), confirmacao: String(form.get('confirmacao') ?? '').trim() });
-  if (!r.success) return { ok: false, mensagem: 'Escreva APAGAR para confirmar.' };
-  const sb = dbAdmin();
-  if (!sb) return { ok: false, mensagem: 'A base não está configurada.' };
-
-  const { count: oportunidades } = await sb.from('deals').select('id', { count: 'exact', head: true }).eq('contact_id', r.data.id);
-  const { error, count } = await sb.from('contacts').delete({ count: 'exact' }).eq('id', r.data.id);
-  if (error || !count) {
-    log.warn('crm.contacto.apagar', { outcome: 'failed', reason: error?.code ?? 'nao_encontrado' });
-    return { ok: false, mensagem: 'Não foi possível apagar o contacto.' };
-  }
-  await auditar(sb, sessao.userId, 'contacto.apagar', r.data.id, { oportunidades: oportunidades ?? 0 });
-  revalidatePath('/admin/contactos');
-  redirect('/admin/contactos');
 }
 
 /**
@@ -164,7 +139,8 @@ export async function editarContacto(_: EstadoContactos, form: FormData): Promis
       },
       { count: 'exact' },
     )
-    .eq('id', id.data);
+    .eq('id', id.data)
+    .is('apagado_em', null);
   if (error?.code === '23505') return { ok: false, mensagem: 'Já existe outro contacto com este e-mail.' };
   if (error || !count) {
     log.warn('crm.contacto.editar', { outcome: 'failed', reason: error?.code ?? 'nao_encontrado' });

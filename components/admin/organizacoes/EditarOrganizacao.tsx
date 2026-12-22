@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { adicionarPessoa, apagarOrganizacao, editarOrganizacao, type EstadoOrganizacoes } from '@/lib/admin/organizacoes-actions';
+import { adicionarPessoa, editarOrganizacao, type EstadoOrganizacoes } from '@/lib/admin/organizacoes-actions';
 import { PAPEIS, ROTULO_PAPEL } from '@/lib/crm/organizacoes-importar';
 import { CamposOrganizacao, type ValoresOrganizacao } from './FormularioOrganizacao';
 import { Estado } from './GerirOrganizacoes';
@@ -53,34 +53,6 @@ export function AdicionarPessoa({ organizacao }: { organizacao: string }) {
           {aCriar ? 'A adicionar…' : 'Adicionar'}
         </button>
         <Estado estado={estado} />
-      </form>
-    </details>
-  );
-}
-
-export function ApagarOrganizacao({ id, pessoas }: { id: string; pessoas: number }) {
-  const [estado, accao, aApagar] = useActionState<EstadoOrganizacoes, FormData>(apagarOrganizacao, null);
-  return (
-    <details className="border border-[color:var(--border)] p-4 text-sm">
-      <summary className="cursor-pointer font-medium">Apagar organização</summary>
-      <form action={accao} className="mt-3 grid gap-3">
-        <input type="hidden" name="id" value={id} />
-        <p className="text-xs text-[color:var(--muted)]">
-          É definitivo. {pessoas === 1 ? 'A pessoa ligada fica' : `As ${pessoas} pessoas ligadas ficam`} no CRM, sem organização, tal como as oportunidades.
-          Fica registado na auditoria.
-        </p>
-        <label className="grid gap-1">
-          Escreva APAGAR para confirmar
-          <input name="confirmacao" autoComplete="off" className={campo} />
-        </label>
-        <button type="submit" disabled={aApagar} className="min-h-11 border border-[color:var(--signal)] px-4 text-[color:var(--signal)] disabled:opacity-60">
-          {aApagar ? 'A apagar…' : 'Apagar definitivamente'}
-        </button>
-        {estado && !estado.ok ? (
-          <p role="status" className="text-[color:var(--signal)]">
-            {estado.mensagem}
-          </p>
-        ) : null}
       </form>
     </details>
   );

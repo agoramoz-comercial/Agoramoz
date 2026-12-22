@@ -140,13 +140,13 @@ export async function abrirProposta(sb: SupabaseClient, id: string, versaoPedida
 export async function oportunidadesParaLigar(sb: SupabaseClient, incluir?: string | null): Promise<OportunidadeOpcao[]> {
   const { data, error } = await sb
     .from('deals')
-    .select('id, stage, created_at, contacts(name), organisations(name)')
+    .select('id, stage, arquivado_em, contacts(name), organisations(name)')
     .order('created_at', { ascending: false })
     .limit(300);
   if (error || !Array.isArray(data)) return [];
-  type D = { id: string; stage: string; contacts: { name: string } | null; organisations: { name: string } | null };
+  type D = { id: string; stage: string; arquivado_em: string | null; contacts: { name: string } | null; organisations: { name: string } | null };
   return (data as unknown as D[])
-    .filter((d) => !['ganho', 'perdido'].includes(d.stage) || d.id === incluir)
+    .filter((d) => (!d.arquivado_em && !['ganho', 'perdido'].includes(d.stage)) || d.id === incluir)
     .map((d) => {
       const quem = d.organisations?.name ?? d.contacts?.name ?? 'Sem nome';
       const fase = FASE_OPORTUNIDADE[d.stage as FaseOportunidade]?.texto ?? d.stage;
