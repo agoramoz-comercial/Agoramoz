@@ -30,7 +30,7 @@ export async function GET(pedido: Request) {
 
   const [lido, equipa] = await Promise.all([
     // Só «Todas» inclui fechadas: nas outras vistas, as fechadas não gastam o tecto de leitura.
-    lerOportunidades(sb, { fase: f.fase, canal: f.canal, campanha: f.campanha, soAbertas: f.vista !== 'todas' }, true),
+    lerOportunidades(sb, { fase: f.fase, canal: f.canal, campanha: f.campanha, soAbertas: f.vista !== 'todas' && f.vista !== 'arquivadas', arquivadas: f.vista === 'arquivadas' }, true),
     lerEquipa(sb),
   ]);
   if (!lido) return texto(503, 'Não foi possível ler as oportunidades.');

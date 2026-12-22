@@ -30,12 +30,15 @@ export interface FiltrosBase {
   readonly canal?: string;
   readonly campanha?: string;
   readonly soAbertas?: boolean;
+  /** Só as arquivadas; sem isto, nunca vêm. */
+  readonly arquivadas?: boolean;
 }
 
 /** O pouco do construtor de consultas que aqui se usa (o tipo completo é demasiado fundo para o tsc). */
 interface Consulta {
   eq(coluna: string, valor: string): Consulta;
-  not(coluna: string, operador: string, valor: string): Consulta;
+  not(coluna: string, operador: string, valor: string | null): Consulta;
+  is(coluna: string, valor: null): Consulta;
   order(coluna: string, opcoes: { ascending: boolean }): Consulta;
   limit(n: number): PromiseLike<{ data: unknown; error: { code?: string } | null }>;
 }
@@ -77,7 +80,9 @@ export async function lerOportunidades(
   activo: boolean,
 ): Promise<{ itens: OportunidadePipeline[]; truncado: boolean } | null> {
   const colunas = activo ? `${BASE}, ${NOVAS}` : BASE;
-  const principal = filtrar(sb.from('deals').select(colunas) as unknown as Consulta, f)
+  // `apagado_em` também se filtra aqui: os resumos lêem com a chave de serviço, que não passa pela RLS.
+  const base = filtrar(sb.from('deals').select(colunas) as unknown as Consulta, f).is('apagado_em', null);
+  const principal = (f.arquivadas ? base.not('arquivado_em', 'is', null) : base.is('arquivado_em', null))
     .order('created_at', { ascending: false })
     .limit(TECTO + 1);
   const actividade = activo

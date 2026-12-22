@@ -28,7 +28,8 @@ export interface OportunidadePipeline {
   readonly ultima_actividade: string | null;
 }
 
-export const VISTAS = ['abertas', 'minhas', 'atrasadas', 'sem-dono', 'paradas', 'todas'] as const;
+/** «Arquivadas» lê-se à parte (`lerOportunidades` com `arquivadas`): as outras vistas nunca as incluem. */
+export const VISTAS = ['abertas', 'minhas', 'atrasadas', 'sem-dono', 'paradas', 'todas', 'arquivadas'] as const;
 export type Vista = (typeof VISTAS)[number];
 export const VISTA: Readonly<Record<Vista, string>> = {
   abertas: 'Abertas',
@@ -37,6 +38,7 @@ export const VISTA: Readonly<Record<Vista, string>> = {
   'sem-dono': 'Sem dono',
   paradas: 'Paradas',
   todas: 'Todas',
+  arquivadas: 'Arquivadas',
 };
 
 export const ORDENS = ['proxima', 'valor', 'fase', 'actividade', 'criada'] as const;
@@ -104,6 +106,7 @@ export function filtrarDono<T extends OportunidadePipeline>(itens: readonly T[],
 export function aplicarVista<T extends OportunidadePipeline>(itens: readonly T[], vista: Vista, eu: string, agora: Date): T[] {
   switch (vista) {
     case 'todas':
+    case 'arquivadas':
       return [...itens];
     case 'abertas':
       return itens.filter(aberta);

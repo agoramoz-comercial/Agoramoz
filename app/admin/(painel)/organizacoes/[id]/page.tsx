@@ -13,7 +13,8 @@ import { lerFontes, lerOportunidadesDe } from '@/lib/crm/leitura360';
 import { rotuloDoSetor } from '@/lib/diagnostic/mercado';
 import { dominioValido } from '@/lib/crm/enriquecer';
 import { EnriquecerOrganizacao } from '@/components/admin/crm/EnriquecerOrganizacao';
-import { AdicionarPessoa, ApagarOrganizacao, EditarOrganizacao } from '@/components/admin/organizacoes/EditarOrganizacao';
+import { GestaoFicha } from '@/components/admin/crm/VistasCrm';
+import { AdicionarPessoa, EditarOrganizacao } from '@/components/admin/organizacoes/EditarOrganizacao';
 import { ROTULO_PAPEL, type Papel } from '@/lib/crm/organizacoes-importar';
 
 export const metadata = { title: 'Organização' };
@@ -55,6 +56,7 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
     sector: string | null;
     size_band: string | null;
     created_at: string;
+    arquivado_em?: string | null;
     website?: string | null;
     telefone?: string | null;
     email_geral?: string | null;
@@ -92,6 +94,8 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
         <VoltarLista chave="organizacoes" lista="/admin/organizacoes" texto="Voltar à lista" />
       </div>
       <AdminHeading titulo={o.name} descricao={o.domain ?? undefined} />
+
+      <GestaoFicha tipo="organisations" id={o.id} arquivadoEm={o.arquivado_em} papel={sessao.papel} />
 
       <Resumo360 oportunidades={oportunidades} ultima={fontes.actividades[0]?.occurred_at ?? null} activo={activo} />
 
@@ -186,7 +190,6 @@ export default async function OrganizacaoPage({ params }: { params: Promise<{ id
               }}
             />
           ) : null}
-          {sessao.papel === 'admin' ? <ApagarOrganizacao id={o.id} pessoas={pessoas.length} /> : null}
         </aside>
 
         <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1">

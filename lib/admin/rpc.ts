@@ -24,6 +24,8 @@ export const RPC = {
   omega_sincronizar_registo: ['p_tarefas'],
   // 0047 — Cancelar, apagar e recuperar diagnósticos.
   gerir_diagnosticos: ['p_ids', 'p_accao', 'p_motivo', 'p_com_oportunidade'],
+  // 0048 — Arquivar, apagar e recuperar no CRM.
+  gerir_crm: ['p_tabela', 'p_ids', 'p_accao'],
   enviar_para_revisao: ['p_id', 'p_revision'],
   aprovar_diagnostico: ['p_id', 'p_revision'],
   rejeitar_diagnostico: ['p_id', 'p_revision', 'p_motivo'],

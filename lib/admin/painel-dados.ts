@@ -263,7 +263,7 @@ export async function carregarPainel(
         Promise.all(
           FASES_OPORTUNIDADE.map(async (fase) => ({
             chave: fase,
-            valor: await contagem(sb.from('deals').select('*', cabeca).eq('stage', fase)),
+            valor: await contagem(sb.from('deals').select('*', cabeca).eq('stage', fase).is('arquivado_em', null)),
           })),
         ),
         actualEAnteriorDe((de, ate) => evento('deal_won', de, ate)),

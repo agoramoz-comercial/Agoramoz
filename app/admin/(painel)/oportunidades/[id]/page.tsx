@@ -4,6 +4,7 @@ import { Feedback } from '@/components/admin/Feedback';
 import { VoltarLista } from '@/components/admin/MemoriaLista';
 import { Trilho } from '@/components/admin/Trilho';
 import { FichaOportunidade, type ActividadeFicha, type DadosFicha } from '@/components/admin/crm/FichaOportunidade';
+import { GestaoFicha } from '@/components/admin/crm/VistasCrm';
 import { TEXTOS_OK_CRM } from '@/components/admin/crm/partes';
 import { FASE_OPORTUNIDADE, type FaseOportunidade } from '@/lib/admin/labels';
 import { createSessionClient } from '@/lib/auth/client';
@@ -16,7 +17,7 @@ export const metadata = { title: 'Oportunidade' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BASE =
-  'id, stage, tier, score, owner_id, next_action_at, created_at, acquisition_channel, acquisition_campaign, source_response_id, contacts(id, name, email), organisations(id, name)';
+  'id, stage, tier, score, owner_id, next_action_at, created_at, acquisition_channel, acquisition_campaign, source_response_id, arquivado_em, contacts(id, name, email), organisations(id, name)';
 const NOVAS = 'proxima_accao, fase_desde, valor, moeda, data_prevista_fecho, motivo_perda, motivo_perda_nota, revisao';
 
 type Linha = Record<string, unknown> & {
@@ -128,6 +129,7 @@ export default async function OportunidadePage({
         accao={<StateBadge rotulo={FASE_OPORTUNIDADE[d.stage as FaseOportunidade]} />}
       />
       <Feedback erro={erro} ok={ok} textos={TEXTOS_OK_CRM} />
+      <GestaoFicha tipo="deals" id={d.id} arquivadoEm={txt(l.arquivado_em)} papel={sessao.papel} />
       {actividades.error ? (
         <p role="alert" className="mb-6 text-sm">
           Não foi possível ler a cronologia. Recarregue a página.

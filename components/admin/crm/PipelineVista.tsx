@@ -18,6 +18,9 @@ import {
   type Ordem,
   type Vista,
 } from '@/lib/crm/pipeline';
+import { ARQUIVADOS, type AccaoCrm } from '@/lib/admin/crm-gestao';
+import { EscolherLinha } from '@/components/admin/registos/GerirLote';
+import { GerirCrm } from './GerirCrm';
 import { TECTO } from '@/lib/crm/leitura';
 import { cn } from '@/lib/utils/cn';
 import { CAMPO, Dias, PorActivar, ProximaAccao, quandoCurto, ROTULO, Valor } from './partes';
@@ -40,7 +43,11 @@ export interface DadosPipeline {
   readonly eu: string;
   readonly nomes: ReadonlyMap<string, string>;
   readonly agora: Date;
+  /** Arquivar, repor e apagar em lote, na lista (0048). */
+  readonly accoes: readonly AccaoCrm[];
 }
+
+const LOTE = 'lote-oportunidades';
 
 const POR_PAGINA = 50;
 const POR_COLUNA = 30;
@@ -51,39 +58,43 @@ export function PipelineVista(d: DadosPipeline) {
   const totais = totaisPorMoeda(d.itens);
   const n = d.itens.length;
 
+  const arquivadas = f.vista === 'arquivadas';
+
   return (
     <>
-      <nav aria-label="Vistas do pipeline" className="relative mb-5 overflow-x-auto">
-        <ul role="list" className="flex min-w-max gap-2">
-          {VISTAS.map((v) => {
-            const actual = f.vista === v;
-            return (
-              <li key={v}>
-                <Link
-                  href={urlCom(f, { vista: v, pagina: 1 })}
-                  aria-current={actual ? 'page' : undefined}
-                  className={cn(
-                    'flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm whitespace-nowrap',
-                    actual
-                      ? 'border-[#e9a35c] bg-[#e9a35c] font-medium text-[#0b0a09]'
-                      : 'border-[color:var(--border)] bg-[color:var(--surface-raised)] hover:border-[#0b0a09]/40',
-                  )}
-                >
-                  {VISTA[v]}
-                  <span
+      {arquivadas ? null : (
+        <nav aria-label="Vistas do pipeline" className="relative mb-5 overflow-x-auto">
+          <ul role="list" className="flex min-w-max gap-2">
+            {VISTAS.filter((v) => v !== 'arquivadas').map((v) => {
+              const actual = f.vista === v;
+              return (
+                <li key={v}>
+                  <Link
+                    href={urlCom(f, { vista: v, pagina: 1 })}
+                    aria-current={actual ? 'page' : undefined}
                     className={cn(
-                      'inline-flex min-w-6 items-center justify-center rounded-full px-1.5 text-xs tabular-nums',
-                      actual ? 'bg-[#0b0a09] text-[#efe8da]' : 'bg-[color:var(--surface)] text-[color:var(--muted)]',
+                      'flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm whitespace-nowrap',
+                      actual
+                        ? 'border-[#e9a35c] bg-[#e9a35c] font-medium text-[#0b0a09]'
+                        : 'border-[color:var(--border)] bg-[color:var(--surface-raised)] hover:border-[#0b0a09]/40',
                     )}
                   >
-                    {d.contagens[v]}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+                    {VISTA[v]}
+                    <span
+                      className={cn(
+                        'inline-flex min-w-6 items-center justify-center rounded-full px-1.5 text-xs tabular-nums',
+                        actual ? 'bg-[#0b0a09] text-[#efe8da]' : 'bg-[color:var(--surface)] text-[color:var(--muted)]',
+                      )}
+                    >
+                      {d.contagens[v]}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
 
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <Filtro f={f} />
@@ -144,7 +155,7 @@ export function PipelineVista(d: DadosPipeline) {
       {n === 0 ? (
         <EmptyState
           titulo="Nenhuma oportunidade nesta vista."
-          descricao={f.vista === 'abertas' ? undefined : 'Experimente a vista «Abertas» ou limpe os filtros.'}
+          descricao={f.vista === 'abertas' || arquivadas ? undefined : 'Experimente a vista «Abertas» ou limpe os filtros.'}
         />
       ) : f.modo === 'quadro' ? (
         <Quadro d={d} aqui={aqui} />
@@ -253,6 +264,7 @@ function Lista({ d, aqui }: { d: DadosPipeline; aqui: string }) {
 
   return (
     <>
+      <GerirCrm key={f.vista} tipo="deals" form={LOTE} vista={f.vista === 'arquivadas' ? ARQUIVADOS : 'activos'} accoes={d.accoes} />
       {/* `relative`: os textos sr-only (posição absoluta) ficam presos ao contentor
           com scroll, em vez de alargarem a página inteira. */}
       <div className="admin-cartao relative overflow-x-auto rounded-[24px] border border-[color:var(--border)]">
@@ -260,6 +272,7 @@ function Lista({ d, aqui }: { d: DadosPipeline; aqui: string }) {
           <caption className="sr-only">Oportunidades da vista «{VISTA[f.vista]}». Os cabeçalhos com seta ordenam.</caption>
           <thead>
             <tr className="border-b border-[color:var(--border)] bg-[color:var(--surface-raised)]">
+              {d.accoes.length > 0 ? th('') : null}
               {th('Oportunidade')}
               {th('Fase')}
               <Ordenavel f={f} ordem="fase" texto="Na fase" />
@@ -273,6 +286,11 @@ function Lista({ d, aqui }: { d: DadosPipeline; aqui: string }) {
           <tbody>
             {pagina.map((o) => (
               <tr key={o.id} className="border-b border-[color:var(--hairline)] last:border-b-0 hover:bg-[color:var(--surface-raised)]">
+                {d.accoes.length > 0 ? (
+                  <td className="px-3 py-2.5 align-top">
+                    <EscolherLinha form={LOTE} id={o.id} rotulo={o.contacto?.nome ?? 'oportunidade'} />
+                  </td>
+                ) : null}
                 <td className="px-3 py-2.5 align-top">
                   <Link href={`/admin/oportunidades/${o.id}`} data-atalho-linha className="font-medium underline-offset-4 hover:underline">
                     {o.contacto?.nome ?? 'Sem nome'}
@@ -358,7 +376,7 @@ function Quadro({ d, aqui }: { d: DadosPipeline; aqui: string }) {
   const { filtros: f } = d;
   const fases = f.fase
     ? [f.fase]
-    : f.vista === 'todas'
+    : f.vista === 'todas' || f.vista === 'arquivadas'
       ? [...FASES_OPORTUNIDADE]
       : FASES_OPORTUNIDADE.filter((x) => !(FASES_FECHADAS as readonly string[]).includes(x));
   const grupos = agruparPorFase(d.itens).filter((g) => fases.includes(g.fase as FaseOportunidade));

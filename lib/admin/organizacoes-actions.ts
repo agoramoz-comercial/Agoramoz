@@ -103,7 +103,7 @@ export async function criarOrganizacao(_: EstadoOrganizacoes, form: FormData): P
   if (!r.success) return { ok: false, mensagem: r.error.issues[0]?.message ?? 'Dados inválidos.' };
   const sb = dbAdmin();
   if (!sb) return { ok: false, mensagem: 'A base não está configurada.' };
-  if (await existente(sb, r.data)) return { ok: false, mensagem: 'Já existe uma organização com este nome ou website.' };
+  if (await existente(sb, r.data)) return { ok: false, mensagem: 'Já existe uma organização com este nome ou website. Se não a vê na lista, procure em «Arquivadas» ou na «Reciclagem».' };
 
   const { data, error } = await sb.from('organisations').insert(linhaOrganizacao(r.data)).select('id').single();
   if (error || !data) {
@@ -125,7 +125,7 @@ export async function editarOrganizacao(_: EstadoOrganizacoes, form: FormData): 
   if (!sb) return { ok: false, mensagem: 'A base não está configurada.' };
   if (await existente(sb, r.data, id.data)) return { ok: false, mensagem: 'Já existe outra organização com este nome ou website.' };
 
-  const { error, count } = await sb.from('organisations').update(linhaOrganizacao(r.data), { count: 'exact' }).eq('id', id.data);
+  const { error, count } = await sb.from('organisations').update(linhaOrganizacao(r.data), { count: 'exact' }).eq('id', id.data).is('apagado_em', null);
   if (error || !count) {
     log.warn('crm.organizacao.editar', { outcome: 'failed', reason: error?.code ?? 'nao_encontrada' });
     return { ok: false, mensagem: 'Não foi possível guardar.' };
@@ -179,25 +179,6 @@ export async function importarOrganizacoes(_: EstadoOrganizacoes, form: FormData
     mensagem: `${criadas} organizações criadas, ${existentes} já existiam, ${pessoas} pessoas adicionadas.${falhas ? ` ${falhas} falharam (falta aplicar a 0029?).` : ''} ${leitura.erros.length} linhas com erro.`,
     erros: leitura.erros.slice(0, 20),
   };
-}
-
-const pedidoApagar = z.object({ id: z.string().uuid(), confirmacao: z.literal('APAGAR') });
-
-/** Só a administração. As pessoas e oportunidades ficam, sem organização (FK «set null»). */
-export async function apagarOrganizacao(_: EstadoOrganizacoes, form: FormData): Promise<EstadoOrganizacoes> {
-  const sessao = await requireRole(['admin']);
-  const r = pedidoApagar.safeParse({ id: form.get('id'), confirmacao: String(form.get('confirmacao') ?? '').trim() });
-  if (!r.success) return { ok: false, mensagem: 'Escreva APAGAR para confirmar.' };
-  const sb = dbAdmin();
-  if (!sb) return { ok: false, mensagem: 'A base não está configurada.' };
-  const { error, count } = await sb.from('organisations').delete({ count: 'exact' }).eq('id', r.data.id);
-  if (error || !count) {
-    log.warn('crm.organizacao.apagar', { outcome: 'failed', reason: error?.code ?? 'nao_encontrada' });
-    return { ok: false, mensagem: 'Não foi possível apagar a organização.' };
-  }
-  await auditar(sb, sessao.userId, 'organizacao.apagar', 'organisations', r.data.id);
-  revalidatePath('/admin/organizacoes');
-  redirect('/admin/organizacoes');
 }
 
 export async function adicionarPessoa(_: EstadoOrganizacoes, form: FormData): Promise<EstadoOrganizacoes> {

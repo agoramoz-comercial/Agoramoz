@@ -98,7 +98,7 @@ export async function lerPipeline(): Promise<LinhaBarra[] | null> {
   const fases = FASES_OPORTUNIDADE.filter((f) => f !== 'perdido');
   const contagens = await Promise.all(
     fases.map(async (fase) => {
-      const { count, error } = await supabase.from('deals').select('*', { count: 'exact', head: true }).eq('stage', fase);
+      const { count, error } = await supabase.from('deals').select('*', { count: 'exact', head: true }).eq('stage', fase).is('arquivado_em', null);
       return error || count === null ? null : { chave: fase, rotulo: FASE_OPORTUNIDADE[fase].texto, valor: count };
     }),
   );
