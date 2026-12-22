@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { GerirConteudos } from '@/components/admin/conteudos/GerirConteudos';
+import { Feedback } from '@/components/admin/Feedback';
 import { FiltrosPilula } from '@/components/admin/FiltrosPilula';
 import { RedaccaoNews } from '@/components/admin/news/RedaccaoNews';
 import {
@@ -9,7 +11,9 @@ import {
   EmptyState,
   StateBadge,
 } from '@/components/admin/primitives';
+import { EscolherLinha } from '@/components/admin/registos/GerirLote';
 import { buttonVariants } from '@/components/ui/Button';
+import { accoesConteudo, ARQUIVADOS, lerFeitoConteudo } from '@/lib/admin/conteudos-gestao';
 import { ESTADO_ARTIGO } from '@/lib/admin/labels';
 import { criarArtigoDeAnalise } from '@/lib/admin/news-actions';
 import { createSessionClient } from '@/lib/auth/client';
@@ -41,13 +45,13 @@ const ALERTA =
 export default async function NewsAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erro?: string; estado?: string }>;
+  searchParams: Promise<{ erro?: string; ok?: string; estado?: string }>;
 }) {
   const env = serverEnv();
   if (env.NEWS_BLOG !== 'on') notFound();
   const sessao = await requireStaff();
   const escreve = podeEscrever(sessao.papel);
-  const { erro, estado: estadoBruto } = await searchParams;
+  const { erro, ok, estado: estadoBruto } = await searchParams;
 
   const supabase = await createSessionClient();
   const { data, error } = await supabase
@@ -60,7 +64,12 @@ export default async function NewsAdminPage({
   // LIST-PIL-01: filtro por estado sobre os 100 mais recentes já lidos (sem nova consulta).
   const ESTADOS = ['rascunho', 'publicado', 'arquivado'] as const;
   const estado = (ESTADOS as readonly string[]).includes(estadoBruto ?? '') ? (estadoBruto as Linha['estado']) : null;
-  const vistas = estado ? linhas.filter((l) => l.estado === estado) : linhas;
+  const activos = linhas.filter((l) => l.estado !== 'arquivado');
+  const vistas = estado ? linhas.filter((l) => l.estado === estado) : activos;
+  const vista = estado === 'arquivado' ? ARQUIVADOS : 'activos';
+  // O que está no jornal nunca se elimina: na vista dos publicados só se arquiva.
+  const accoes = accoesConteudo('news_artigos', vista, sessao.papel).filter((x) => estado !== 'publicado' || x === 'arquivar');
+  const feito = lerFeitoConteudo('news_artigos', ok);
   const resumo: [string, number][] = [
     ['Publicados', publicados.length],
     ['Gostos nos publicados', publicados.reduce((s, l) => s + l.gostos, 0)],
@@ -87,11 +96,7 @@ export default async function NewsAdminPage({
         }
       />
 
-      {erro && (
-        <p role="alert" className={ALERTA}>
-          {erro}
-        </p>
-      )}
+      <Feedback erro={erro} ok={feito && ok ? ok : undefined} textos={feito && ok ? { [ok]: feito } : {}} />
 
       <dl className="mb-10 grid gap-px border border-[color:var(--border)] bg-[color:var(--border)] sm:grid-cols-3">
         {resumo.map(([rotulo, valor]) => (
@@ -126,7 +131,7 @@ export default async function NewsAdminPage({
         <FiltrosPilula
           rotulo="Filtrar artigos por estado"
           itens={[
-            { rotulo: 'Todos', href: '/admin/news', contagem: linhas.length, activa: !estado },
+            { rotulo: 'Activos', href: '/admin/news', contagem: activos.length, activa: !estado },
             ...ESTADOS.map((e) => ({
               rotulo: ESTADO_ARTIGO[e].texto,
               href: `/admin/news?estado=${e}`,
@@ -135,11 +140,15 @@ export default async function NewsAdminPage({
             })),
           ]}
         />
+        {vistas.length > 0 ? <GerirConteudos key={estado ?? 'activos'} tipo="news_artigos" form="lote-artigos" vista={vista} accoes={accoes} /> : null}
         <DataTable
           legenda="Artigos do jornal"
           linhas={vistas}
           chaveDe={(l) => l.id}
           colunas={[
+            ...(accoes.length > 0
+              ? [{ chave: 'escolher', cabecalho: '', render: (l: Linha) => <EscolherLinha form="lote-artigos" id={l.id} rotulo={l.titulo} /> }]
+              : []),
             {
               chave: 'titulo',
               cabecalho: 'Título',
@@ -176,9 +185,9 @@ export default async function NewsAdminPage({
           ]}
           vazio={
             <EmptyState
-              titulo="Ainda não há artigos."
+              titulo={linhas.length > 0 ? 'Nenhum artigo nesta vista.' : 'Ainda não há artigos.'}
               descricao={
-                escreve
+                escreve && linhas.length === 0
                   ? 'Analise uma notícia acima e carregue em «Criar rascunho de artigo».'
                   : undefined
               }

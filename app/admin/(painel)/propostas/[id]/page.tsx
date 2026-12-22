@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { AdminHeading, DataHora } from '@/components/admin/primitives';
 import { Feedback } from '@/components/admin/Feedback';
+import { GerirConteudos } from '@/components/admin/conteudos/GerirConteudos';
 import { EditorProposta } from '@/components/admin/propostas/EditorProposta';
+import { accoesConteudo, ARQUIVADOS } from '@/lib/admin/conteudos-gestao';
 import { mudarEstadoProposta } from '@/lib/admin/propostas-actions';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
@@ -18,21 +20,17 @@ async function hoje(): Promise<string> {
   return new Date(Date.now()).toISOString().slice(0, 10);
 }
 
-/** Para onde cada estado pode ir, como a base o permite (0020). */
+/** Para onde cada estado pode ir (0020). Arquivar e repor são à parte: guardam o estado (0049). */
 const SEGUINTES: Readonly<Record<EstadoProposta, readonly { estado: EstadoProposta; texto: string }[]>> = {
-  rascunho: [
-    { estado: 'enviada', texto: 'Marcar como enviada' },
-    { estado: 'arquivada', texto: 'Arquivar' },
-  ],
+  rascunho: [{ estado: 'enviada', texto: 'Marcar como enviada' }],
   enviada: [
     { estado: 'aceite', texto: 'Aceite pelo cliente' },
     { estado: 'recusada', texto: 'Recusada pelo cliente' },
     { estado: 'rascunho', texto: 'Voltar a rascunho' },
-    { estado: 'arquivada', texto: 'Arquivar' },
   ],
   aceite: [{ estado: 'rascunho', texto: 'Voltar a rascunho' }],
   recusada: [{ estado: 'rascunho', texto: 'Voltar a rascunho' }],
-  arquivada: [{ estado: 'rascunho', texto: 'Voltar a rascunho' }],
+  arquivada: [],
 };
 
 const OK: Readonly<Record<string, string>> = {
@@ -65,8 +63,9 @@ export default async function PropostaPage({
 
   const { linha, versoes, versao, conteudo, textoColado } = aberta.dados;
   const escreve = podeEscrever(sessao.papel);
-  const fechada = !escreve || ['aceite', 'recusada', 'arquivada'].includes(linha.estado);
+  const fechada = !escreve || linha.arquivada || ['aceite', 'recusada', 'arquivada'].includes(linha.estado);
   const oportunidades = escreve ? await oportunidadesParaLigar(supabase, linha.dealId) : [];
+  const vista = linha.arquivada ? ARQUIVADOS : 'activos';
   const antiga = versao !== linha.versao;
 
   return (
@@ -90,6 +89,7 @@ export default async function PropostaPage({
           >
             <h2 id="proposta-estado" className="text-base font-medium">
               Estado: {ROTULO_ESTADO[linha.estado]}
+              {linha.arquivada && linha.estado !== 'arquivada' ? ' (arquivada)' : ''}
             </h2>
             {linha.dealId && (
               <p className="text-sm">
@@ -98,7 +98,8 @@ export default async function PropostaPage({
                 </Link>
               </p>
             )}
-            {escreve && (
+            {linha.arquivada && <p className="text-sm text-[color:var(--muted)]">Fora da lista. Reponha-a para a voltar a editar.</p>}
+            {escreve && !linha.arquivada && (
               <div className="flex flex-wrap gap-2">
                 {SEGUINTES[linha.estado].map((s) => (
                   <form key={s.estado} action={mudarEstadoProposta}>
@@ -112,6 +113,7 @@ export default async function PropostaPage({
                 ))}
               </div>
             )}
+            <GerirConteudos tipo="propostas" form="gerir-proposta" vista={vista} accoes={accoesConteudo('propostas', vista, sessao.papel)} ids={[linha.id]} />
           </section>
 
           <section

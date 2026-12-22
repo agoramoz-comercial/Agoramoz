@@ -100,7 +100,7 @@ export function GerirLote<A extends string>({
         {ids ? null : (
           <>
             <Button type="button" variant="outline" size="sm" onClick={() => marcar(total === 0)}>
-              {total === 0 ? 'Seleccionar todos' : 'Limpar selecção'}
+              {total === 0 ? `Seleccionar tod${unidade.genero}s` : 'Limpar selecção'}
             </Button>
             <p aria-live="polite" className="me-auto px-1 text-sm text-[color:var(--muted)]">
               {total === 0 ? `Marque ${unidade.genero}s ${unidade.varios} a tratar.` : `${total} seleccionad${unidade.genero}${total === 1 ? '' : 's'}`}

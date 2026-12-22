@@ -97,9 +97,9 @@ const EXEMPLO: Proposta = {
   passos: ['Passo de exemplo um', 'Passo de exemplo dois'],
 };
 
-export default async function PreVisualizacaoPropostas({ searchParams }: { searchParams: Promise<{ vazia?: string; vista?: string }> }) {
+export default async function PreVisualizacaoPropostas({ searchParams }: { searchParams: Promise<{ vazia?: string; vista?: string; papel?: string }> }) {
   if (process.env.ADMIN_PREVIEW !== 'on' || process.env.VERCEL_ENV === 'production') notFound();
-  const { vazia, vista } = await searchParams;
+  const { vazia, vista, papel } = await searchParams;
   const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   return (
     <div data-surface="light" className="min-h-screen bg-[color:var(--surface)] text-[color:var(--on-surface)]">
@@ -113,6 +113,7 @@ export default async function PreVisualizacaoPropostas({ searchParams }: { searc
         {vista === 'lista' ? (
           <ListaPropostas
             podeCriar
+            papel={papel === 'comercial' ? 'comercial' : 'admin'}
             truncado={false}
             itens={[
               {
@@ -126,6 +127,7 @@ export default async function PreVisualizacaoPropostas({ searchParams }: { searc
                 revisao: 4,
                 dealId: id(9),
                 actualizada: '2026-11-12T10:00:00Z',
+                arquivada: false,
               },
               {
                 id: id(2),
@@ -138,6 +140,7 @@ export default async function PreVisualizacaoPropostas({ searchParams }: { searc
                 revisao: 1,
                 dealId: null,
                 actualizada: '2026-11-10T15:30:00Z',
+                arquivada: false,
               },
             ]}
           />

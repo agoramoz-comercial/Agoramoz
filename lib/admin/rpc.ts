@@ -26,6 +26,8 @@ export const RPC = {
   gerir_diagnosticos: ['p_ids', 'p_accao', 'p_motivo', 'p_com_oportunidade'],
   // 0048 — Arquivar, apagar e recuperar no CRM.
   gerir_crm: ['p_tabela', 'p_ids', 'p_accao'],
+  // 0049 — Arquivar, repor e eliminar rascunhos de propostas, artigos e anúncios.
+  gerir_conteudos: ['p_tabela', 'p_ids', 'p_accao'],
   enviar_para_revisao: ['p_id', 'p_revision'],
   aprovar_diagnostico: ['p_id', 'p_revision'],
   rejeitar_diagnostico: ['p_id', 'p_revision', 'p_motivo'],
