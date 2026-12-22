@@ -22,6 +22,8 @@ export const RPC = {
   omega_decidir_aprovacao: ['p_id', 'p_decisao', 'p_motivo', 'p_hash'],
   omega_registar_integracao: ['p_id', 'p_estado', 'p_diagnostico'],
   omega_sincronizar_registo: ['p_tarefas'],
+  // 0047 — Cancelar, apagar e recuperar diagnósticos.
+  gerir_diagnosticos: ['p_ids', 'p_accao', 'p_motivo', 'p_com_oportunidade'],
   enviar_para_revisao: ['p_id', 'p_revision'],
   aprovar_diagnostico: ['p_id', 'p_revision'],
   rejeitar_diagnostico: ['p_id', 'p_revision', 'p_motivo'],
