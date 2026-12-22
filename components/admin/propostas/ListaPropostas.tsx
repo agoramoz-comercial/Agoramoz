@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import { FileDown, Plus, Sparkles } from 'lucide-react';
+import { GerirConteudos } from '@/components/admin/conteudos/GerirConteudos';
+import { FiltrosPilula } from '@/components/admin/FiltrosPilula';
+import { EscolherLinha } from '@/components/admin/registos/GerirLote';
 import { DataHora, EmptyState } from '@/components/admin/primitives';
+import { accoesConteudo, ARQUIVADOS, hrefConteudo } from '@/lib/admin/conteudos-gestao';
 import { valor, type Moeda } from '@/lib/propostas/modelo';
 import { ROTULO_ESTADO, type PropostaLinha } from '@/lib/propostas/leitura';
 
@@ -12,7 +16,22 @@ import { ROTULO_ESTADO, type PropostaLinha } from '@/lib/propostas/leitura';
 const TH = 'border-b border-[color:var(--border)] px-3 py-2 text-left font-medium';
 const TD = 'border-b border-[color:var(--border)] px-3 py-2.5 align-top';
 
-export function ListaPropostas({ itens, truncado, podeCriar }: { itens: readonly PropostaLinha[]; truncado: boolean; podeCriar: boolean }) {
+export function ListaPropostas({
+  itens: todas,
+  truncado,
+  podeCriar,
+  papel,
+  arquivadas = false,
+}: {
+  itens: readonly PropostaLinha[];
+  truncado: boolean;
+  podeCriar: boolean;
+  papel: string;
+  arquivadas?: boolean;
+}) {
+  const itens = todas.filter((p) => p.arquivada === arquivadas);
+  const vista = arquivadas ? ARQUIVADOS : 'activos';
+  const accoes = accoesConteudo('propostas', vista, papel);
   return (
     <section aria-labelledby="propostas-lista" className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -48,16 +67,25 @@ export function ListaPropostas({ itens, truncado, podeCriar }: { itens: readonly
           )}
         </div>
       </div>
+      <FiltrosPilula
+        rotulo="Filtrar por situação"
+        itens={[
+          { rotulo: 'Activas', href: hrefConteudo('propostas', 'activos'), contagem: todas.filter((p) => !p.arquivada).length, activa: !arquivadas },
+          { rotulo: 'Arquivadas', href: hrefConteudo('propostas', ARQUIVADOS), contagem: todas.filter((p) => p.arquivada).length, activa: arquivadas },
+        ]}
+      />
+      {itens.length > 0 ? <GerirConteudos key={vista} tipo="propostas" form="lote-propostas" vista={vista} accoes={accoes} /> : null}
       {itens.length === 0 ? (
         <EmptyState
-          titulo="Ainda não há propostas guardadas."
-          descricao="Crie uma nova, ou cole o texto de uma proposta que já tenha escrita."
+          titulo={arquivadas ? 'Nenhuma proposta arquivada.' : todas.length > 0 ? 'Todas as propostas estão arquivadas.' : 'Ainda não há propostas guardadas.'}
+          descricao={arquivadas ? undefined : 'Crie uma nova, ou cole o texto de uma proposta que já tenha escrita.'}
         />
       ) : (
         <div className="admin-cartao overflow-x-auto rounded-[24px] border border-[color:var(--border)]">
           <table className="w-full min-w-[48rem] border-collapse text-sm">
             <thead>
               <tr>
+                {accoes.length > 0 ? <th scope="col" className={TH} aria-label="Seleccionar" /> : null}
                 <th scope="col" className={TH}>
                   Projecto
                 </th>
@@ -81,6 +109,11 @@ export function ListaPropostas({ itens, truncado, podeCriar }: { itens: readonly
             <tbody>
               {itens.map((p) => (
                 <tr key={p.id}>
+                  {accoes.length > 0 ? (
+                    <td className={TD}>
+                      <EscolherLinha form="lote-propostas" id={p.id} rotulo={p.projeto} />
+                    </td>
+                  ) : null}
                   <td className={TD}>
                     <Link href={`/admin/propostas/${p.id}`} className="font-medium underline-offset-4 hover:underline">
                       {p.projeto}

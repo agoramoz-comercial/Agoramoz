@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { notFound } from 'next/navigation';
 import { AdminHeading, DataHora, StateBadge } from '@/components/admin/primitives';
+import { GerirConteudos } from '@/components/admin/conteudos/GerirConteudos';
 import { inputClass } from '@/components/form/Field';
 import { ArtigoCorpo } from '@/components/news/jornal/ArtigoCorpo';
 import { buttonVariants } from '@/components/ui/Button';
+import { accoesConteudo, ARQUIVADOS } from '@/lib/admin/conteudos-gestao';
 import { ESTADO_ARTIGO } from '@/lib/admin/labels';
 import { FotoArtigo } from '@/components/admin/news/FotoArtigo';
 import { Profunda } from '@/components/news/jornal/Profunda';
@@ -163,6 +165,20 @@ export default async function ArtigoAdminPage({
           </>
         )}
       </p>
+
+      {a.estado !== 'publicado' && (
+        <div className="mb-8 empty:hidden">
+          <GerirConteudos
+            tipo="news_artigos"
+            form="gerir-artigo"
+            vista={a.estado === 'arquivado' ? ARQUIVADOS : 'activos'}
+            accoes={accoesConteudo('news_artigos', a.estado === 'arquivado' ? ARQUIVADOS : 'activos', sessao.papel).filter(
+              (x) => x !== 'eliminar' || a.publicado_em === null,
+            )}
+            ids={[a.id]}
+          />
+        </div>
+      )}
 
       <div className="grid gap-10 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         {escreve ? (

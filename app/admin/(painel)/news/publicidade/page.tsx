@@ -1,7 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { GerirConteudos } from '@/components/admin/conteudos/GerirConteudos';
+import { Feedback } from '@/components/admin/Feedback';
+import { FiltrosPilula } from '@/components/admin/FiltrosPilula';
 import { ANUNCIO_VAZIO, FormularioAnuncio } from '@/components/admin/news/FormularioAnuncio';
 import { AdminHeading, DataTable, EmptyState, StateBadge } from '@/components/admin/primitives';
+import { EscolherLinha } from '@/components/admin/registos/GerirLote';
+import { accoesConteudo, ARQUIVADOS, hrefConteudo, lerFeitoConteudo } from '@/lib/admin/conteudos-gestao';
 import { guardarAnuncio } from '@/lib/admin/news-actions';
 import { conversoesPorCampanha } from '@/lib/admin/news-metricas';
 import { createSessionClient } from '@/lib/auth/client';
@@ -23,6 +28,7 @@ interface Linha {
   alcance_unico: number;
   cliques: number;
   cliques_unicos: number;
+  arquivado_em: string | null;
 }
 
 const n = (v: number | null | undefined) => (v === null || v === undefined ? '—' : v.toLocaleString('pt-PT'));
@@ -42,26 +48,30 @@ async function agora(): Promise<number> {
 export default async function PublicidadePage({
   searchParams,
 }: {
-  searchParams: Promise<{ erro?: string }>;
+  searchParams: Promise<{ erro?: string; ok?: string; vista?: string }>;
 }) {
   if (serverEnv().NEWS_BLOG !== 'on') notFound();
   const sessao = await requireStaff();
   const escreve = podeEscrever(sessao.papel);
-  const { erro } = await searchParams;
+  const { erro, ok, vista: v } = await searchParams;
 
   const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from('news_anuncios')
-    .select('id, slug, titulo, destino, activo, inicio, fim, impressoes, alcance_unico, cliques, cliques_unicos')
+    .select('id, slug, titulo, destino, activo, inicio, fim, impressoes, alcance_unico, cliques, cliques_unicos, arquivado_em')
     .order('created_at', { ascending: false })
     .limit(100);
-  const linhas = ((data ?? []) as Linha[]).map((l) => ({
+  const todas = ((data ?? []) as Linha[]).map((l) => ({
     ...l,
     impressoes: Number(l.impressoes),
     alcance_unico: Number(l.alcance_unico),
     cliques: Number(l.cliques),
     cliques_unicos: Number(l.cliques_unicos),
   }));
+  const vista = v === ARQUIVADOS ? ARQUIVADOS : 'activos';
+  const linhas = todas.filter((l) => (l.arquivado_em !== null) === (vista === ARQUIVADOS));
+  const accoes = accoesConteudo('news_anuncios', vista, sessao.papel);
+  const feito = lerFeitoConteudo('news_anuncios', ok);
   const conversoes = await conversoesPorCampanha(supabase, linhas.map((l) => l.slug));
   const momento = await agora();
 
@@ -77,14 +87,7 @@ export default async function PublicidadePage({
         }
       />
 
-      {erro && (
-        <p
-          role="alert"
-          className="mb-6 border border-[color:var(--color-signal-600)] px-4 py-3 text-sm text-[color:var(--color-signal-700)]"
-        >
-          {erro}
-        </p>
-      )}
+      <Feedback erro={erro} ok={feito && ok ? ok : undefined} textos={feito && ok ? { [ok]: feito } : {}} />
 
       {error ? (
         <p
@@ -94,11 +97,23 @@ export default async function PublicidadePage({
           Não foi possível ler os anúncios agora. Confirme que a migração 0015 está aplicada.
         </p>
       ) : (
+        <>
+        <FiltrosPilula
+          rotulo="Filtrar anúncios por situação"
+          itens={[
+            { rotulo: 'Activos', href: hrefConteudo('news_anuncios', 'activos'), contagem: todas.filter((l) => !l.arquivado_em).length, activa: vista === 'activos' },
+            { rotulo: 'Arquivados', href: hrefConteudo('news_anuncios', ARQUIVADOS), contagem: todas.filter((l) => l.arquivado_em).length, activa: vista === ARQUIVADOS },
+          ]}
+        />
+        {linhas.length > 0 ? <GerirConteudos key={vista} tipo="news_anuncios" form="lote-anuncios" vista={vista} accoes={accoes} /> : null}
         <DataTable
           legenda="Anúncios e resultados"
           linhas={linhas}
           chaveDe={(l) => l.id}
           colunas={[
+            ...(accoes.length > 0
+              ? [{ chave: 'escolher', cabecalho: '', render: (l: Linha) => <EscolherLinha form="lote-anuncios" id={l.id} rotulo={l.titulo} /> }]
+              : []),
             {
               chave: 'titulo',
               cabecalho: 'Anúncio',
@@ -153,11 +168,12 @@ export default async function PublicidadePage({
           ]}
           vazio={
             <EmptyState
-              titulo="Ainda não há anúncios."
-              descricao={escreve ? 'Crie o primeiro abaixo; nasce desligado até o ligar.' : undefined}
+              titulo={vista === ARQUIVADOS ? 'Nenhum anúncio arquivado.' : todas.length > 0 ? 'Todos os anúncios estão arquivados.' : 'Ainda não há anúncios.'}
+              descricao={escreve && todas.length === 0 ? 'Crie o primeiro abaixo; nasce desligado até o ligar.' : undefined}
             />
           }
         />
+        </>
       )}
 
       {escreve && (

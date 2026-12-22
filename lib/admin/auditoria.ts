@@ -48,6 +48,13 @@ export const ACCAO: Readonly<Record<string, string>> = {
   'news.guardar_artigo': 'Guardou um artigo',
   'news.publicar_artigo': 'Publicou um artigo',
   'news.arquivar_artigo': 'Arquivou um artigo',
+  'news.repor_artigo': 'Repôs um artigo como rascunho',
+  'news.eliminar_artigo': 'Eliminou um rascunho de artigo de vez',
+  'news.arquivar_anuncio': 'Arquivou um anúncio',
+  'news.repor_anuncio': 'Repôs um anúncio (desligado)',
+  'proposta.arquivar': 'Arquivou a proposta',
+  'proposta.repor': 'Repôs a proposta',
+  'proposta.eliminar': 'Eliminou um rascunho de proposta de vez',
   'news.criar_anuncio': 'Criou um anúncio',
   'news.guardar_anuncio': 'Guardou um anúncio',
   'news.activar_anuncio': 'Activou ou pausou um anúncio',
@@ -64,6 +71,7 @@ export const ENTIDADE: Readonly<Record<string, string>> = {
   survey_link: 'Ligação de inquérito',
   news_artigo: 'Artigo',
   news_anuncio: 'Anúncio',
+  proposta: 'Proposta',
   profile: 'Perfil',
   crm_lista: 'Lista do CRM',
 };
@@ -84,6 +92,8 @@ export function ligacaoDe(entidade: string, id: string): string | null {
       return uuid ? `/admin/diagnosticos/${id}` : null;
     case 'questionnaire':
       return uuid ? `/admin/inqueritos/${id}` : null;
+    case 'proposta':
+      return uuid ? `/admin/propostas/${id}` : null;
     case 'news_artigo':
       return uuid ? `/admin/news/${id}` : null;
     case 'profile':

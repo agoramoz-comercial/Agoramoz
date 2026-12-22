@@ -40,6 +40,8 @@ export interface PropostaLinha {
   readonly revisao: number;
   readonly dealId: string | null;
   readonly actualizada: string;
+  /** Fora da lista. Guarda-se o estado que tinha (0049); «arquivada» é a forma antiga. */
+  readonly arquivada: boolean;
 }
 
 export interface VersaoLinha {
@@ -59,7 +61,7 @@ export interface OportunidadeOpcao {
 
 type Resultado<T> = { readonly estado: 'ok'; readonly dados: T } | { readonly estado: 'por-activar' } | { readonly estado: 'erro' };
 
-const COLUNAS = 'id, projeto, cliente, estado, moeda, total, versao_actual, revisao, deal_id, updated_at';
+const COLUNAS = 'id, projeto, cliente, estado, moeda, total, versao_actual, revisao, deal_id, updated_at, arquivado_em';
 
 function linha(r: Record<string, unknown>): PropostaLinha {
   return {
@@ -73,6 +75,7 @@ function linha(r: Record<string, unknown>): PropostaLinha {
     revisao: Number(r.revisao),
     dealId: (r.deal_id as string | null) ?? null,
     actualizada: String(r.updated_at),
+    arquivada: r.arquivado_em != null || r.estado === 'arquivada',
   };
 }
 

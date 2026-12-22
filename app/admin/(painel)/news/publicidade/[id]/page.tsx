@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { notFound } from 'next/navigation';
+import { GerirConteudos } from '@/components/admin/conteudos/GerirConteudos';
 import { FormularioAnuncio } from '@/components/admin/news/FormularioAnuncio';
 import { AdminHeading, StateBadge } from '@/components/admin/primitives';
 import { BarrasHorizontais, Bloco } from '@/components/admin/painel/Blocos';
 import { Outdoor } from '@/components/news/Outdoor';
+import { accoesConteudo, ARQUIVADOS } from '@/lib/admin/conteudos-gestao';
 import { definirAnuncioActivo, guardarAnuncio } from '@/lib/admin/news-actions';
 import { conversoesPorCampanha } from '@/lib/admin/news-metricas';
 import { createSessionClient } from '@/lib/auth/client';
@@ -48,6 +50,7 @@ interface Anuncio {
   alcance_unico: number;
   cliques: number;
   cliques_unicos: number;
+  arquivado_em: string | null;
 }
 
 const n = (v: number) => v.toLocaleString('pt-PT');
@@ -71,7 +74,7 @@ export default async function AnuncioPage({
     supabase
       .from('news_anuncios')
       .select(
-        'id, revisao, slug, titulo, mensagem, ticker, cta, destino, tema, activo, inicio, fim, peso, impressoes, alcance_unico, cliques, cliques_unicos',
+        'id, revisao, slug, titulo, mensagem, ticker, cta, destino, tema, activo, inicio, fim, peso, impressoes, alcance_unico, cliques, cliques_unicos, arquivado_em',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -79,6 +82,7 @@ export default async function AnuncioPage({
   ]);
   const a = data as Anuncio | null;
   if (!a) notFound();
+  const vista = a.arquivado_em ? ARQUIVADOS : 'activos';
   const impressoes = Number(a.impressoes);
   const cliques = Number(a.cliques);
   const conv = (await conversoesPorCampanha(supabase, [a.slug]))?.get(a.slug) ?? null;
@@ -106,8 +110,8 @@ export default async function AnuncioPage({
         descricao={`Campanha «${a.slug}» → ${a.destino}`}
         accao={
           <div className="flex flex-wrap items-center gap-3">
-            <StateBadge rotulo={a.activo ? { texto: 'Ligado', tom: 'bom' } : { texto: 'Desligado', tom: 'neutro' }} />
-            {escreve && (
+            <StateBadge rotulo={a.arquivado_em ? { texto: 'Arquivado', tom: 'neutro' } : a.activo ? { texto: 'Ligado', tom: 'bom' } : { texto: 'Desligado', tom: 'neutro' }} />
+            {escreve && !a.arquivado_em && (
               <form action={definirAnuncioActivo}>
                 <input type="hidden" name="id" value={a.id} />
                 <input type="hidden" name="activo" value={a.activo ? 'nao' : 'sim'} />
@@ -136,6 +140,10 @@ export default async function AnuncioPage({
           {OK[ok]}
         </p>
       )}
+
+      <div className="mb-8 empty:hidden">
+        <GerirConteudos tipo="news_anuncios" form="gerir-anuncio" vista={vista} accoes={accoesConteudo('news_anuncios', vista, sessao.papel)} ids={[a.id]} />
+      </div>
 
       <section aria-labelledby="anuncio-previa" className="mb-10">
         <h2 id="anuncio-previa" className="mb-3 text-sm font-medium text-[color:var(--muted)]">
