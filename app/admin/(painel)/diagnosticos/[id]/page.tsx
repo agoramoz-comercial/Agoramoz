@@ -7,6 +7,8 @@ import {
   EmptyState,
   StateBadge,
 } from '@/components/admin/primitives';
+import { GerirDiagnosticos } from '@/components/admin/diagnosticos/GerirDiagnosticos';
+import { accoesDaVista, MOTIVOS_CANCELAR, type MotivoCancelar } from '@/lib/admin/diagnosticos-gestao';
 import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { ConfirmarEnvio } from '@/components/admin/ConfirmarEnvio';
 import { cn } from '@/lib/utils/cn';
@@ -124,7 +126,7 @@ export default async function RevisaoPage({
   const { data: diagnostico } = await supabase
     .from('diagnostics')
     .select(
-      'id, state, revision, score, tier, findings, evidence_bundle, ruleset_version, scoring_version, created_at, approved_at, rejected_at, rejection_reason, responses(id, raw, submitted_at, contacts(id, name, email, phone, organisations(id, name)))',
+      'id, state, revision, score, tier, findings, evidence_bundle, ruleset_version, scoring_version, created_at, approved_at, rejected_at, rejection_reason, arquivado_em, arquivado_motivo, responses(id, raw, submitted_at, contacts(id, name, email, phone, organisations(id, name)))',
     )
     .eq('id', id)
     .maybeSingle();
@@ -175,7 +177,11 @@ export default async function RevisaoPage({
     : null;
 
   const estado = diagnostico.state as keyof typeof ESTADO_DIAGNOSTICO;
-  const escreve = podeEscrever(sessao.papel);
+  const cancelado = Boolean(diagnostico.arquivado_em);
+  const motivo = diagnostico.arquivado_motivo as MotivoCancelar | null;
+  const vista = cancelado ? 'cancelados' : 'activos';
+  // Cancelado não se decide: repõe-se primeiro (a base recusa na mesma).
+  const escreve = podeEscrever(sessao.papel) && !cancelado;
 
   return (
     <>
@@ -205,6 +211,16 @@ export default async function RevisaoPage({
           '1': 'Acção registada.',
         }}
       />
+
+      {cancelado ? (
+        <p className="mb-6 rounded-[24px] border border-[color:var(--border)] bg-[color:var(--surface-raised)] p-4 text-sm">
+          Diagnóstico cancelado{motivo ? ` (${MOTIVOS_CANCELAR[motivo].toLowerCase()})` : ''} em <DataHora valor={diagnostico.arquivado_em} />. Não conta em
+          «Por rever».
+        </p>
+      ) : null}
+      <div className="mb-6">
+        <GerirDiagnosticos form="gerir-diagnostico" vista={vista} accoes={accoesDaVista(vista, sessao.papel)} ids={[diagnostico.id as string]} />
+      </div>
 
       {escreve && (estado === 'computed' || estado === 'pending_review') ? (
         <p className="mb-6 lg:hidden">
@@ -411,7 +427,9 @@ export default async function RevisaoPage({
           Decisão
         </h2>
 
-        {!escreve ? (
+        {cancelado ? (
+          <p className="text-sm text-[color:var(--muted)]">Para decidir, reponha primeiro o diagnóstico na lista.</p>
+        ) : !escreve ? (
           <p className="text-sm text-[color:var(--muted)]">
             O seu papel é de leitura. A decisão cabe a quem tem papel comercial ou de administração.
           </p>

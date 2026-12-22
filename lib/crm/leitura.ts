@@ -128,6 +128,7 @@ export async function lerPorRever(sb: SupabaseClient): Promise<{ itens: PorRever
     .from('diagnostics')
     .select('id, tier, score, state, created_at, responses(contacts(name))', { count: 'exact' })
     .in('state', [...ESTADOS_POR_REVER])
+    .is('arquivado_em', null)
     .order('created_at', { ascending: true })
     .limit(LIMITE_POR_REVER);
   if (error || !Array.isArray(data)) return null;

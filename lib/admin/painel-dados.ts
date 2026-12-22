@@ -374,7 +374,7 @@ export async function carregarPainel(
     bloco(async () => {
       const [porRever, fila, semSaida] = await Promise.all([
         contagem(
-          sb.from('diagnostics').select('*', cabeca).in('state', [...ESTADOS_POR_REVER]),
+          sb.from('diagnostics').select('*', cabeca).in('state', [...ESTADOS_POR_REVER]).is('arquivado_em', null),
         ),
         contagem(sb.from('outbox_events').select('*', cabeca).in('status', ['pending', 'failed'])),
         contagem(sb.from('outbox_events').select('*', cabeca).eq('status', 'dead')),

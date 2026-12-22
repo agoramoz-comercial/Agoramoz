@@ -56,7 +56,7 @@ export async function enviarFollowUpAprovado(sb: SupabaseClient, a: AccaoAprovad
   const env = serverEnv();
   if (env.EMAIL_LEADS !== 'on' || !env.RESEND_API_KEY) return { enviado: false, motivo: 'desligado' };
 
-  const { data: deal } = await sb.from('deals').select('contact_id, organisation_id').eq('id', a.alvo).maybeSingle();
+  const { data: deal } = await sb.from('deals').select('contact_id, organisation_id').eq('id', a.alvo).is('apagado_em', null).maybeSingle();
   if (!deal?.contact_id) return { enviado: false, motivo: 'sem-email' };
   const { data: c } = await sb.from('contacts').select('name, email').eq('id', deal.contact_id).maybeSingle();
   const email = typeof c?.email === 'string' && c.email.includes('@') ? c.email : null;
