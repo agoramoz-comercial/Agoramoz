@@ -1,3 +1,4 @@
+import { BASE_PAGOS, PAGOS_LIGADOS } from '@/lib/loja/rotas';
 import type { MetadataRoute } from 'next';
 import { CATALOGO } from '@/content/loja/catalogo';
 import { COUNTRIES, COUNTRY_CODES, GLOBAL_CODES, SECTOR_PAGES, SOLUTIONS, mercadosDoSector } from '@/content/registry';
@@ -145,8 +146,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return { ...e, lastModified: new Date(Math.max(base, ...datas)) };
   };
   return [
-    ...portugues.map((e) => ({ ...jornal(e), ...hreflang(caminho(e.url), false) })),
-    ...ingles.map((e, i) => ({ ...jornal(e), ...hreflang(ROTAS_BILINGUES[i]!, true) })),
+    ...[
+      ...portugues.map((e) => ({ ...jornal(e), ...hreflang(caminho(e.url), false) })),
+      ...ingles.map((e, i) => ({ ...jornal(e), ...hreflang(ROTAS_BILINGUES[i]!, true) })),
+    ].filter((e) => PAGOS_LIGADOS || !caminho(e.url).includes(BASE_PAGOS)),
     ...artigos,
     ...paginasDaLei(),
     ...(await paginasDosCursos()),
