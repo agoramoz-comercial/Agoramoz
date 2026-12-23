@@ -7,7 +7,7 @@ import type { AccaoProduto } from '@/lib/admin/loja-gestao';
 const ROTULOS: Record<AccaoProduto, string> = { retirar: 'Retirar da loja', repor: 'Pôr na loja', eliminar: 'Eliminar de vez' };
 const EXPLICA: Record<AccaoProduto, string> = {
   retirar: 'Sai do site e deixa de se poder comprar. Quem já pagou continua a receber o que comprou. Pode voltar a pô-lo quando quiser.',
-  repor: 'Fica visível no site, em português e em inglês. O botão de pagamento só aparece com o preço confirmado.',
+  repor: 'Fica visível no site, em português e em inglês, quando a página pública estiver ligada. O botão de pagamento só aparece com o preço confirmado.',
   eliminar: 'Apaga o produto, os textos e os ficheiros para sempre. Não há forma de desfazer.',
 };
 const UNIDADE = { um: 'produto', varios: 'produtos', genero: 'o' } as const;

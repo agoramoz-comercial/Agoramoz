@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import sitemap from './sitemap';
+import { BASE_PAGOS, PAGOS_LIGADOS } from '@/lib/loja/rotas';
 import { SECTOR_PAGES, mercadosDoSector } from '@/content/registry';
 
 afterEach(() => vi.useRealTimers());
@@ -90,5 +91,11 @@ describe('demonstração fora do sitemap (D-41)', () => {
   it('nenhum URL de /projetos (nem /en/projetos) entra no sitemap', () => {
     const demo = ENTRADAS.map((e) => new URL(e.url).pathname).filter((p) => /^\/(en\/)?projetos(\/|$)/.test(p));
     expect(demo).toEqual([]);
+  });
+});
+
+describe('diagnósticos pagos', () => {
+  it('desligados, não aparecem no sitemap em nenhum idioma', () => {
+    expect(ENTRADAS.some((e) => e.url.includes(BASE_PAGOS))).toBe(PAGOS_LIGADOS);
   });
 });

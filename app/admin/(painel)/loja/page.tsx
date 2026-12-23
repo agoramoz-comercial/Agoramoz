@@ -10,7 +10,7 @@ import { guardarProduto, removerFicheiro } from '@/lib/admin/loja-actions';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
 import { dbAdmin } from '@/lib/db/client';
 import { compraDisponivel, LIMITE_ANEXOS_BYTES } from '@/lib/loja/servidor';
-import { caminhoPagos } from '@/lib/loja/rotas';
+import { PAGOS_LIGADOS, caminhoPagos } from '@/lib/loja/rotas';
 import { todosProdutos } from '@/lib/loja/produtos';
 
 export const metadata = { title: 'Loja' };
@@ -43,7 +43,7 @@ const ESTADO: Record<string, string> = {
  */
 const OK = { guardado: 'Produto guardado. A loja já mostra o novo preço.', removido: 'Ficheiro removido.',
   criado: 'Produto criado, ainda fora da loja. Reveja-o e carregue em «Pôr na loja».',
-  textos: 'Textos guardados. O site já os mostra se o produto estiver na loja.',
+  textos: 'Textos guardados. Aparecem no site quando a página e o produto estiverem ligados.',
   retirar: 'Produto retirado da loja.',
   repor: 'Produto na loja. Confirme o preço para ligar o pagamento.',
   eliminar: 'Produto eliminado de vez.',
@@ -85,6 +85,12 @@ export default async function LojaAdminPage({ searchParams }: { searchParams: Pr
           </Link>
         )}
       </div>
+      {PAGOS_LIGADOS ? null : (
+        <p className="mb-4 max-w-3xl border border-[color:var(--border)] px-4 py-3 text-sm">
+          <b>A página pública está desligada.</b> Pode preparar produtos, textos e preços, mas nada aparece no site nem se pode comprar até a página voltar a ser
+          ligada.
+        </p>
+      )}
       <p className="mb-4 max-w-3xl text-sm text-[color:var(--muted)]">
         O botão «Pagar com PayPal» aparece quando o preço está confirmado e, nas skills e pacotes, há pelo menos um ficheiro. Depois do pagamento o cliente
         recebe por e-mail os ficheiros em anexo (até {mb(LIMITE_ANEXOS_BYTES)} no total) e, sempre, uma ligação privada de download (7 dias, 5 transferências).
@@ -114,7 +120,7 @@ export default async function LojaAdminPage({ searchParams }: { searchParams: Pr
                   </Link>
                 )}
                 <GerirProduto id={p.id} nome={p.nome} accoes={accoesProduto(p, sessao.papel, comEncomendas.has(p.id))} />
-                {!p.retirado && (
+                {PAGOS_LIGADOS && !p.retirado && (
                   <a href={caminhoPagos('pt', p.id)} target="_blank" rel="noopener" className="underline">
                     Ver no site
                   </a>

@@ -11,6 +11,7 @@ import { DIAGNOSTICO } from '@/content/i18n/diagnostico';
 import type { Idioma } from '@/content/types';
 import { produtoEmVigor } from '@/lib/loja/produtos';
 import { caminhoNoIdioma, t } from '@/lib/i18n/texto';
+import { PAGOS_LIGADOS } from '@/lib/loja/rotas';
 
 /**
  * O corpo da página de diagnóstico, nos dois idiomas. A marcação é a que
@@ -66,6 +67,7 @@ export async function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: 
         </div>
       </Section>
 
+      {PAGOS_LIGADOS ? (
       <Section surface="light" aria-labelledby="h-diag-pagos">
         <div className="grid gap-8 border border-[color:var(--border)] p-6 sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
           <div>
@@ -95,6 +97,7 @@ export async function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: 
           </div>
         </div>
       </Section>
+      ) : null}
 
       <Section surface="light" aria-labelledby="h-faq-diag">
         <SectionHeading id="h-faq-diag" eyebrow={t(DIAGNOSTICO.faqEyebrow, idioma)} title={t(DIAGNOSTICO.faqTitulo, idioma)} />

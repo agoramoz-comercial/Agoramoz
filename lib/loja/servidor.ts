@@ -1,6 +1,6 @@
 import 'server-only';
 import { precoUsd, type Produto } from '@/content/loja/catalogo';
-import { caminhoPagos } from '@/lib/loja/rotas';
+import { PAGOS_LIGADOS, caminhoPagos } from '@/lib/loja/rotas';
 import { serverEnv } from '@/lib/config/env';
 import { dbAdmin, payloadCifrado } from '@/lib/db/client';
 import { log } from '@/lib/log/logger';
@@ -33,7 +33,7 @@ export function configPaypal(): ConfigPaypal | null {
  */
 export function compraDisponivel(p: Produto): boolean {
   const entregavel = p.tipo === 'servico' || p.ficheiros.length > 0;
-  return serverEnv().LOJA === 'on' && configPaypal() !== null && dbAdmin() !== null && p.precoConfirmado && entregavel;
+  return PAGOS_LIGADOS && serverEnv().LOJA === 'on' && configPaypal() !== null && dbAdmin() !== null && p.precoConfirmado && entregavel;
 }
 
 export type ResultadoInicio = { ok: true; aprovar: string } | { ok: false; motivo: 'indisponivel' | 'produto' | 'falhou' };
