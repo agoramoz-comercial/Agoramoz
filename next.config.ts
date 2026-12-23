@@ -1,3 +1,4 @@
+import { PAGOS_LIGADOS } from './lib/loja/rotas';
 import type { NextConfig } from 'next';
 
 /**
@@ -93,7 +94,16 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // A loja saiu do site: quem tiver a ligação antiga vai para os Casos.
+    // Diagnósticos pagos desligados: tudo menos o agradecimento de quem já pagou. Temporário (307), para se poder voltar a ligar.
+    const pagos = PAGOS_LIGADOS
+      ? []
+      : ['', '/en'].flatMap((i) => [
+          { source: `${i}/diagnostico/pagos`, destination: `${i}/diagnostico`, permanent: false },
+          { source: `${i}/diagnostico/pagos/:produto((?!obrigado$)[a-z0-9-]+)`, destination: `${i}/diagnostico`, permanent: false },
+          { source: `${i}/loja/:produto(diagnostico-[a-z0-9-]+)`, destination: `${i}/diagnostico`, permanent: false },
+        ]);
     return [
+      ...pagos,
       { source: '/loja', destination: '/casos', permanent: false },
       { source: '/loja/:produto(diagnostico-[a-z0-9-]+)', destination: '/diagnostico/pagos/:produto', permanent: false },
       { source: '/loja/:path*', destination: '/casos', permanent: false },
