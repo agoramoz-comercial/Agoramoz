@@ -3,14 +3,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CheckCircle2, Download } from 'lucide-react';
-import { CATALOGO, produto, type Produto } from '@/content/loja/catalogo';
+import { CATALOGO, type Produto } from '@/content/loja/catalogo';
 import { LOJA } from '@/content/i18n/loja';
 import { t } from '@/lib/i18n/texto';
 import { ligacao } from '@/lib/i18n/rotas';
 import { buildMetadata } from '@/lib/seo/site';
 import { compraDisponivel } from '@/lib/loja/servidor';
 import { caminhoPagos } from '@/lib/loja/rotas';
-import { produtoEmVigor, produtosEmVigor } from '@/lib/loja/produtos';
+import { produtoConhecido, produtoEmVigor, produtosEmVigor } from '@/lib/loja/produtos';
 import { Fundo } from './Fundo';
 import { DiagnosticosPagos } from './DiagnosticosPagos';
 import { PaginaProduto } from './PaginaProduto';
@@ -32,7 +32,7 @@ export async function PaginaLoja({ idioma, searchParams, trilho }: { idioma: Idi
 export const paramsProdutos = () => CATALOGO.map((p) => ({ produto: p.id }));
 
 export async function metadataProduto(idioma: Idioma, params: Promise<{ produto: string }>): Promise<Metadata> {
-  const p = produto((await params).produto);
+  const p = await produtoEmVigor((await params).produto);
   if (!p) return {};
   return buildMetadata({ title: `${p.nome} — ${t(LOJA.trilho, idioma)}`, description: t(p.resultado, idioma), path: caminhoPagos(idioma, p.id) });
 }
@@ -57,7 +57,7 @@ export async function PaginaDoProduto({
 /** Agradecimento. O token chega na URL só na primeira volta do PayPal. */
 export async function PaginaObrigado({ idioma, searchParams, trilho }: { idioma: Idioma; searchParams: Procura; trilho: React.ReactNode }) {
   const q = await searchParams;
-  const p = await produtoEmVigor(um(q.p));
+  const p = await produtoConhecido(um(q.p));
   const token = um(q.t);
   return (
     <div className="relative isolate min-h-screen px-4 pb-24 pt-28 text-white sm:px-6">

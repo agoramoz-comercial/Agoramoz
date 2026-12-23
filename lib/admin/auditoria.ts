@@ -61,6 +61,20 @@ export const ACCAO: Readonly<Record<string, string>> = {
   'perfil.criar': 'Criou um perfil',
   'perfil.definir_papel': 'Mudou o papel de alguém',
   'perfil.definir_activo': 'Activou ou desactivou alguém',
+  'perfil.convidar': 'Convidou alguém para a equipa',
+  'perfil.renovar_convite': 'Reenviou um convite',
+  'perfil.cancelar': 'Cancelou um convite',
+  'perfil.aceitar_convite': 'Aceitou o convite',
+  'perfil.remover': 'Removeu o acesso de alguém',
+  'perfil.repor': 'Repôs o acesso de alguém',
+  'loja.criar': 'Criou um produto',
+  'loja.editar': 'Editou os textos de um produto',
+  'loja.retirar': 'Retirou um produto da loja',
+  'loja.repor': 'Pôs um produto na loja',
+  'loja.eliminar': 'Eliminou um produto de vez',
+  'loja.produto': 'Mudou o preço de um produto',
+  'loja.ficheiro': 'Juntou um ficheiro a um produto',
+  'loja.ficheiro-removido': 'Removeu um ficheiro de um produto',
   'sessao.entrar': 'Entrou no admin',
 };
 
@@ -73,6 +87,7 @@ export const ENTIDADE: Readonly<Record<string, string>> = {
   news_anuncio: 'Anúncio',
   proposta: 'Proposta',
   profile: 'Perfil',
+  loja_produto: 'Produto',
   crm_lista: 'Lista do CRM',
 };
 
@@ -96,6 +111,8 @@ export function ligacaoDe(entidade: string, id: string): string | null {
       return uuid ? `/admin/propostas/${id}` : null;
     case 'news_artigo':
       return uuid ? `/admin/news/${id}` : null;
+    case 'loja_produto':
+      return '/admin/loja';
     case 'profile':
       return '/admin/equipa';
     default:

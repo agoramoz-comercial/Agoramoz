@@ -6,7 +6,7 @@ import { dbAdmin, payloadCifrado } from '@/lib/db/client';
 import { log } from '@/lib/log/logger';
 import { SITE_URL } from '@/lib/seo/site';
 import { LIMITE_DOWNLOADS, VALIDADE_DOWNLOAD_DIAS, expiraEm, novoToken, type PedidoCompra } from './compra';
-import { produtoEmVigor, type ProdutoEmVigor } from './produtos';
+import { produtoConhecido, produtoEmVigor, type ProdutoEmVigor } from './produtos';
 import { urlDeMarcacaoNoSite } from '@/lib/agendamento/cal';
 import { criarIntencao } from '@/lib/agendamento/servidor';
 import { capturarOrdem, conferirCaptura, criarOrdem, type ConfigPaypal } from './paypal';
@@ -179,13 +179,13 @@ export async function urlDeDownload(
   if (!ficheiro) {
     const { data } = await db.from('loja_encomendas').select('produto_id, estado, token_expira_em, downloads').eq('token_hash', hash).maybeSingle();
     const e = data as { produto_id: string; estado: string; token_expira_em: string; downloads: number } | null;
-    const p = e ? await produtoEmVigor(e.produto_id) : undefined;
+    const p = e ? await produtoConhecido(e.produto_id) : undefined;
     if (!e || !p || e.estado !== 'paga' || new Date(e.token_expira_em) <= new Date() || e.downloads >= LIMITE_DOWNLOADS) return { ok: false };
     return { ok: true, lista: p.ficheirosLoja, produto: p };
   }
   const { data } = await db.rpc('usar_token_loja', { p_token_hash: hash, p_limite: LIMITE_DOWNLOADS });
   const r = data as { ok?: boolean; produto_id?: string } | null;
-  const p = r?.ok && r.produto_id ? await produtoEmVigor(r.produto_id) : undefined;
+  const p = r?.ok && r.produto_id ? await produtoConhecido(r.produto_id) : undefined;
   if (!p || !p.ficheiros.includes(ficheiro)) return { ok: false };
   const nome = p.ficheirosLoja.find((f) => f.path === ficheiro)?.nome ?? true;
   const { data: assinado, error } = await db.storage.from(env.LOJA_BUCKET).createSignedUrl(ficheiro, 60, { download: nome });
@@ -200,7 +200,8 @@ export async function urlDeDownload(
 
 async function enviarEmails(enc: Encomenda, token: string, dealId: string | null): Promise<void> {
   const env = serverEnv();
-  const p = await produtoEmVigor(enc.produto_id);
+  // Retirado da loja entre a encomenda e o pagamento: quem pagou recebe na mesma.
+  const p = await produtoConhecido(enc.produto_id);
   if (!p || !env.RESEND_API_KEY) {
     log.warn('loja.email', { entityId: enc.id, reason: 'sem RESEND_API_KEY', outcome: 'skipped' });
     return;

@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { produto } from '@/content/loja/catalogo';
 import type { Relatorio } from '@/lib/diagnostico-completo/relatorio';
 import { Imprimir } from './Imprimir';
 
@@ -30,7 +29,7 @@ const Rotulo = ({ children }: { children: ReactNode }) => <p className="text-[7p
 const Titulo = ({ children }: { children: ReactNode }) => <h2 className="mt-3 text-[30pt] font-light leading-[0.98] tracking-[-0.04em]">{children}</h2>;
 
 /** O documento do cliente (A4, pronto a guardar em PDF), gerado das respostas da entrevista. */
-export function DocumentoDiagnostico({ r, id, produtoId }: { r: Relatorio; id: string; produtoId: string }) {
+export function DocumentoDiagnostico({ r, id, produtoId, nome }: { r: Relatorio; id: string; produtoId: string; nome?: string }) {
   const d = { id, produto_id: produtoId };
   const com90 = produtoId === 'diagnostico-90-dias';
   const tres = r.indicadores.slice(0, 3);
@@ -49,7 +48,7 @@ export function DocumentoDiagnostico({ r, id, produtoId }: { r: Relatorio; id: s
       <Pagina tom="grad" empresa={r.empresa}>
         <div className="flex justify-between text-[7pt] uppercase tracking-[0.16em] text-white/70">
           <span className="font-semibold text-white">AGORAMOZ</span>
-          <span>{produto(d.produto_id)?.nome ?? 'Diagnóstico Completo ZABATAINA'}</span>
+          <span>{nome ?? 'Diagnóstico Completo ZABATAINA'}</span>
           <span className="rounded-full border border-white/60 px-2">Confidencial</span>
         </div>
         <div className="flex-1" />

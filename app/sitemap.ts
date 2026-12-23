@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { CATALOGO } from '@/content/loja/catalogo';
+import { produtosEmVigor } from '@/lib/loja/produtos';
 import { COUNTRIES, COUNTRY_CODES, GLOBAL_CODES, SECTOR_PAGES, SOLUTIONS, mercadosDoSector } from '@/content/registry';
 import { PERFIL } from '@/content/landing/perfil';
 import { SOLUTIONS_EN } from '@/content/en/solutions';
@@ -42,6 +43,7 @@ const em = (rota: keyof typeof REVISTO_EM) => new Date(REVISTO_EM[rota]);
 
 /** Gerado a partir do registry: uma nova vertical entra aqui sozinha. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const produtos = await produtosEmVigor();
   const statics: MetadataRoute.Sitemap = [
     { url: absolute('/'), lastModified: em('/'), priority: 1 },
     { url: absolute('/diagnostico'), lastModified: em('/diagnostico'), priority: 0.9 },
@@ -60,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute('/matrix'), lastModified: em('/matrix'), priority: 0.6 },
     { url: absolute('/casos'), lastModified: em('/casos'), priority: 0.7 },
     { url: absolute('/diagnostico/pagos'), lastModified: em('/casos'), priority: 0.8 },
-    ...CATALOGO.map((p) => ({ url: absolute(`/diagnostico/pagos/${p.id}`), lastModified: em('/casos'), priority: 0.7 })),
+    ...produtos.map((p) => ({ url: absolute(`/diagnostico/pagos/${p.id}`), lastModified: em('/casos'), priority: 0.7 })),
     // Página inicial v3 nas línguas sem o resto do site (fr, es, de, ar).
     ...(['/fr', '/es', '/de', '/ar'] as const).map((url) => ({ url: absolute(url), lastModified: em('/'), priority: 0.6 })),
   ];
@@ -101,8 +103,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    * uma que não o esteja não pode entrar por engano. Cada uma herda a
    * prioridade e a data do seu par português.
    */
+  // Os produtos retirados saem das duas línguas; os criados no painel entram nas duas.
+  const PAGOS = '/diagnostico/pagos/';
+  const bilinguesNoAr = [
+    ...ROTAS_BILINGUES.filter((r) => !CATALOGO.some((p) => r === PAGOS + p.id)),
+    ...produtos.map((p) => PAGOS + p.id),
+  ];
   const porUrl = new Map(portugues.map((e) => [e.url, e]));
-  const ingles: MetadataRoute.Sitemap = ROTAS_BILINGUES.map((rota) => {
+  const ingles: MetadataRoute.Sitemap = bilinguesNoAr.map((rota) => {
     const par = porUrl.get(absolute(rota));
     // As soluções inglesas têm data própria (foram escritas depois das portuguesas).
     const solucaoEn = rota.startsWith('/solucoes/') ? SOLUTIONS_EN[rota.slice('/solucoes/'.length) as keyof typeof SOLUTIONS_EN] : undefined;
@@ -121,7 +129,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const MERCADOS = { 'pt-MZ': '/mz', 'pt-PT': '/pt', 'pt-BR': '/br', 'x-default': '/' } as const;
   const comMercados = new Set(['/', ...COUNTRY_CODES.map((c) => `/${c}`)]);
   const absolutos = (l: Record<string, string>) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, absolute(v)]));
-  const bilingues = new Set(ROTAS_BILINGUES);
+  const bilingues = new Set(bilinguesNoAr);
   const sectores = new Map(Object.values(SECTOR_PAGES).map((p) => [`/${p.country}/${p.sector}`, p.sector]));
 
   const hreflang = (rota: string, emIngles: boolean) => {
@@ -146,7 +154,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
   return [
     ...portugues.map((e) => ({ ...jornal(e), ...hreflang(caminho(e.url), false) })),
-    ...ingles.map((e, i) => ({ ...jornal(e), ...hreflang(ROTAS_BILINGUES[i]!, true) })),
+    ...ingles.map((e, i) => ({ ...jornal(e), ...hreflang(bilinguesNoAr[i]!, true) })),
     ...artigos,
     ...paginasDaLei(),
     ...(await paginasDosCursos()),

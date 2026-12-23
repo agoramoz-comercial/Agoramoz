@@ -15,6 +15,9 @@ export const metadata: Metadata = buildMetadata({
   imagemPropria: true,
 });
 
+// O preço do Diagnóstico Express muda com o painel e com o fim da oferta.
+export const revalidate = 3600;
+
 export default function DiagnosticEnPage() {
   return (
     <Diagnostico

@@ -1,144 +1,57 @@
-import { AdminHeading, DataHora, EmptyState, StateBadge } from '@/components/admin/primitives';
-import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
-import { ConfirmarEnvio } from '@/components/admin/ConfirmarEnvio';
+import { ConvidarPessoa } from '@/components/admin/equipa/ConvidarPessoa';
+import { ListaEquipa } from '@/components/admin/equipa/ListaEquipa';
 import { Feedback } from '@/components/admin/Feedback';
-import { definirActivo, definirPapel } from '@/lib/admin/actions';
+import { AdminHeading, EmptyState } from '@/components/admin/primitives';
+import type { ContaEquipa, Perfil } from '@/lib/admin/equipa-gestao';
 import { PAPEL } from '@/lib/admin/labels';
 import { createSessionClient } from '@/lib/auth/client';
 import { PAPEIS, requireStaff } from '@/lib/auth/session';
 
 export const metadata = { title: 'Equipa' };
 
-/**
- * Autorização, não autenticação.
- *
- * A conta cria-se no painel do Supabase, que é dono da identidade. Esta página
- * responde à outra pergunta: quem tem acesso e com que papel. Uma conta sem
- * perfil aqui está autenticada e não vê rigorosamente nada.
- */
-export default async function EquipaPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ erro?: string; ok?: string }>;
-}) {
+const OK = {
+  papel: 'Papel actualizado.',
+  estado: 'Acesso actualizado.',
+  convidado: 'Convite enviado por e-mail.',
+  reenviado: 'Convite reenviado. A ligação anterior deixou de funcionar.',
+  remover: 'Acesso removido.',
+  repor: 'Acesso reposto.',
+  cancelar: 'Convite cancelado.',
+  '1': 'Registado.',
+};
+
+async function agora(): Promise<number> {
+  return Date.now();
+}
+
+/** Quem tem acesso e com que papel. Uma conta sem perfil aqui está autenticada e não vê rigorosamente nada. */
+export default async function EquipaPage({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
   const { erro, ok } = await searchParams;
   const sessao = await requireStaff();
-  const supabase = await createSessionClient();
-
-  const { data } = await supabase
-    .from('profiles')
-    .select('id, display_name, role, active, created_at')
-    .order('display_name');
-
-  const perfis = (data ?? []) as unknown as {
-    id: string;
-    display_name: string;
-    role: string;
-    active: boolean;
-    created_at: string;
-  }[];
-
   const admin = sessao.papel === 'admin';
+  const sb = await createSessionClient();
+  const [{ data, error }, contas] = await Promise.all([
+    sb.from('profiles').select('id, display_name, role, active, created_at, convite_em, removido_em').order('display_name'),
+    // E-mails e oportunidades abertas: a base só os dá a administradores.
+    admin ? sb.rpc('equipa_contas') : Promise.resolve({ data: [] }),
+  ]);
+  const perfis = (data ?? []) as Perfil[];
 
   return (
     <>
-      <AdminHeading
-        titulo="Equipa"
-        descricao="As contas criam-se no painel do Supabase; aqui decide-se o que cada uma pode fazer."
-      />
+      <AdminHeading titulo="Equipa" descricao="Convide pessoas por e-mail, decida o que cada uma pode fazer e remova acessos." />
+      <Feedback erro={erro} ok={ok} textos={OK} />
 
-      <Feedback
-        erro={erro}
-        ok={ok}
-        textos={{ papel: 'Papel actualizado.', estado: 'Acesso actualizado.', '1': 'Registado.' }}
-      />
-
-      {!admin ? (
-        <p className="mb-8 text-sm text-[color:var(--muted)]">
-          Só a administração altera papéis. Vê a lista, não a pode mudar.
-        </p>
-      ) : null}
-
-      {perfis.length === 0 ? (
-        <EmptyState
-          titulo="Ainda não há perfis."
-          descricao="Crie a conta no painel do Supabase e associe-lhe um perfil por SQL para o primeiro administrador."
-        />
+      {admin ? (
+        <ConvidarPessoa papeis={PAPEIS.map((v) => ({ valor: v, texto: PAPEL[v]!.texto }))} />
       ) : (
-        <ul className="flex flex-col gap-4">
-          {perfis.map((p) => (
-            <li
-              key={p.id}
-              className="flex flex-wrap items-center justify-between gap-4 border border-[color:var(--border)] p-5"
-            >
-              <div>
-                <p className="font-medium">
-                  {p.display_name}
-                  {p.id === sessao.userId ? (
-                    <span className="ml-2 text-xs text-[color:var(--muted)]">(você)</span>
-                  ) : null}
-                </p>
-                <p className="mt-1 text-xs text-[color:var(--muted)]">
-                  Desde <DataHora valor={p.created_at} />
-                </p>
-              </div>
+        <p className="mb-8 text-sm text-[color:var(--muted)]">Só a administração altera a equipa. Vê a lista, não a pode mudar.</p>
+      )}
 
-              <div className="flex flex-wrap items-center gap-3">
-                <StateBadge rotulo={PAPEL[p.role]} />
-                {!p.active ? (
-                  <span className="text-xs text-[color:var(--color-signal-600)]">Desactivado</span>
-                ) : null}
-
-                {admin ? (
-                  <>
-                    <form action={definirPapel} className="flex items-center gap-2">
-                      <input type="hidden" name="id" value={p.id} />
-                      <label htmlFor={`papel-${p.id}`} className="sr-only">
-                        Papel de {p.display_name}
-                      </label>
-                      <select
-                        id={`papel-${p.id}`}
-                        name="papel"
-                        defaultValue={p.role}
-                        className="min-h-11 rounded-[--radius-sm] border border-[color:var(--border)] bg-[color:var(--surface)] px-3 text-sm"
-                      >
-                        {PAPEIS.map((v) => (
-                          <option key={v} value={v}>
-                            {PAPEL[v].texto}
-                          </option>
-                        ))}
-                      </select>
-                      <BotaoEnviar variant="outline" size="sm" aEnviar="A guardar…">
-                        Guardar
-                      </BotaoEnviar>
-                    </form>
-
-                    {p.id !== sessao.userId ? (
-                      <form action={definirActivo}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <input type="hidden" name="activo" value={p.active ? 'nao' : 'sim'} />
-                        {p.active ? (
-                          <ConfirmarEnvio
-                            variant="ghost"
-                            pergunta={`Desactivar ${p.display_name}? Perde o acesso ao admin.`}
-                            confirmar="Sim, desactivar"
-                            aEnviar="A desactivar…"
-                          >
-                            Desactivar
-                          </ConfirmarEnvio>
-                        ) : (
-                          <BotaoEnviar variant="ghost" size="sm" aEnviar="A reactivar…">
-                            Reactivar
-                          </BotaoEnviar>
-                        )}
-                      </form>
-                    ) : null}
-                  </>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
+      {error || perfis.length === 0 ? (
+        <EmptyState titulo="Não foi possível ler a equipa." descricao="Recarregue a página. Se continuar, confirme que a migração 0050 foi aplicada." />
+      ) : (
+        <ListaEquipa perfis={perfis} contas={(contas.data ?? []) as ContaEquipa[]} sessao={sessao} agora={await agora()} />
       )}
     </>
   );

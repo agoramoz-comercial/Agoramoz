@@ -34,6 +34,7 @@ import { COOKIE_AUTO, COOKIE_IDIOMA, decidirIdioma } from '@/lib/i18n/escolha-id
 
 const ENTRADA = '/admin/entrar';
 const CONTA = '/admin/conta';
+const CONVITE = '/admin/convite';
 
 function naoExiste(request: NextRequest): NextResponse {
   const url = request.nextUrl.clone();
@@ -164,6 +165,13 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // EQUIPA-02: quem foi convidado ainda não tem sessão. A página só mostra o
+  // formulário com um código válido, e é ele que decide, não a sessão.
+  if (request.nextUrl.pathname === CONVITE) {
+    resposta.headers.set('Cache-Control', 'private, no-store');
+    return resposta;
+  }
+
   const naEntrada = request.nextUrl.pathname === ENTRADA;
 
   if (!user) return naEntrada ? resposta : naoExiste(request);
@@ -172,8 +180,12 @@ export async function middleware(request: NextRequest) {
   // A marca está em `app_metadata`, que só a chave de serviço escreve.
   if (user.app_metadata?.publico === true) return naoExiste(request);
 
-  // Já autenticado a bater na porta: segue para dentro.
+  // Já autenticado a bater na porta: segue para dentro. Quem perdeu o acesso com
+  // a sessão aberta fica na entrada: mandá-lo para dentro, de onde as páginas o
+  // devolvem à entrada, era um ciclo sem fim.
   if (naEntrada) {
+    const { data: perfil } = await supabase.from('profiles').select('active').eq('id', user.id).maybeSingle();
+    if (perfil?.active !== true) return resposta;
     const destino = request.nextUrl.clone();
     destino.pathname = '/admin';
     destino.search = '';

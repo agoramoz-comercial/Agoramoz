@@ -4,7 +4,7 @@ import { caminhoPagos } from '@/lib/loja/rotas';
 
 type Props = { params: Promise<{ produto: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export const dynamicParams = false;
+// Os produtos criados em /admin/loja não estão no build: a página procura-os e dá 404 se não existirem.
 export const generateStaticParams = paramsProdutos;
 
 export function generateMetadata({ params }: Props) {
