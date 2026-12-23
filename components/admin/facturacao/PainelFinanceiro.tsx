@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { precoUsd, produto } from '@/content/loja/catalogo';
+import { precoUsd } from '@/content/loja/catalogo';
 import { formatarTotais, type ResumoFinanceiro } from '@/lib/erp/financeiro-regras';
 
 const ESTADO: Record<string, string> = { paga: 'Paga', reembolsada: 'Reembolsada', recusada: 'Recusada', enviada: 'Enviada', aceite: 'Aceite' };
@@ -16,7 +16,7 @@ function Kpi({ rotulo, valor, nota }: { rotulo: string; valor: string; nota?: st
 }
 
 /** Departamento financeiro: o que entrou pelo PayPal e o que está em propostas. */
-export function PainelFinanceiro({ r }: { r: ResumoFinanceiro }) {
+export function PainelFinanceiro({ r, nomes }: { r: ResumoFinanceiro; nomes: Readonly<Record<string, string>> }) {
   return (
     <section aria-labelledby="h-financeiro" className="mb-10">
       <h2 id="h-financeiro" className="mb-3 text-lg font-semibold">
@@ -67,7 +67,7 @@ export function PainelFinanceiro({ r }: { r: ResumoFinanceiro }) {
             {(r.paypal?.recentes ?? []).map((e) => (
               <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
-                  {produto(e.produto_id)?.nome ?? e.produto_id} <span className="text-[color:var(--muted)]">· {data(e.paga_em ?? e.created_at)}</span>
+                  {nomes[e.produto_id] ?? e.produto_id} <span className="text-[color:var(--muted)]">· {data(e.paga_em ?? e.created_at)}</span>
                 </span>
                 <span className="flex items-center gap-3 tabular-nums">
                   {precoUsd(e.valor_cents)} <span className="text-xs text-[color:var(--muted)]">{ESTADO[e.estado] ?? e.estado}</span>

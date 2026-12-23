@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { AdminHeading } from '@/components/admin/primitives';
 import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { Feedback } from '@/components/admin/Feedback';
-import { precoUsd, produto } from '@/content/loja/catalogo';
+import { precoUsd } from '@/content/loja/catalogo';
 import { abrirDiagnosticoCompleto } from '@/lib/admin/diagnostico-completo-actions';
 import { createSessionClient } from '@/lib/auth/client';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
 import { dbAdmin } from '@/lib/db/client';
+import { nomesDosProdutos } from '@/lib/loja/produtos';
 import { listarDiagnosticos } from '@/lib/diagnostico-completo/leitura';
 
 export const metadata = { title: 'Diagnósticos completos' };
@@ -20,6 +21,7 @@ export default async function DiagnosticosCompletosPage({ searchParams }: { sear
   const q = await searchParams;
   const escreve = podeEscrever(sessao.papel);
   const lista = await listarDiagnosticos(await createSessionClient());
+  const nomes = await nomesDosProdutos();
   const db = dbAdmin();
   const { data } = db
     ? await db
@@ -46,7 +48,7 @@ export default async function DiagnosticosCompletosPage({ searchParams }: { sear
         {porFazer.map((e) => (
           <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <span>
-              {produto(e.produto_id)?.nome ?? e.produto_id} · {precoUsd(e.valor_cents)} · pago {quando(e.paga_em)}
+              {nomes[e.produto_id] ?? e.produto_id} · {precoUsd(e.valor_cents)} · pago {quando(e.paga_em)}
             </span>
             {escreve && (
               <form action={abrirDiagnosticoCompleto}>

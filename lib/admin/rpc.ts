@@ -28,6 +28,12 @@ export const RPC = {
   gerir_crm: ['p_tabela', 'p_ids', 'p_accao'],
   // 0049 — Arquivar, repor e eliminar rascunhos de propostas, artigos e anúncios.
   gerir_conteudos: ['p_tabela', 'p_ids', 'p_accao'],
+  // 0050 — Loja (criar, editar, retirar) e Equipa (convidar, remover).
+  guardar_produto_loja: ['p_id', 'p_novo', 'p_revisao', 'p_preco_cents', 'p_conteudo'],
+  gerir_produto_loja: ['p_id', 'p_accao', 'p_preco_cents'],
+  convidar_perfil: ['p_user', 'p_nome', 'p_papel', 'p_hash'],
+  renovar_convite: ['p_user', 'p_hash'],
+  gerir_perfil: ['p_user', 'p_accao'],
   enviar_para_revisao: ['p_id', 'p_revision'],
   aprovar_diagnostico: ['p_id', 'p_revision'],
   rejeitar_diagnostico: ['p_id', 'p_revision', 'p_motivo'],

@@ -29,7 +29,7 @@ export async function resumoCrm(sb: SupabaseClient): Promise<ResumoCrm | null> {
     sb.from('organisations').select('sector, cidade').limit(10_000),
     sb.from('contacts').select('id', { count: 'exact', head: true }),
     sb.from('contacts').select('id', { count: 'exact', head: true }).eq('papel', 'decisor'),
-    sb.from('profiles').select('id', { count: 'exact', head: true }),
+    sb.from('profiles').select('id', { count: 'exact', head: true }).is('removido_em', null).is('convite_em', null),
   ]);
   if (orgs.error) return null;
   const linhas = (orgs.data ?? []) as { sector: string | null; cidade: string | null }[];

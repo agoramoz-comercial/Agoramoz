@@ -14,6 +14,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      // O Next resolve este pacote por dentro; aqui aponta-se para o mesmo ficheiro vazio que ele usa no servidor.
+      'server-only': fileURLToPath(new URL('./node_modules/next/dist/compiled/server-only/empty.js', import.meta.url)),
       '@': fileURLToPath(new URL('./', import.meta.url)),
     },
   },

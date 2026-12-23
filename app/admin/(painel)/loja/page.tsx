@@ -2,13 +2,16 @@ import Link from 'next/link';
 import { AdminHeading } from '@/components/admin/primitives';
 import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { Feedback } from '@/components/admin/Feedback';
+import { GerirProduto } from '@/components/admin/loja/GerirProduto';
 import { CarregarSkill } from '@/components/admin/loja/CarregarSkill';
-import { produto, precoUsd } from '@/content/loja/catalogo';
+import { precoUsd } from '@/content/loja/catalogo';
+import { accoesProduto } from '@/lib/admin/loja-gestao';
 import { guardarProduto, removerFicheiro } from '@/lib/admin/loja-actions';
 import { podeEscrever, requireStaff } from '@/lib/auth/session';
 import { dbAdmin } from '@/lib/db/client';
 import { compraDisponivel, LIMITE_ANEXOS_BYTES } from '@/lib/loja/servidor';
-import { produtosEmVigor } from '@/lib/loja/produtos';
+import { PAGOS_LIGADOS, caminhoPagos } from '@/lib/loja/rotas';
+import { todosProdutos } from '@/lib/loja/produtos';
 
 export const metadata = { title: 'Loja' };
 
@@ -38,14 +41,21 @@ const ESTADO: Record<string, string> = {
  * lê-se pelo cliente do servidor, só depois de confirmar que é da equipa.
  * Cada venda paga já está no CRM (contacto + oportunidade «ganho»).
  */
-const OK = { guardado: 'Produto guardado. A loja já mostra o novo preço.', removido: 'Ficheiro removido.' } as const;
+const OK = { guardado: 'Produto guardado. A loja já mostra o novo preço.', removido: 'Ficheiro removido.',
+  criado: 'Produto criado, ainda fora da loja. Reveja-o e carregue em «Pôr na loja».',
+  textos: 'Textos guardados. Aparecem no site quando a página e o produto estiverem ligados.',
+  retirar: 'Produto retirado da loja.',
+  repor: 'Produto na loja. Confirme o preço para ligar o pagamento.',
+  eliminar: 'Produto eliminado de vez.',
+} as const;
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`;
 
 export default async function LojaAdminPage({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const sessao = await requireStaff();
   const q = await searchParams;
   const escreve = podeEscrever(sessao.papel);
-  const produtos = await produtosEmVigor();
+  const produtos = await todosProdutos();
+  const nomes = new Map(produtos.map((p) => [p.id, p.nome]));
   const db = dbAdmin();
   const { data, error } = db
     ? await db
@@ -55,6 +65,7 @@ export default async function LojaAdminPage({ searchParams }: { searchParams: Pr
         .limit(200)
     : { data: null, error: { code: 'sem-db' } };
   const linhas = (data ?? []) as Linha[];
+  const comEncomendas = new Set(linhas.map((l) => l.produto_id));
   const pagas = linhas.filter((l) => l.estado === 'paga');
   const total = pagas.reduce((s, l) => s + l.valor_cents, 0);
 
@@ -62,25 +73,38 @@ export default async function LojaAdminPage({ searchParams }: { searchParams: Pr
     <>
       <AdminHeading
         titulo="Loja"
-        descricao="Preços e vendas dos diagnósticos pagos (PayPal). Cada venda paga cria o contacto e uma oportunidade «ganho», que entra logo na fila de Facturação. As skills estão desligadas da venda."
+        descricao="Produtos, preços e vendas (PayPal). Crie, edite ou retire produtos sem mexer no código. Cada venda paga cria o contacto e uma oportunidade «ganho», que entra logo na fila de Facturação. As skills estão desligadas da venda."
       />
       <Feedback erro={q.erro} ok={q.ok} textos={OK} />
 
-      <h2 className="mb-3 mt-2 text-lg font-semibold">Produtos</h2>
+      <div className="mb-3 mt-2 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Produtos</h2>
+        {escreve && (
+          <Link href="/admin/loja/novo" className="inline-flex min-h-11 items-center rounded-full border border-[color:var(--border)] px-4 text-sm font-medium">
+            + Novo produto
+          </Link>
+        )}
+      </div>
+      {PAGOS_LIGADOS ? null : (
+        <p className="mb-4 max-w-3xl border border-[color:var(--border)] px-4 py-3 text-sm">
+          <b>A página pública está desligada.</b> Pode preparar produtos, textos e preços, mas nada aparece no site nem se pode comprar até a página voltar a ser
+          ligada.
+        </p>
+      )}
       <p className="mb-4 max-w-3xl text-sm text-[color:var(--muted)]">
         O botão «Pagar com PayPal» aparece quando o preço está confirmado e, nas skills e pacotes, há pelo menos um ficheiro. Depois do pagamento o cliente
         recebe por e-mail os ficheiros em anexo (até {mb(LIMITE_ANEXOS_BYTES)} no total) e, sempre, uma ligação privada de download (7 dias, 5 transferências).
       </p>
       <div className="mb-10 grid gap-4 lg:grid-cols-2">
         {produtos.map((p) => {
-          const aVenda = compraDisponivel(p);
+          const aVenda = !p.retirado && compraDisponivel(p);
           const precisaFicheiro = p.tipo !== 'servico' && p.ficheirosLoja.length === 0;
           return (
             <section key={p.id} className="rounded-lg border border-[color:var(--border)] p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-semibold">{p.nome}</h3>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${aVenda ? 'bg-[#00BE64]/15 text-[#067647]' : 'bg-black/5'}`}>
-                  {aVenda ? 'À venda' : p.precoConfirmado ? (precisaFicheiro ? 'Falta o ficheiro' : 'Loja desligada') : 'Preço por confirmar'}
+                  {p.retirado ? 'Fora da loja' : aVenda ? 'À venda' : p.precoConfirmado ? (precisaFicheiro ? 'Falta o ficheiro' : 'Loja desligada') : 'Preço por confirmar'}
                 </span>
               </div>
               <p className="mt-1 text-xs text-[color:var(--muted)]">
@@ -89,6 +113,19 @@ export default async function LojaAdminPage({ searchParams }: { searchParams: Pr
                   ? ` · alterado ${new Date(p.actualizadoEm).toLocaleString('pt-PT', { timeZone: 'Africa/Maputo' })}`
                   : ' · ainda com o preço proposto'}
               </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                {escreve && (
+                  <Link href={`/admin/loja/${p.id}`} className="inline-flex min-h-9 items-center rounded-full border border-[color:var(--border)] px-3 text-sm font-medium">
+                    Editar textos
+                  </Link>
+                )}
+                <GerirProduto id={p.id} nome={p.nome} accoes={accoesProduto(p, sessao.papel, comEncomendas.has(p.id))} />
+                {PAGOS_LIGADOS && !p.retirado && (
+                  <a href={caminhoPagos('pt', p.id)} target="_blank" rel="noopener" className="underline">
+                    Ver no site
+                  </a>
+                )}
+              </div>
               <form action={guardarProduto} className="mt-3 flex flex-wrap items-end gap-3">
                 <input type="hidden" name="produto" value={p.id} />
                 <label className="grid gap-1 text-sm">
@@ -96,6 +133,7 @@ export default async function LojaAdminPage({ searchParams }: { searchParams: Pr
                   <input
                     name="preco"
                     inputMode="decimal"
+                    key={p.precoCents}
                     defaultValue={(p.precoCents / 100).toFixed(p.precoCents % 100 ? 2 : 0)}
                     disabled={!escreve}
                     className="h-10 w-28 rounded-md border border-[color:var(--border)] bg-transparent px-2 tabular-nums"
@@ -167,7 +205,7 @@ export default async function LojaAdminPage({ searchParams }: { searchParams: Pr
                 {linhas.map((l) => (
                   <tr key={l.id} className="border-b border-[color:var(--border)]">
                     <td className="py-2 pr-4 tabular-nums">{new Date(l.created_at).toLocaleString('pt-PT', { timeZone: 'Africa/Maputo' })}</td>
-                    <td className="py-2 pr-4">{produto(l.produto_id)?.nome ?? l.produto_id}</td>
+                    <td className="py-2 pr-4">{nomes.get(l.produto_id) ?? l.produto_id}</td>
                     <td className="py-2 pr-4 tabular-nums">{precoUsd(l.valor_cents)}</td>
                     <td className="py-2 pr-4">{ESTADO[l.estado] ?? l.estado}</td>
                     <td className="py-2 pr-4 tabular-nums">{l.downloads}</td>

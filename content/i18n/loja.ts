@@ -6,7 +6,7 @@ import type { Texto } from '@/content/types';
  * que não temos).
  */
 export const LOJA = {
-  metaTitulo: { pt: 'Diagnósticos pagos: comece por US$ 1', en: 'Paid diagnoses: start at US$ 1' },
+  metaTitulo: { pt: 'Diagnósticos pagos para a sua empresa', en: 'Paid diagnoses for your business' },
   metaDescricao: {
     pt: 'O diagnóstico completo da sua empresa pela equipa AGORAMOZ: as 8 áreas do método ZABATAINA, relatório executivo e plano de 90 dias. Pagamento seguro com PayPal.',
     en: 'A full diagnosis of your business by the AGORAMOZ team: the 8 ZABATAINA areas, an executive report and a 90-day plan. Secure PayPal payment.',

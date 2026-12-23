@@ -2,17 +2,23 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { produto } from '@/content/loja/catalogo';
-import { podeEscrever, requireStaff } from '@/lib/auth/session';
+import { z } from 'zod';
+import { TODOS_PRODUTOS } from '@/content/loja/catalogo';
+import { createSessionClient } from '@/lib/auth/client';
+import { podeEscrever, requireRole, requireStaff } from '@/lib/auth/session';
 import { serverEnv } from '@/lib/config/env';
 import { dbAdmin } from '@/lib/db/client';
 import { caminhoDoFicheiro, extensaoPermitida, lerPrecoUsd, TAMANHO_MAX_BYTES } from '@/lib/loja/admin-regras';
-import type { FicheiroLoja } from '@/lib/loja/produtos';
+import { enderecoDoProduto, lerFormulario, type ValoresProduto } from '@/lib/loja/conteudo';
+import { produtoConhecido, type FicheiroLoja } from '@/lib/loja/produtos';
 import { log } from '@/lib/log/logger';
+import { PALAVRA_ELIMINAR } from './diagnosticos-gestao';
+import { executar, mensagemDe, voltarCom } from './executar';
+import { ACCOES_PRODUTO } from './loja-gestao';
 
 /**
- * Gestão da loja em /admin/loja: preço, confirmação e ficheiros de cada
- * produto. Só admin e comercial escrevem. O upload vai do browser directamente
+ * Gestão da loja em /admin/loja: preço, confirmação, ficheiros e textos de cada
+ * produto, criar, retirar e eliminar. Só admin e comercial escrevem. O upload vai do browser directamente
  * ao bucket privado com um URL assinado de uso único: o ficheiro não passa pela
  * função da Vercel (limite de 4,5 MB por pedido).
  */
@@ -34,14 +40,17 @@ async function linhaActual(db: NonNullable<ReturnType<typeof dbAdmin>>, id: stri
 
 function refrescar() {
   revalidatePath('/admin/loja');
-  revalidatePath('/loja', 'layout');
-  revalidatePath('/en/loja', 'layout');
+  for (const raiz of ['', '/en']) {
+    revalidatePath(`${raiz}/diagnostico`);
+    revalidatePath(`${raiz}/diagnostico/pagos`, 'layout');
+  }
+  revalidatePath('/sitemap.xml');
 }
 
 export async function guardarProduto(form: FormData): Promise<void> {
   const { s, db } = await sessaoQueEscreve();
   const id = String(form.get('produto') ?? '');
-  const p = produto(id);
+  const p = await produtoConhecido(id);
   if (!p) return voltar('erro=Produto%20desconhecido.');
   const cents = lerPrecoUsd(String(form.get('preco') ?? ''));
   if (cents === null) return voltar('erro=Pre%C3%A7o%20inv%C3%A1lido.%20Use%20por%20exemplo%2097%20ou%2097.50.');
@@ -83,7 +92,7 @@ export async function pedirUpload(id: string, nome: string, bytes: number): Prom
   if (!podeEscrever(s.papel)) return { ok: false, erro: 'Sem permissão para alterar a loja.' };
   const db = dbAdmin();
   if (!db) return { ok: false, erro: 'Base de dados indisponível.' };
-  if (!produto(id)) return { ok: false, erro: 'Produto desconhecido.' };
+  if (!(await produtoConhecido(id))) return { ok: false, erro: 'Produto desconhecido.' };
   if (!extensaoPermitida(nome)) return { ok: false, erro: 'Use .zip, .pdf, .md, .skill ou .tar.gz.' };
   if (!Number.isFinite(bytes) || bytes <= 0 || bytes > TAMANHO_MAX_BYTES) return { ok: false, erro: 'O ficheiro tem de ter até 50 MB.' };
   const path = caminhoDoFicheiro(id, nome);
@@ -100,7 +109,7 @@ export async function confirmarUpload(id: string, path: string, nome: string): P
   const s = await requireStaff();
   if (!podeEscrever(s.papel)) return { ok: false, erro: 'Sem permissão.' };
   const db = dbAdmin();
-  const p = produto(id);
+  const p = await produtoConhecido(id);
   if (!db || !p || !path.startsWith(`${id}/`)) return { ok: false, erro: 'Pedido inválido.' };
   const pasta = path.slice(0, path.lastIndexOf('/'));
   const base = path.slice(path.lastIndexOf('/') + 1);
@@ -147,4 +156,70 @@ export async function removerFicheiro(form: FormData): Promise<void> {
     .insert({ actor_id: s.userId, actor_type: 'user', action: 'loja.ficheiro-removido', entity_type: 'loja_produto', entity_id: id, after: { path } });
   refrescar();
   voltar('ok=removido');
+}
+
+// ── Criar, editar, retirar (0050) ─────────────────────────────────────────
+
+/** `valores`: o que a pessoa escreveu, para um erro não lhe apagar o formulário. */
+export type EstadoProduto = { readonly erro: string; readonly valores: ValoresProduto } | null;
+
+export async function guardarTextosProduto(_: EstadoProduto, form: FormData): Promise<EstadoProduto> {
+  await requireRole(['admin', 'comercial']);
+  const valores: Record<string, string> = {};
+  for (const [k, v] of form.entries()) if (typeof v === 'string' && !k.startsWith('$')) valores[k] = v;
+  const falhou = (erro: string): EstadoProduto => ({ erro, valores });
+
+  const existente = String(form.get('produto') ?? '');
+  const actual = existente ? await produtoConhecido(existente) : undefined;
+  if (existente && !actual) return falhou('Produto desconhecido.');
+  // O tipo decide a entrega de quem já comprou: escolhe-se ao criar e não muda.
+  if (actual) form.set('tipo', actual.tipo);
+
+  const lido = lerFormulario(form);
+  if (!lido.ok) return falhou(lido.erro);
+  const id = actual?.id ?? enderecoDoProduto(lido.conteudo.nome);
+  if (!id) return falhou('Escolha outro nome: este não dá para formar o endereço da página.');
+  if (!actual && TODOS_PRODUTOS.some((p) => p.id === id)) return falhou('Já existe um produto com este nome. Escolha outro.');
+  const cents = actual ? actual.precoCents : lerPrecoUsd(String(form.get('preco') ?? ''));
+  if (cents === null) return falhou('Preço inválido. Use por exemplo 97 ou 97.50.');
+
+  const sb = await createSessionClient();
+  const { error } = await sb.rpc('guardar_produto_loja', {
+    p_id: id,
+    p_novo: !actual,
+    p_revisao: actual ? Number(form.get('revisao')) || 0 : null,
+    p_preco_cents: cents,
+    p_conteudo: lido.conteudo,
+  });
+  if (error) {
+    log.warn('admin.accao_recusada', { outcome: 'rejected', reason: 'guardar_produto_loja', errorCode: error.code ?? 'desconhecido' });
+    return falhou(error.code === 'PGRST202' ? 'Falta aplicar a migração 0050 na base de dados.' : mensagemDe(error.code, error.message));
+  }
+  refrescar();
+  redirect(`/admin/loja?ok=${actual ? 'textos' : 'criado'}`);
+}
+
+/** Retirar, pôr na loja ou eliminar. As regras (papel, encomendas) voltam a ser verificadas na RPC. */
+export async function gerirProduto(form: FormData): Promise<void> {
+  await requireRole(['admin', 'comercial']);
+  const destino = '/admin/loja';
+  const r = z.object({ accao: z.enum(ACCOES_PRODUTO), id: z.string().min(2).max(60) }).safeParse({ accao: form.get('accao'), id: form.get('ids') });
+  if (!r.success) voltarCom(destino, 'Pedido inválido.');
+  const { accao, id } = r.data;
+  if (accao === 'eliminar' && String(form.get('confirmacao') ?? '').trim() !== PALAVRA_ELIMINAR)
+    voltarCom(destino, `Escreva ${PALAVRA_ELIMINAR} para confirmar.`);
+  const p = await produtoConhecido(id);
+  if (!p) voltarCom(destino, 'Produto desconhecido.');
+  const feito = (await executar('gerir_produto_loja', { p_id: id, p_accao: accao, p_preco_cents: p.precoCents }, destino, (c) =>
+    c === 'PGRST202' ? 'Falta aplicar a migração 0050 na base de dados.' : undefined,
+  )) as { ficheiros?: FicheiroLoja[] };
+
+  const caminhos = (feito.ficheiros ?? []).map((f) => f.path).filter((c) => c.startsWith(`${id}/`));
+  if (accao === 'eliminar' && caminhos.length > 0) {
+    // O produto já saiu: um ficheiro que fique para trás regista-se, não desfaz a acção.
+    const { error } = (await dbAdmin()?.storage.from(serverEnv().LOJA_BUCKET).remove(caminhos)) ?? { error: { message: 'sem-db' } };
+    if (error) log.warn('loja.admin', { outcome: 'failed', reason: 'apagar-ficheiros' });
+  }
+  refrescar();
+  redirect(`${destino}?ok=${accao}`);
 }

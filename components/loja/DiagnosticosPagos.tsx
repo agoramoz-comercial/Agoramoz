@@ -12,11 +12,23 @@ type Idioma = 'pt' | 'en';
 
 const X = {
   etiqueta: { pt: 'Diagnósticos pagos', en: 'Paid diagnoses' },
-  titulo: { pt: 'Comece por US$ 1. Suba só quando fizer sentido.', en: 'Start at US$ 1. Step up only when it makes sense.' },
-  lead: {
-    pt: 'Três níveis do mesmo método ZABATAINA. O que paga num nível desconta no seguinte, por isso nunca paga duas vezes pela mesma resposta.',
-    en: 'Three levels of the same ZABATAINA method. What you pay at one level is credited to the next, so you never pay twice for the same answer.',
+  titulo: {
+    pt: 'Comece por US$ 1. Suba só quando fizer sentido.',
+    en: 'Start at US$ 1. Step up only when it makes sense.',
   },
+  lead: {
+    pt: 'Todos os níveis seguem o mesmo método ZABATAINA. O que paga num nível desconta no seguinte, por isso nunca paga duas vezes pela mesma resposta.',
+    en: 'Every level follows the same ZABATAINA method. What you pay at one level is credited to the next, so you never pay twice for the same answer.',
+  },
+  tituloGeral: {
+    pt: 'Escolha o diagnóstico que faz sentido agora.',
+    en: 'Choose the diagnosis that makes sense now.',
+  },
+  leadGeral: {
+    pt: 'O método ZABATAINA aplicado à sua empresa. O que paga num nível desconta no seguinte, por isso nunca paga duas vezes pela mesma resposta.',
+    en: 'The ZABATAINA method applied to your business. What you pay at one level is credited to the next, so you never pay twice for the same answer.',
+  },
+  outros: { pt: 'Outros serviços', en: 'Other services' },
   passo: { pt: 'Nível', en: 'Level' },
   recomendado: { pt: 'Comece aqui', en: 'Start here' },
   ate: { pt: 'Oferta de lançamento até', en: 'Launch offer until' },
@@ -27,29 +39,82 @@ const X = {
   ver: { pt: 'Ver tudo o que recebe', en: 'See everything included' },
   porEmpresa: { pt: '/ empresa', en: '/ company' },
   pagamentoTitulo: { pt: 'Pague como preferir', en: 'Pay the way you prefer' },
-  cartao: { pt: 'Cartão de crédito ou débito, sem conta PayPal', en: 'Credit or debit card, no PayPal account' },
-  paypal: { pt: 'Conta PayPal (saldo ou cartão guardado)', en: 'PayPal account (balance or saved card)' },
-  seguro: { pt: 'Processado pelo PayPal. Nunca vemos os dados do seu cartão.', en: 'Processed by PayPal. We never see your card details.' },
-  garantiaTitulo: { pt: 'Garantia em todos os níveis', en: 'Guarantee at every level' },
+  cartao: {
+    pt: 'Cartão de crédito ou débito, sem conta PayPal',
+    en: 'Credit or debit card, no PayPal account',
+  },
+  paypal: {
+    pt: 'Conta PayPal (saldo ou cartão guardado)',
+    en: 'PayPal account (balance or saved card)',
+  },
+  seguro: {
+    pt: 'Processado pelo PayPal. Nunca vemos os dados do seu cartão.',
+    en: 'Processed by PayPal. We never see your card details.',
+  },
+  garantiaTitulo: {
+    pt: 'Garantia em todos os níveis',
+    en: 'Guarantee at every level',
+  },
   garantia: {
     pt: 'Se o resultado prometido não aparecer, devolvemos o valor. As condições exactas estão em cada nível.',
     en: 'If the promised result does not show up, we refund you. The exact conditions are on each level.',
   },
-  comparar: { pt: 'Compare os três níveis', en: 'Compare the three levels' },
-  gratis: { pt: 'Ainda não respondeu ao diagnóstico online gratuito?', en: 'Have not answered the free online diagnosis yet?' },
+  comparar: { pt: 'Compare os níveis', en: 'Compare the levels' },
+  gratis: {
+    pt: 'Ainda não respondeu ao diagnóstico online gratuito?',
+    en: 'Have not answered the free online diagnosis yet?',
+  },
   gratisCta: { pt: 'Responder agora (grátis)', en: 'Answer now (free)' },
-  erro: { pt: 'O pagamento não foi concluído. Pode tentar outra vez.', en: 'The payment was not completed. You can try again.' },
+  erro: {
+    pt: 'O pagamento não foi concluído. Pode tentar outra vez.',
+    en: 'The payment was not completed. You can try again.',
+  },
 } satisfies Record<string, Texto>;
 
-const LINHAS: readonly { t: Texto; n: readonly [boolean | string, boolean | string, boolean | string] }[] = [
-  { t: { pt: 'Leitura do diagnóstico online', en: 'Reading of the online diagnosis' }, n: [true, true, true] },
-  { t: { pt: 'Chamada com a equipa', en: 'Call with the team' }, n: ['30 min', '90 min', '90 min + 3 × 60 min'] },
-  { t: { pt: 'Análise das 8 áreas ZABATAINA', en: 'Analysis of the 8 ZABATAINA areas' }, n: [false, true, true] },
-  { t: { pt: 'Relatório executivo A4 com fontes', en: 'A4 executive report with sources' }, n: [false, true, true] },
+const LINHAS: readonly {
+  t: Texto;
+  n: readonly [boolean | string, boolean | string, boolean | string];
+}[] = [
+  {
+    t: {
+      pt: 'Leitura do diagnóstico online',
+      en: 'Reading of the online diagnosis',
+    },
+    n: [true, true, true],
+  },
+  {
+    t: { pt: 'Chamada com a equipa', en: 'Call with the team' },
+    n: ['30 min', '90 min', '90 min + 3 × 60 min'],
+  },
+  {
+    t: {
+      pt: 'Análise das 8 áreas ZABATAINA',
+      en: 'Analysis of the 8 ZABATAINA areas',
+    },
+    n: [false, true, true],
+  },
+  {
+    t: {
+      pt: 'Relatório executivo A4 com fontes',
+      en: 'A4 executive report with sources',
+    },
+    n: [false, true, true],
+  },
   { t: { pt: 'Plano de 90 dias', en: '90-day plan' }, n: [false, true, true] },
-  { t: { pt: 'Acompanhamento da execução', en: 'Execution follow-up' }, n: [false, false, true] },
-  { t: { pt: 'Valor desconta no nível seguinte', en: 'Fee credited to the next level' }, n: [true, true, '—'] },
+  {
+    t: { pt: 'Acompanhamento da execução', en: 'Execution follow-up' },
+    n: [false, false, true],
+  },
+  {
+    t: {
+      pt: 'Valor desconta no nível seguinte',
+      en: 'Fee credited to the next level',
+    },
+    n: [true, true, '—'],
+  },
 ];
+
+const ORDEM: readonly string[] = ['diagnostico-express', 'diagnostico-completo', 'diagnostico-90-dias'];
 
 const fmt = (s: string, k: string, v: string) => s.replace(`{${k}}`, v);
 
@@ -69,8 +134,15 @@ function Celula({ v }: { v: boolean | string }) {
 
 /** A escada dos diagnósticos pagos: âncora verdadeira, três níveis e pagamento por cartão ou PayPal. */
 export function DiagnosticosPagos({ idioma, produtos, aviso, trilho }: { idioma: Idioma; produtos: readonly Produto[]; aviso?: boolean; trilho: ReactNode }) {
-  const ordem = ['diagnostico-express', 'diagnostico-completo', 'diagnostico-90-dias'];
-  const niveis = ordem.map((id) => produtos.find((p) => p.id === id)).filter((p): p is Produto => !!p);
+  // `coluna` é a posição do nível na tabela comparativa: retirar um nível não pode trocar as colunas dos outros.
+  const niveis = ORDEM.flatMap((id, coluna) => {
+    const p = produtos.find((x) => x.id === id);
+    return p ? [{ p, coluna }] : [];
+  });
+  const outros = produtos.filter((p) => !ORDEM.includes(p.id));
+  const completa = niveis.length === ORDEM.length;
+  // O título só promete US$ 1 enquanto for esse o preço que se cobra.
+  const porUmDolar = completa && niveis[0]!.p.precoCents === 100;
   return (
     <div className="relative isolate min-h-screen px-4 pb-24 pt-28 text-white sm:px-6">
       <Fundo />
@@ -80,8 +152,10 @@ export function DiagnosticosPagos({ idioma, produtos, aviso, trilho }: { idioma:
         <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.16em] backdrop-blur">
           <Sparkles className="size-3.5 text-[#FFD21F]" aria-hidden /> {t(X.etiqueta, idioma)}
         </p>
-        <h1 className="mt-6 max-w-[20ch] text-4xl font-semibold leading-[1.02] tracking-tight sm:text-6xl">{t(X.titulo, idioma)}</h1>
-        <p className="mt-5 max-w-[60ch] text-lg text-white/80">{t(X.lead, idioma)}</p>
+        <h1 className="mt-6 max-w-[20ch] text-4xl font-semibold leading-[1.02] tracking-tight sm:text-6xl">
+          {t(porUmDolar ? X.titulo : X.tituloGeral, idioma)}
+        </h1>
+        <p className="mt-5 max-w-[60ch] text-lg text-white/80">{t(completa ? X.lead : X.leadGeral, idioma)}</p>
         {aviso && (
           <p role="alert" className="mt-6 max-w-xl rounded-xl border border-[#ffb4a3]/50 bg-black/40 px-4 py-3 text-sm">
             {t(X.erro, idioma)}
@@ -90,7 +164,7 @@ export function DiagnosticosPagos({ idioma, produtos, aviso, trilho }: { idioma:
       </header>
 
       <ol className="mx-auto mt-12 grid max-w-6xl gap-5 lg:grid-cols-3">
-        {niveis.map((p, i) => {
+        {niveis.map(({ p }, i) => {
           const destaque = i === 0;
           const ancora = ofertaActiva(p) && p.precoNormalCents ? p.precoNormalCents : null;
           const dias = ancora && p.ofertaAte ? diasAte(p.ofertaAte) : null;
@@ -163,6 +237,32 @@ export function DiagnosticosPagos({ idioma, produtos, aviso, trilho }: { idioma:
         })}
       </ol>
 
+      {outros.length > 0 && (
+        <section className="mx-auto mt-10 max-w-6xl" aria-labelledby="h-outros">
+          <h2 id="h-outros" className="text-2xl font-semibold tracking-tight">
+            {t(X.outros, idioma)}
+          </h2>
+          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {outros.map((p) => (
+              <li key={p.id} className="flex flex-col rounded-[28px] border border-white/20 bg-[rgba(20,20,22,0.55)] p-6 backdrop-blur-2xl">
+                <h3 className="text-xl font-semibold tracking-tight">{p.nome}</h3>
+                <p className="mt-1 text-sm text-white/70">{t(p.linha, idioma)}</p>
+                <p className="mt-4 text-3xl font-semibold tracking-tight">{precoUsd(p.precoCents)}</p>
+                <p className="mt-4 text-sm leading-relaxed text-white/85">{t(p.resultado, idioma)}</p>
+                <div className="mt-auto pt-6">
+                  <Link
+                    href={caminhoPagos(idioma, p.id)}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white/15 px-6 font-semibold transition hover:bg-white/25"
+                  >
+                    {t(X.ver, idioma)} <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="mx-auto mt-10 grid max-w-6xl gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="rounded-[28px] border border-white/20 bg-[rgba(20,20,22,0.6)] p-6 backdrop-blur-2xl">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
@@ -195,36 +295,38 @@ export function DiagnosticosPagos({ idioma, produtos, aviso, trilho }: { idioma:
         </div>
       </section>
 
-      <section className="mx-auto mt-10 max-w-6xl overflow-x-auto rounded-[28px] border border-white/20 bg-[rgba(20,20,22,0.6)] p-6 backdrop-blur-2xl">
-        <h2 className="text-lg font-semibold">{t(X.comparar, idioma)}</h2>
-        <table className="mt-4 w-full min-w-[560px] text-left text-sm">
-          <thead>
-            <tr className="border-b border-white/15 text-white/70">
-              <th className="py-3 pr-4 font-medium" />
-              {niveis.map((p) => (
-                <th key={p.id} className="px-3 py-3 text-center font-medium">
-                  {p.nome}
-                  <span className="block text-xs text-white/60">{precoUsd(p.precoCents)}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {LINHAS.map((l) => (
-              <tr key={l.t.pt} className="border-b border-white/10 last:border-0">
-                <th scope="row" className="py-3 pr-4 font-normal text-white/85">
-                  {t(l.t, idioma)}
-                </th>
-                {l.n.slice(0, niveis.length).map((v, i) => (
-                  <td key={i} className="px-3 py-3 text-center">
-                    <Celula v={v} />
-                  </td>
+      {niveis.length > 1 && (
+        <section className="mx-auto mt-10 max-w-6xl overflow-x-auto rounded-[28px] border border-white/20 bg-[rgba(20,20,22,0.6)] p-6 backdrop-blur-2xl">
+          <h2 className="text-lg font-semibold">{t(X.comparar, idioma)}</h2>
+          <table className="mt-4 w-full min-w-[560px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-white/15 text-white/70">
+                <th className="py-3 pr-4 font-medium" />
+                {niveis.map(({ p }) => (
+                  <th key={p.id} className="px-3 py-3 text-center font-medium">
+                    {p.nome}
+                    <span className="block text-xs text-white/60">{precoUsd(p.precoCents)}</span>
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+            </thead>
+            <tbody>
+              {LINHAS.map((l) => (
+                <tr key={l.t.pt} className="border-b border-white/10 last:border-0">
+                  <th scope="row" className="py-3 pr-4 font-normal text-white/85">
+                    {t(l.t, idioma)}
+                  </th>
+                  {niveis.map(({ p, coluna }) => (
+                    <td key={p.id} className="px-3 py-3 text-center">
+                      <Celula v={l.n[coluna]!} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-[28px] border border-white/20 bg-white/10 p-6 backdrop-blur-2xl">
         <p className="font-medium">{t(X.gratis, idioma)}</p>

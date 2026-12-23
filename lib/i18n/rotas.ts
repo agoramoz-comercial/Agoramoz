@@ -44,7 +44,9 @@ export const ROTAS_BILINGUES: readonly string[] = [
 
 /** A rota existe nos dois idiomas. Aceita o caminho de qualquer lado. */
 export function temPar(caminho: string): boolean {
-  return ROTAS_BILINGUES.includes(caminhoBase(caminho));
+  const base = caminhoBase(caminho);
+  // Os produtos criados em /admin/loja não estão na lista, mas a mesma página serve os dois idiomas.
+  return ROTAS_BILINGUES.includes(base) || (/^\/diagnostico\/pagos\/[a-z0-9-]{3,60}$/.test(base) && !base.endsWith('/obrigado'));
 }
 
 /** O idioma de um caminho: `/en` e `/en/…` são inglês; tudo o resto, português. */

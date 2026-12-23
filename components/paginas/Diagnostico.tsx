@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ofertaActiva, precoEfectivoCents, precoUsd, produto } from '@/content/loja/catalogo';
+import { ofertaActiva, precoUsd } from '@/content/loja/catalogo';
 import { Suspense } from 'react';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -9,6 +9,7 @@ import { DiagnosticForm } from '@/components/form/DiagnosticForm';
 import { FaqJsonLd } from '@/components/seo/JsonLd';
 import { DIAGNOSTICO } from '@/content/i18n/diagnostico';
 import type { Idioma } from '@/content/types';
+import { produtoEmVigor } from '@/lib/loja/produtos';
 import { caminhoNoIdioma, t } from '@/lib/i18n/texto';
 import { PAGOS_LIGADOS } from '@/lib/loja/rotas';
 
@@ -23,11 +24,12 @@ import { PAGOS_LIGADOS } from '@/lib/loja/rotas';
  * A FAQ passa a ter o caminho da página. Sem ele, o `@id` saía `…/#faq`, o
  * mesmo da FAQ da página inicial — o defeito já corrigido nas soluções.
  */
-export function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: React.ReactNode }) {
+export async function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: React.ReactNode }) {
   const faq = DIAGNOSTICO.faq.map((f) => ({ q: t(f.q, idioma), a: t(f.a, idioma) }));
-  const express = produto('diagnostico-express')!;
-  const oferta = ofertaActiva(express);
-  const preco = precoUsd(precoEfectivoCents(express));
+  // Retirado da loja, a página deixa de o anunciar e aponta para os que ficam.
+  const express = await produtoEmVigor('diagnostico-express');
+  const normal = express && ofertaActiva(express) && express.precoNormalCents ? precoUsd(express.precoNormalCents) : null;
+  const preco = express ? precoUsd(express.precoCents) : null;
 
   return (
     <>
@@ -71,12 +73,18 @@ export function Diagnostico({ idioma, trilho }: { idioma: Idioma; trilho: React.
           <div>
             <p className="rule-label text-[color:var(--accent)]">{idioma === 'en' ? 'Next step' : 'Passo seguinte'}</p>
             <h2 id="h-diag-pagos" className="mt-4 max-w-[24ch] text-[length:var(--text-h2)] font-bold leading-tight tracking-tight">
-              {idioma === 'en' ? `Talk it through with our team for ${preco}.` : `Fale sobre as suas respostas com a nossa equipa por ${preco}.`}
+              {idioma === 'en'
+                ? `Talk it through with our team${preco ? ` for ${preco}` : ''}.`
+                : `Fale sobre as suas respostas com a nossa equipa${preco ? ` por ${preco}` : ''}.`}
             </h2>
             <p className="mt-5 max-w-[56ch] text-[color:var(--muted)]">
-              {idioma === 'en'
-                ? `Diagnóstico Express: a 30-minute video call to read your answers and set the 3 priorities.${oferta ? ` Normal price ${precoUsd(express.precoNormalCents!)}; launch offer ${preco}.` : ''} Pay by card or PayPal.`
-                : `Diagnóstico Express: 30 minutos em videochamada para ler as suas respostas e definir as 3 prioridades.${oferta ? ` Preço normal ${precoUsd(express.precoNormalCents!)}; oferta de lançamento ${preco}.` : ''} Pague com cartão ou PayPal.`}
+              {!express
+                ? idioma === 'en'
+                  ? 'See the paid diagnoses done by our team. Pay by card or PayPal.'
+                  : 'Veja os diagnósticos pagos, feitos pela nossa equipa. Pague com cartão ou PayPal.'
+                : idioma === 'en'
+                  ? `${express.nome}: a 30-minute video call to read your answers and set the 3 priorities.${normal ? ` Normal price ${normal}; launch offer ${preco}.` : ''} Pay by card or PayPal.`
+                  : `${express.nome}: 30 minutos em videochamada para ler as suas respostas e definir as 3 prioridades.${normal ? ` Preço normal ${normal}; oferta de lançamento ${preco}.` : ''} Pague com cartão ou PayPal.`}
             </p>
           </div>
           <div className="grid gap-3">
